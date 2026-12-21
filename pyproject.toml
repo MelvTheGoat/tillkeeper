@@ -1,0 +1,50 @@
+[project]
+name = "tillkeeper"
+version = "0.0.0"
+description = "A risk check for AI agents that spend money."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = []
+
+[build-system]
+requires = ["hatchling>=1.33"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/tillkeeper"]
+
+[dependency-groups]
+dev = [
+    "hypothesis>=6.177",
+    "mypy>=2.5",
+    "pip-audit>=2.10",
+    "pytest>=9.2",
+    "ruff>=0.17",
+    "tillkeeper-signer",
+]
+
+[tool.uv.workspace]
+members = ["signer"]
+
+[tool.uv.sources]
+tillkeeper-signer = { workspace = true }
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF", "PT", "C4", "RET"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S101"]
+
+[tool.mypy]
+strict = true
+files = ["src", "signer/src", "tests", "signer/tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "signer/tests"]
+addopts = ["--import-mode=importlib", "--strict-markers", "--strict-config"]
+xfail_strict = true
+filterwarnings = ["error"]

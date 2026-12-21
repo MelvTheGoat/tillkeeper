@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.hypothesis/
+dist/
+
+# Node
+node_modules/
+
+# Local settings and secrets
+.env
+.env.*
+!.env.example
+
+# Downloaded and generated data
+/data/

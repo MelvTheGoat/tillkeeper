@@ -1,0 +1,14 @@
+[project]
+name = "tillkeeper-signer"
+version = "0.0.0"
+description = "Holds the wallet key and signs only with a valid approval token."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = []
+
+[build-system]
+requires = ["hatchling>=1.33"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/tillkeeper_signer"]
