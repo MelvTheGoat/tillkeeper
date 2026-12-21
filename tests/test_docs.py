@@ -6,7 +6,17 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).parent.parent
-DOCS = sorted([ROOT / "README.md", ROOT / "signer/README.md", *(ROOT / "docs").rglob("*.md")])
+DOCS = sorted(
+    [
+        ROOT / "README.md",
+        ROOT / "llms.txt",
+        *(
+            ROOT / f"{x}/README.md"
+            for x in ("signer", "demo", "clients/python", "clients/typescript")
+        ),
+        *(ROOT / "docs").rglob("*.md"),
+    ]
+)
 
 HYPE = re.compile(
     r"\b(robust|seamless(ly)?|cutting-edge|powerful|best-in-class|world-class|revolutionary"
@@ -60,3 +70,10 @@ def test_glossary_is_in_order_and_has_no_repeats() -> None:
     terms = re.findall(r"^\*\*(.+?)\*\*", text, re.MULTILINE)
     assert len(terms) > 1
     assert terms == sorted(set(terms), key=str.lower)
+
+
+def test_llms_txt_lists_every_page_and_format() -> None:
+    text = (ROOT / "llms.txt").read_text()
+    pages = {f"docs/{p.name}" for p in (ROOT / "docs").glob("*.md")}
+    formats = {f"schemas/{p.name}" for p in (ROOT / "schemas").glob("*.json")}
+    assert set(LINK.findall(text)) == pages | formats

@@ -22,7 +22,7 @@ This page describes the whole plan. [This guide](service.md) shows how to run wh
 
 | Folder | What it holds |
 |---|---|
-| `src/tillkeeper` | The main package |
+| `src/tillkeeper` | The main package: the service, the MCP server and the command line tool |
 | `signer` | The signer, kept separate on purpose ([decision 0001](decisions/0001-one-repo-separate-signer.md)) |
 | `clients` | The Python and TypeScript libraries, and the gateway |
 | `demo` | A demo shop, a facilitator and a local test chain |

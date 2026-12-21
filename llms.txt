@@ -1,0 +1,27 @@
+# Tillkeeper
+
+> A risk check for AI agents that spend money. Before a payment, an agent asks and gets allow, hold or block, with reasons. A separate signer pays only with an approval token. It works with test money only for now.
+
+Rules for an agent: ask before every payment. Pay only after "allow". After "hold", wait for a person. After "block" or an error, do not pay.
+
+## Start here
+
+- [For agents](docs/agents.md): the MCP tools, the command line tool, the API and what to do with each answer
+- [Pay with x402](docs/x402.md): the Python and TypeScript libraries, and the gateway for agents that cannot change their code
+- [Run it](docs/service.md): start the service on one machine, make an owner and a key
+
+## Formats
+
+- [The formats](docs/contracts.md): every field of a request and an answer, and who may lower the risk
+- [Payment request](schemas/payment-request.json): JSON Schema
+- [Decision](schemas/decision.json): JSON Schema
+- [Policy](schemas/policy.json): JSON Schema of the owner's limits
+- [Error](schemas/error.json): JSON Schema
+- [API](schemas/openapi.json): OpenAPI
+
+## Background
+
+- [How it is built](docs/architecture.md): the path of a payment and the folders
+- [Other tools](docs/alternatives.md): what else exists and how it differs
+- [Facts we rely on](docs/sources.md): each with a source and a date
+- [Glossary](docs/glossary.md): every technical term in plain words

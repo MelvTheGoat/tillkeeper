@@ -28,9 +28,13 @@ Every technical term in this project, in one short line each. Terms are in alpha
 
 **Contract** — a program that runs on a blockchain. USDC is one: it keeps the list of who owns how much.
 
+**Dry run** — to ask what would happen, without doing it.
+
 **Ed25519** — a common public-key method for signing data.
 
 **EIP-3009** — a standard for a signed note that lets anyone move a set amount of a token to a set address, once, until a set time. x402 pays with these notes.
+
+**Exit code** — the number that a command gives back when it ends. Scripts use it to see how it went.
 
 **Expected loss** — the chance of a loss times the amount.
 
@@ -83,6 +87,8 @@ Every technical term in this project, in one short line each. Terms are in alpha
 **Signer** — the service that holds the wallet key and signs payments.
 
 **Signer mode** — the default mode. The agent never holds the key, so it cannot pay without the check.
+
+**Standard input and output** — the plain way for one program to send text to another on the same machine.
 
 **Stop switch** — a control that stops one agent, one payee or everything at once.
 

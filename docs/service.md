@@ -34,6 +34,14 @@ make owner
 
 It asks for a password and creates an owner called `me` with a person called `ada`, using [the example policy](../examples/policy.toml).
 
+Then make a key for its agent `research-bot`. It is shown only once:
+
+```bash
+make key
+```
+
+[This page](agents.md) shows what an agent can do with it.
+
 ## The API
 
 The page `http://127.0.0.1:8400/docs` lists every call. The same list is in [`schemas/openapi.json`](../schemas/openapi.json).
