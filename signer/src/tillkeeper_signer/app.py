@@ -1,0 +1,128 @@
+"""The signer's small HTTP API: sign a payment, and tell the core service what was signed."""
+
+import base64
+import hmac
+import json
+import os
+from collections.abc import Mapping
+from pathlib import Path
+from typing import Any
+
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+from starlette.applications import Starlette
+from starlette.concurrency import run_in_threadpool
+from starlette.requests import Request
+from starlette.responses import JSONResponse, Response
+from starlette.routing import Route
+
+from tillkeeper_signer.signer import (
+    DOMAINS,
+    Domain,
+    Payment,
+    Refused,
+    Signer,
+    UsedTokens,
+    load_account,
+)
+
+MAX_BODY = 16_384
+ERRORS = {
+    "invalid_request": (
+        422,
+        "The request is not in the right format.",
+        "Fix it and try again.",
+    ),
+    "not_logged_in": (401, "The key is missing or not valid.", "Send a valid key."),
+    "token_invalid": (403, "The approval token is not valid.", "Ask for a new check. Do not pay."),
+    "token_expired": (403, "The approval token has expired.", "Ask for a new check. Do not pay."),
+    "token_used": (
+        409,
+        "The approval token was already used.",
+        "Ask for a new check for a new payment.",
+    ),
+    "token_mismatch": (
+        403,
+        "The payment is not the one that was approved.",
+        "Ask for a check of the payment you want to make.",
+    ),
+}
+
+
+def _error(code: str) -> JSONResponse:
+    status, message, next_step = ERRORS[code]
+    body = {"code": code, "message": message, "next_step": next_step, "retry": False, "fields": []}
+    return JSONResponse({"error": body}, status_code=status)
+
+
+def _read(body: bytes) -> tuple[str, Payment]:
+    """Read the request strictly. Anything odd is refused."""
+    if len(body) > MAX_BODY:
+        raise Refused("invalid_request")
+    try:
+        data: Any = json.loads(body)
+        token, payment = data["token"], Payment(**data["payment"])
+    except (ValueError, KeyError, TypeError) as error:
+        raise Refused("invalid_request") from error
+    texts = (token, payment.network, payment.asset, payment.payee, payment.amount)
+    if not all(isinstance(text, str) for text in texts) or not (
+        isinstance(payment.resource, str | None) and type(payment.max_timeout_seconds) is int
+    ):
+        raise Refused("invalid_request")
+    return token, payment
+
+
+def make_app(signer: Signer, core_secret: str) -> Starlette:
+    """Build the API around a signer."""
+
+    async def sign(request: Request) -> Response:
+        try:
+            token, payment = _read(await request.body())
+            return JSONResponse(await run_in_threadpool(signer.sign, token, payment))
+        except Refused as refused:
+            return _error(refused.code)
+
+    async def look_up(request: Request) -> Response:
+        sent = request.headers.get("authorization", "")
+        if not hmac.compare_digest(sent.encode(), f"Bearer {core_secret}".encode()):
+            return _error("not_logged_in")
+        token_id = request.path_params["token_id"]
+        return JSONResponse(await run_in_threadpool(signer.look_up, token_id))
+
+    async def about(_: Request) -> Response:
+        return JSONResponse({"status": "ok", "address": signer.address})
+
+    return Starlette(
+        routes=[
+            Route("/sign", sign, methods=["POST"]),
+            Route("/tokens/{token_id}", look_up, methods=["POST"]),
+            Route("/health", about),
+        ]
+    )
+
+
+def read_domains(path: str | None) -> Mapping[tuple[str, str], Domain]:
+    """Read extra tokens for a local test chain."""
+    if not path:
+        return DOMAINS
+    extra = json.loads(Path(path).read_text())
+    return {
+        **DOMAINS,
+        **{(e["network"], e["asset"].lower()): Domain(e["name"], e["version"]) for e in extra},
+    }
+
+
+def from_environment() -> Starlette:
+    """Build the API from environment variables and key files."""
+    env = os.environ
+    needed = ["WALLET_KEY_FILE", "TOKEN_PUBLIC_KEY_FILE", "DATABASE_FILE", "CORE_SECRET"]
+    missing = [f"SIGNER_{name}" for name in needed if not env.get(f"SIGNER_{name}")]
+    if missing:
+        raise SystemExit(f"Set these environment variables: {', '.join(missing)}")
+    public = base64.b64decode(Path(env["SIGNER_TOKEN_PUBLIC_KEY_FILE"]).read_text().strip())
+    signer = Signer(
+        load_account(Path(env["SIGNER_WALLET_KEY_FILE"]).read_text().strip()),
+        Ed25519PublicKey.from_public_bytes(public),
+        UsedTokens(env["SIGNER_DATABASE_FILE"]),
+        domains=read_domains(env.get("SIGNER_EXTRA_TOKENS_FILE")),
+    )
+    return make_app(signer, env["SIGNER_CORE_SECRET"])

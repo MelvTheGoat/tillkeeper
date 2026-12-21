@@ -17,7 +17,7 @@ The prefix `tk1` is part of what is signed. A new format would be `tk2`, and an 
 
 ## What the token does not do alone
 
-A token could be sent twice. The signer must remember used tokens to stop that. This comes in milestone 2.
+A token could be sent twice. The signer remembers used tokens to stop that ([decision 0008](0008-how-the-signer-signs.md)).
 
 ## Cost
 
