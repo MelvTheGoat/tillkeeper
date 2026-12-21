@@ -1,0 +1,50 @@
+"""Settings, read from environment variables."""
+
+import base64
+import os
+from collections.abc import Mapping
+from dataclasses import dataclass
+from datetime import timedelta
+from pathlib import Path
+
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+TOKEN_LIFE = timedelta(seconds=60)
+TOKEN_LIFE_AFTER_APPROVAL = timedelta(minutes=5)
+SIGNATURE_LIFE = timedelta(minutes=5)
+"""The longest a signed payment can stay valid. The signer has the same limit."""
+LOGIN_LIFE = timedelta(hours=12)
+
+
+@dataclass(frozen=True)
+class Settings:
+    """Everything the core service needs to start."""
+
+    database_url: str
+    redis_url: str
+    token_key: Ed25519PrivateKey
+    signer_url: str | None = None
+    signer_secret: str | None = None
+    checks_per_second: int = 50
+    """How many requests one key may make each second."""
+
+
+def read_key(path: Path) -> Ed25519PrivateKey:
+    """Read a key file: 32 random bytes in base64."""
+    return Ed25519PrivateKey.from_private_bytes(base64.b64decode(path.read_text().strip()))
+
+
+def read_settings(env: Mapping[str, str] = os.environ) -> Settings:
+    """Read the settings. A missing one stops the service with a clear message."""
+    needed = ["TILLKEEPER_DATABASE_URL", "TILLKEEPER_REDIS_URL", "TILLKEEPER_TOKEN_KEY_FILE"]
+    missing = [name for name in needed if not env.get(name)]
+    if missing:
+        raise SystemExit(f"Set these environment variables: {', '.join(missing)}")
+    return Settings(
+        database_url=env["TILLKEEPER_DATABASE_URL"],
+        redis_url=env["TILLKEEPER_REDIS_URL"],
+        token_key=read_key(Path(env["TILLKEEPER_TOKEN_KEY_FILE"])),
+        signer_url=env.get("TILLKEEPER_SIGNER_URL"),
+        signer_secret=env.get("TILLKEEPER_SIGNER_SECRET"),
+        checks_per_second=int(env.get("TILLKEEPER_CHECKS_PER_SECOND", "50")),
+    )
