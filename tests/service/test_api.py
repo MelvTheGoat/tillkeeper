@@ -88,6 +88,11 @@ async def test_every_path_for_people_is_in_the_list_above() -> None:
     assert found == listed
 
 
+async def test_a_key_can_ask_who_it_belongs_to(api: Api) -> None:
+    me = await api.http.get("/v1/me", headers=api.agent)
+    assert me.json() == {"owner": "acme", "agent": "research-bot"}
+
+
 async def test_a_person_cannot_use_an_agents_check(api: Api, pay: Pay) -> None:
     refused = await api.http.post("/v1/checks", json=body(pay()), headers=api.person)
     assert error_of(refused) is ErrorCode.NOT_LOGGED_IN

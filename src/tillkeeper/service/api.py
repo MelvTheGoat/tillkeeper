@@ -96,6 +96,13 @@ Anyone = Annotated[AgentCaller | PersonCaller, Depends(anyone)]
 DecisionId = Annotated[str, Path(pattern=r"^dec_[0-9a-f]{24}$")]
 
 
+class Me(Contract):
+    """The agent that a key belongs to, and its owner."""
+
+    owner: Name
+    agent: Name
+
+
 class LoginBody(Contract):
     """A person's login."""
 
@@ -170,6 +177,12 @@ def _for_person(decision: Decision) -> Decision:
 
 agents = APIRouter(prefix="/v1", tags=["agents"])
 people = APIRouter(prefix="/v1", tags=["people"])
+
+
+@agents.get("/me")
+async def who_am_i(agent: Agent) -> Me:
+    """See which agent this key belongs to."""
+    return Me(owner=agent.owner, agent=agent.agent)
 
 
 @agents.post("/checks")
