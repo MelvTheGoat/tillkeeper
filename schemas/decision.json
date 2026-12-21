@@ -1,0 +1,294 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "BudgetLeft": {
+      "additionalProperties": false,
+      "description": "What is left of one rolling limit.",
+      "properties": {
+        "applies_to": {
+          "enum": [
+            "owner",
+            "agent",
+            "parent_agent"
+          ],
+          "title": "Applies To",
+          "type": "string"
+        },
+        "window_hours": {
+          "exclusiveMinimum": 0,
+          "title": "Window Hours",
+          "type": "integer"
+        },
+        "limit": {
+          "pattern": "^(0|[1-9][0-9]{0,17})(\\.[0-9]{1,18})?$",
+          "title": "Limit",
+          "type": "string"
+        },
+        "left": {
+          "pattern": "^(0|[1-9][0-9]{0,17})(\\.[0-9]{1,18})?$",
+          "title": "Left",
+          "type": "string"
+        }
+      },
+      "required": [
+        "applies_to",
+        "window_hours",
+        "limit",
+        "left"
+      ],
+      "title": "BudgetLeft",
+      "type": "object"
+    },
+    "NextAction": {
+      "description": "What the agent should do now.",
+      "enum": [
+        "pay",
+        "wait",
+        "ask_lower_price",
+        "stop"
+      ],
+      "title": "NextAction",
+      "type": "string"
+    },
+    "NextStep": {
+      "additionalProperties": false,
+      "description": "The next step, in a form a program can follow.",
+      "properties": {
+        "action": {
+          "$ref": "#/$defs/NextAction"
+        },
+        "check_again_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "With wait: when to ask for the decision again.",
+          "title": "Check Again At"
+        },
+        "max_amount": {
+          "anyOf": [
+            {
+              "pattern": "^[1-9][0-9]{0,30}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "With ask_lower_price: the most that could be allowed, in the smallest unit.",
+          "title": "Max Amount"
+        }
+      },
+      "required": [
+        "action"
+      ],
+      "title": "NextStep",
+      "type": "object"
+    },
+    "Reason": {
+      "additionalProperties": false,
+      "description": "One reason, as a fixed code and as a sentence.",
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/ReasonCode"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "text"
+      ],
+      "title": "Reason",
+      "type": "object"
+    },
+    "ReasonCode": {
+      "description": "Why a payment got its answer. Codes never change their meaning.",
+      "enum": [
+        "within_limits",
+        "known_payee",
+        "mandate_matches",
+        "payee_blocked",
+        "payee_not_on_list",
+        "payee_sanctioned",
+        "asset_not_allowed",
+        "offer_expired",
+        "duplicate_payment",
+        "identity_mismatch",
+        "mandate_invalid",
+        "mandate_mismatch",
+        "secret_in_payment",
+        "over_payment_limit",
+        "over_budget",
+        "needs_approval",
+        "agent_stopped",
+        "payee_stopped",
+        "all_stopped",
+        "new_payee",
+        "payee_changed",
+        "payee_lookalike",
+        "payee_from_web_page",
+        "payee_from_tool",
+        "payee_few_payers",
+        "payees_linked",
+        "price_above_quote",
+        "price_above_usual",
+        "price_creeping",
+        "slow_drain",
+        "split_payment",
+        "payment_loop",
+        "unusual_speed",
+        "unusual_time",
+        "off_task",
+        "poor_delivery",
+        "model_risk",
+        "model_unavailable",
+        "random_review",
+        "approved_by_person",
+        "refused_by_person",
+        "no_answer"
+      ],
+      "title": "ReasonCode",
+      "type": "string"
+    },
+    "ScoredBy": {
+      "description": "What produced the answer. Anything but `model` means the risk model was not used.",
+      "enum": [
+        "model",
+        "rules",
+        "allowance"
+      ],
+      "title": "ScoredBy",
+      "type": "string"
+    },
+    "Verdict": {
+      "description": "The three answers, from least to most strict.",
+      "enum": [
+        "allow",
+        "hold",
+        "block"
+      ],
+      "title": "Verdict",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The answer: allow, hold or block, with reasons.",
+  "properties": {
+    "version": {
+      "const": "1",
+      "default": "1",
+      "title": "Version",
+      "type": "string"
+    },
+    "decision_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{0,127}$",
+      "title": "Decision Id",
+      "type": "string"
+    },
+    "decision": {
+      "$ref": "#/$defs/Verdict"
+    },
+    "risk_score": {
+      "description": "The chance that this payment is a loss, from 0 to 1.",
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Risk Score",
+      "type": "number"
+    },
+    "expected_loss": {
+      "description": "Risk times amount, in the owner's currency.",
+      "pattern": "^(0|[1-9][0-9]{0,17})(\\.[0-9]{1,18})?$",
+      "title": "Expected Loss",
+      "type": "string"
+    },
+    "currency": {
+      "description": "The owner's currency.",
+      "pattern": "^[A-Z]{3}$",
+      "title": "Currency",
+      "type": "string"
+    },
+    "amount_shown": {
+      "description": "The amount as a person would write it, such as \"0.0125 USDC\".",
+      "title": "Amount Shown",
+      "type": "string"
+    },
+    "reasons": {
+      "items": {
+        "$ref": "#/$defs/Reason"
+      },
+      "maxItems": 3,
+      "minItems": 1,
+      "title": "Reasons",
+      "type": "array"
+    },
+    "next_step": {
+      "$ref": "#/$defs/NextStep"
+    },
+    "budget_left": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/BudgetLeft"
+      },
+      "title": "Budget Left",
+      "type": "array"
+    },
+    "scored_by": {
+      "$ref": "#/$defs/ScoredBy"
+    },
+    "decided_at": {
+      "format": "date-time",
+      "title": "Decided At",
+      "type": "string"
+    },
+    "approval_token": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Give this to the signer. Only an allowed payment has one.",
+      "title": "Approval Token"
+    },
+    "token_expires_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Token Expires At"
+    }
+  },
+  "required": [
+    "decision_id",
+    "decision",
+    "risk_score",
+    "expected_loss",
+    "currency",
+    "amount_shown",
+    "reasons",
+    "next_step",
+    "scored_by",
+    "decided_at"
+  ],
+  "title": "Decision",
+  "type": "object"
+}

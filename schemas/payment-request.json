@@ -1,0 +1,217 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "PayeeSource": {
+      "description": "Where the agent says it got the payee from.",
+      "enum": [
+        "user",
+        "known_list",
+        "tool_result",
+        "web_page",
+        "unknown"
+      ],
+      "title": "PayeeSource",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "An agent asks: can I make this payment?",
+  "properties": {
+    "version": {
+      "const": "1",
+      "default": "1",
+      "title": "Version",
+      "trust": "identity",
+      "type": "string"
+    },
+    "owner": {
+      "description": "Who owns the budget.",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{0,127}$",
+      "title": "Owner",
+      "trust": "identity",
+      "type": "string"
+    },
+    "agent": {
+      "description": "The agent that wants to pay.",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{0,127}$",
+      "title": "Agent",
+      "trust": "identity",
+      "type": "string"
+    },
+    "parent_agent": {
+      "anyOf": [
+        {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{0,127}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The agent that started this one. They share a budget.",
+      "title": "Parent Agent",
+      "trust": "identity"
+    },
+    "retry_key": {
+      "description": "Send the same key when you retry the same payment. Use a new key for each new payment.",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{0,127}$",
+      "title": "Retry Key",
+      "trust": "identity",
+      "type": "string"
+    },
+    "payee": {
+      "description": "Who gets the money: a wallet address or an account ID.",
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^\\S+$",
+      "title": "Payee",
+      "trust": "subject",
+      "type": "string"
+    },
+    "resource": {
+      "anyOf": [
+        {
+          "maxLength": 2048,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The web address or name of the thing being bought.",
+      "title": "Resource",
+      "trust": "subject"
+    },
+    "amount": {
+      "description": "In the smallest unit. \"12500\" means 0.0125 USDC.",
+      "pattern": "^[1-9][0-9]{0,30}$",
+      "title": "Amount",
+      "trust": "subject",
+      "type": "string"
+    },
+    "asset": {
+      "description": "The token address, or a currency code such as USD.",
+      "pattern": "^[A-Za-z0-9._:\\-]{3,128}$",
+      "title": "Asset",
+      "trust": "subject",
+      "type": "string"
+    },
+    "network": {
+      "description": "The network, such as \"eip155:84532\", or \"card\" or \"bank\".",
+      "pattern": "^([a-z0-9\\-]{3,8}:[A-Za-z0-9_\\-]{1,32}|card|bank)$",
+      "title": "Network",
+      "trust": "subject",
+      "type": "string"
+    },
+    "expires_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "When the seller's offer ends.",
+      "title": "Expires At",
+      "trust": "subject"
+    },
+    "mandate": {
+      "anyOf": [
+        {
+          "maxLength": 65536,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "A signed document that says what the agent may buy.",
+      "title": "Mandate",
+      "trust": "proof"
+    },
+    "task": {
+      "anyOf": [
+        {
+          "maxLength": 4000,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "What the human asked for.",
+      "title": "Task",
+      "trust": "claim"
+    },
+    "quoted_amount": {
+      "anyOf": [
+        {
+          "pattern": "^[1-9][0-9]{0,30}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The price the seller first gave, in the smallest unit.",
+      "title": "Quoted Amount",
+      "trust": "claim"
+    },
+    "payee_name": {
+      "anyOf": [
+        {
+          "maxLength": 4000,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Payee Name",
+      "trust": "claim"
+    },
+    "payee_source": {
+      "$ref": "#/$defs/PayeeSource",
+      "default": "unknown",
+      "description": "Where the payee came from.",
+      "trust": "claim"
+    },
+    "note": {
+      "anyOf": [
+        {
+          "maxLength": 4000,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Any text sent along with the payment.",
+      "title": "Note",
+      "trust": "claim"
+    }
+  },
+  "required": [
+    "owner",
+    "agent",
+    "retry_key",
+    "payee",
+    "amount",
+    "asset",
+    "network"
+  ],
+  "title": "PaymentRequest",
+  "type": "object"
+}

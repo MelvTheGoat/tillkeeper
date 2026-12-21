@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "ErrorBody": {
+      "additionalProperties": false,
+      "description": "One error.",
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/ErrorCode"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "next_step": {
+          "title": "Next Step",
+          "type": "string"
+        },
+        "retry": {
+          "title": "Retry",
+          "type": "boolean"
+        },
+        "fields": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Fields",
+          "type": "array"
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "next_step",
+        "retry"
+      ],
+      "title": "ErrorBody",
+      "type": "object"
+    },
+    "ErrorCode": {
+      "description": "What went wrong. Codes never change their meaning.",
+      "enum": [
+        "invalid_request",
+        "not_logged_in",
+        "not_allowed",
+        "not_found",
+        "retry_key_reused",
+        "already_answered",
+        "too_many_requests",
+        "token_invalid",
+        "token_expired",
+        "token_used",
+        "token_mismatch",
+        "internal_error",
+        "unavailable"
+      ],
+      "title": "ErrorCode",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The body of every reply that is not a success.",
+  "properties": {
+    "error": {
+      "$ref": "#/$defs/ErrorBody"
+    }
+  },
+  "required": [
+    "error"
+  ],
+  "title": "ErrorResponse",
+  "type": "object"
+}

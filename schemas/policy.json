@@ -1,0 +1,278 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "AgentPolicy": {
+      "additionalProperties": false,
+      "description": "Extra limits for one agent. They can only tighten the owner's limits.",
+      "properties": {
+        "parent": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{0,127}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parent"
+        },
+        "limits": {
+          "$ref": "#/$defs/Limits",
+          "default": {
+            "per_payment": null,
+            "windows": []
+          }
+        }
+      },
+      "title": "AgentPolicy",
+      "type": "object"
+    },
+    "Approval": {
+      "additionalProperties": false,
+      "description": "When a person must say yes.",
+      "properties": {
+        "above": {
+          "anyOf": [
+            {
+              "pattern": "^(0|[1-9][0-9]{0,17})(\\.[0-9]{1,18})?$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Above"
+        },
+        "answer_within_minutes": {
+          "default": 60,
+          "exclusiveMinimum": 0,
+          "maximum": 10080,
+          "title": "Answer Within Minutes",
+          "type": "integer"
+        }
+      },
+      "title": "Approval",
+      "type": "object"
+    },
+    "AssetAllowed": {
+      "additionalProperties": false,
+      "description": "One currency or token the owner lets agents use.",
+      "properties": {
+        "network": {
+          "title": "Network",
+          "type": "string"
+        },
+        "asset": {
+          "title": "Asset",
+          "type": "string"
+        }
+      },
+      "required": [
+        "network",
+        "asset"
+      ],
+      "title": "AssetAllowed",
+      "type": "object"
+    },
+    "Limits": {
+      "additionalProperties": false,
+      "description": "Limits that always hold together. The tightest one wins.",
+      "properties": {
+        "per_payment": {
+          "anyOf": [
+            {
+              "pattern": "^(0|[1-9][0-9]{0,17})(\\.[0-9]{1,18})?$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Per Payment"
+        },
+        "windows": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/WindowLimit"
+          },
+          "title": "Windows",
+          "type": "array"
+        }
+      },
+      "title": "Limits",
+      "type": "object"
+    },
+    "Payees": {
+      "additionalProperties": false,
+      "description": "Who may be paid.",
+      "properties": {
+        "allowed": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Allowed",
+          "type": "array",
+          "uniqueItems": true
+        },
+        "blocked": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Blocked",
+          "type": "array",
+          "uniqueItems": true
+        },
+        "only_allowed": {
+          "default": false,
+          "title": "Only Allowed",
+          "type": "boolean"
+        }
+      },
+      "title": "Payees",
+      "type": "object"
+    },
+    "WhenDown": {
+      "additionalProperties": false,
+      "description": "A small allowance for known payees when Tillkeeper cannot be reached. Off by default.",
+      "properties": {
+        "allow_known_payees": {
+          "default": false,
+          "title": "Allow Known Payees",
+          "type": "boolean"
+        },
+        "per_payment": {
+          "anyOf": [
+            {
+              "pattern": "^(0|[1-9][0-9]{0,17})(\\.[0-9]{1,18})?$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Per Payment"
+        },
+        "total": {
+          "anyOf": [
+            {
+              "pattern": "^(0|[1-9][0-9]{0,17})(\\.[0-9]{1,18})?$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Total"
+        }
+      },
+      "title": "WhenDown",
+      "type": "object"
+    },
+    "WindowLimit": {
+      "additionalProperties": false,
+      "description": "The most that may be spent in any stretch of this many hours.",
+      "properties": {
+        "hours": {
+          "exclusiveMinimum": 0,
+          "maximum": 8784,
+          "title": "Hours",
+          "type": "integer"
+        },
+        "amount": {
+          "pattern": "^(0|[1-9][0-9]{0,17})(\\.[0-9]{1,18})?$",
+          "title": "Amount",
+          "type": "string"
+        }
+      },
+      "required": [
+        "hours",
+        "amount"
+      ],
+      "title": "WindowLimit",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Everything the owner allows.",
+  "properties": {
+    "version": {
+      "const": 1,
+      "title": "Version",
+      "type": "integer"
+    },
+    "currency": {
+      "pattern": "^[A-Z]{3}$",
+      "title": "Currency",
+      "type": "string"
+    },
+    "limits": {
+      "$ref": "#/$defs/Limits"
+    },
+    "approval": {
+      "$ref": "#/$defs/Approval",
+      "default": {
+        "above": null,
+        "answer_within_minutes": 60
+      }
+    },
+    "payees": {
+      "$ref": "#/$defs/Payees",
+      "default": {
+        "allowed": [],
+        "blocked": [],
+        "only_allowed": false
+      }
+    },
+    "assets": {
+      "items": {
+        "$ref": "#/$defs/AssetAllowed"
+      },
+      "minItems": 1,
+      "title": "Assets",
+      "type": "array"
+    },
+    "rates": {
+      "patternProperties": {
+        "^[A-Z]{3}$": {
+          "pattern": "^(0|[1-9][0-9]{0,17})(\\.[0-9]{1,18})?$",
+          "type": "string"
+        }
+      },
+      "title": "Rates",
+      "type": "object"
+    },
+    "when_down": {
+      "$ref": "#/$defs/WhenDown",
+      "default": {
+        "allow_known_payees": false,
+        "per_payment": null,
+        "total": null
+      }
+    },
+    "agents": {
+      "patternProperties": {
+        "^[A-Za-z0-9][A-Za-z0-9._:\\-]{0,127}$": {
+          "$ref": "#/$defs/AgentPolicy"
+        }
+      },
+      "title": "Agents",
+      "type": "object"
+    }
+  },
+  "required": [
+    "version",
+    "currency",
+    "limits",
+    "assets"
+  ],
+  "title": "Policy",
+  "type": "object"
+}

@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup lint types test check audit
+.PHONY: help setup lint types test check audit generate
 
 help: ## Show the commands
 	@grep -hE '^[a-z]+:.*##' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/' | expand -t 10
@@ -22,3 +22,7 @@ check: ## Run lint, types and tests side by side
 
 audit: ## Look for known security holes in the packages we use
 	uv export --quiet --all-packages --no-emit-workspace --format requirements-txt | uv run pip-audit --strict --disable-pip --require-hashes -r /dev/stdin
+
+generate: ## Rebuild the schemas and the token examples
+	uv run python scripts/write_schemas.py
+	uv run python scripts/write_token_examples.py
