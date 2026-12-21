@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup lint types test check audit secrets generate services up down owner
+.PHONY: help setup lint types test check audit secrets generate services up down owner smoke load
 
 help: ## Show the commands
 	@grep -hE '^[a-z]+:.*##' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/' | expand -t 10
@@ -44,3 +44,9 @@ owner: ## Add an owner called "me" with the example policy
 	@printf "Password for ada, at least 12 characters: "; stty -echo; read -r password; stty echo; echo; \
 	  (echo "$$password"; cat examples/policy.toml) | \
 	  docker compose exec -T api python -m tillkeeper.service create-owner me ada -
+
+smoke: ## Try to pay without a check, on the running service
+	uv run python scripts/smoke.py
+
+load: ## Measure how fast the running service answers
+	uv run python scripts/load_test.py
