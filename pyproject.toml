@@ -4,7 +4,11 @@ version = "0.0.0"
 description = "A risk check for AI agents that spend money."
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = []
+license = "Apache-2.0"
+dependencies = [
+    "cryptography>=51.0.1",
+    "pydantic>=2.14",
+]
 
 [build-system]
 requires = ["hatchling>=1.33"]
@@ -16,11 +20,13 @@ packages = ["src/tillkeeper"]
 [dependency-groups]
 dev = [
     "hypothesis>=6.177",
+    "jsonschema>=4.26.0",
     "mypy>=2.5",
     "pip-audit>=2.10",
     "pytest>=9.2",
     "ruff>=0.17",
     "tillkeeper-signer",
+    "types-jsonschema>=4.26.0.20261220",
 ]
 
 [tool.uv.workspace]
@@ -41,7 +47,7 @@ select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF", "PT", "C4", "RET"]
 
 [tool.mypy]
 strict = true
-files = ["src", "signer/src", "tests", "signer/tests"]
+files = ["src", "scripts", "signer/src", "tests", "signer/tests"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "signer/tests"]

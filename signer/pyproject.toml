@@ -4,7 +4,10 @@ version = "0.0.0"
 description = "Holds the wallet key and signs only with a valid approval token."
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = []
+license = "Apache-2.0"
+dependencies = [
+    "cryptography>=51.0.1",
+]
 
 [build-system]
 requires = ["hatchling>=1.33"]
