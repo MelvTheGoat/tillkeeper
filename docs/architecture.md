@@ -1,0 +1,31 @@
+# How Tillkeeper is built
+
+This page describes the plan. The [README](../README.md#where-it-stands) says which parts work today.
+
+## The path of a payment
+
+1. An agent wants to pay. It sends a payment request to Tillkeeper.
+2. Tillkeeper checks exact rules, such as limits and blocked payees.
+3. It scores the risk with trained models, using the history of the agent and the payee.
+4. It picks the answer that costs the owner least on average: `allow`, `hold` or `block`.
+5. If the answer is `allow`, it sets the money aside in the budget and returns an approval token.
+6. The signer checks the token and signs that exact payment, once.
+7. What happened next comes back as an outcome, and the models learn from it.
+
+## Two rules that shape the design
+
+**Text can never lower the risk.** Words from an agent, a seller or a web page can raise the score or leave it as it is. Only signed or observed facts can lower it. No AI chat model makes a decision.
+
+**The agent never holds the key.** The signer is a separate service. Without a valid token, nothing gets signed.
+
+## Folders
+
+| Folder | What it holds |
+|---|---|
+| `src/tillkeeper` | The main package |
+| `signer` | The signer, kept separate on purpose ([decision 0001](decisions/0001-one-repo-separate-signer.md)) |
+| `tests` | Tests for the main package and the docs |
+| `docs` | Guides, sources and decisions |
+| `data` | Downloaded and generated data. Git ignores it. |
+
+These folders come with later milestones: `clients` for the Python and TypeScript libraries, `web` for the website, and `infra` for cloud setup and dashboards.
