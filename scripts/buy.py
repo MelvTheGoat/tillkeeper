@@ -1,0 +1,211 @@
+"""A scripted buyer that pays the demo shop through Tillkeeper, started by `make demo`.
+
+The payments are real x402 payments, signed by our signer and settled by the test USDC contract, on
+a test chain that runs on your machine. Every line must say "ok".
+"""
+
+import argparse
+import asyncio
+import os
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+import httpx
+from stack import CORE, SIGNER, Headers, new_key, new_owner
+from tillkeeper_client import PaymentBlocked, PaymentHeld, Tillkeeper
+from tillkeeper_demo.chain import balance, give_usdc, is_local
+
+SHOP = "http://127.0.0.1:8500"
+NODE = "http://127.0.0.1:8545"
+PUBLIC_NODE = "https://sepolia.base.org"
+GATEWAY = "http://127.0.0.1:8402"
+POLICY = """
+version = 1
+currency = "USD"
+limits = { per_payment = "1.00", windows = [{ hours = 1, amount = "2.00" }] }
+approval = { above = "0.50" }
+assets = [{ network = "eip155:84532", asset = "0x036CbD53842c5426634e7929541eC2318f3dCF7e" }]
+"""
+failures: list[str] = []
+
+
+def expect(what: str, found: object, wanted: object) -> None:
+    """Print one result."""
+    good = found == wanted
+    print(f"{'ok  ' if good else 'FAIL'} {what}" + ("" if good else f": {found!r}, not {wanted!r}"))
+    if not good:
+        failures.append(what)
+
+
+async def try_to_buy(http: httpx.AsyncClient, product: str) -> str:
+    """Buy one product. Returns "bought" or the reason why not."""
+    try:
+        reply = await http.get(f"{SHOP}/{product}")
+    except PaymentHeld:
+        return "held"
+    except PaymentBlocked:
+        return "blocked"
+    return "bought" if reply.status_code == 200 else f"status {reply.status_code}"
+
+
+async def buy_things(key: str, person: Headers) -> None:
+    """Buy cheap things, wait for a yes for a dear one, and run into the limits."""
+    async with (
+        Tillkeeper(CORE, key, SIGNER) as keeper,
+        keeper.httpx() as http,
+        httpx.AsyncClient() as plain,
+    ):
+        unpaid = await plain.get(f"{SHOP}/report")
+        expect("without paying, the shop says 402", unpaid.status_code, 402)
+        with keeper.about(task="Find out about the weather and the market"):
+            for product in ("weather", "report", "photo"):
+                expect(f"buy: {product}", await try_to_buy(http, product), "bought")
+            expect("25 dollars is over the limit", await try_to_buy(http, "archive"), "blocked")
+            expect("80 cents needs a person", await try_to_buy(http, "dataset"), "held")
+        holds = (await plain.get(f"{CORE}/v1/holds", headers=person)).json()
+        expect("the person sees one held payment", len(holds), 1)
+        path = f"{CORE}/v1/holds/{holds[0]['decision']['decision_id']}/answer"
+        (await plain.post(path, json={"approve": True}, headers=person)).raise_for_status()
+        with keeper.about(task="Find out about the weather and the market"):
+            again = await try_to_buy(http, "dataset")
+            expect("after a yes, the same request pays", again, "bought")
+        # 1.051 of 2.00 dollars are gone, so 18 more reports at 0.05 fit, and no more.
+        results = await asyncio.gather(*(try_to_buy(http, "report") for _ in range(30)))
+        expect("30 orders at once: 18 fit the budget", results.count("bought"), 18)
+        expect("the other 12 are blocked", results.count("blocked"), 12)
+
+
+def buy_through_the_gateway(settings: dict[str, str]) -> None:
+    """Buy with a plain HTTP client that knows nothing about payments."""
+    with tempfile.NamedTemporaryFile("w", suffix=".toml") as file:
+        file.write(f'[sellers]\nshop = "{SHOP}"\n')
+        file.flush()
+        command = [sys.executable, "-m", "tillkeeper_client.gateway"]
+        gateway = subprocess.Popen(  # noqa: S603 - every word is ours
+            command,
+            env=os.environ | settings | {"TILLKEEPER_GATEWAY_FILE": file.name},
+            stderr=subprocess.DEVNULL,
+        )
+        try:
+            with httpx.Client(transport=httpx.HTTPTransport(retries=8), timeout=30) as http:
+                bought = http.get(f"{GATEWAY}/shop/weather")
+                expect("gateway: buy the weather", bought.json().get("product"), "weather")
+                refused = http.get(f"{GATEWAY}/shop/archive")
+                expect("gateway: 25 dollars is over the limit", refused.status_code, 403)
+        finally:
+            gateway.terminate()
+            gateway.wait(10)
+
+
+def buy_with_typescript(settings: dict[str, str]) -> None:
+    """Buy with the TypeScript client."""
+
+    def buy(product: str) -> str:
+        command = ["node", "examples/buy.ts", f"{SHOP}/{product}"]
+        done = subprocess.run(  # noqa: S603 - every word is ours
+            command,
+            cwd="clients/typescript",
+            env=os.environ | settings,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        return done.stdout
+
+    expect("TypeScript: buy the weather", "Sunny" in buy("weather"), True)
+    expect("TypeScript: 25 dollars is over the limit", buy("archive").startswith("block"), True)
+
+
+def money_by_state(owner: str) -> str:
+    """Read from the database what became of the money."""
+    query = (
+        "SELECT state, sum(amount)::numeric(9,3) FROM ledger"  # noqa: S608 - our own name
+        f" WHERE owner = '{owner}' GROUP BY 1 ORDER BY 1"
+    )
+    database = ["docker", "compose", "exec", "-T", "postgres", "psql", "-U", "postgres", "-Atc"]
+    answer = subprocess.run([*database, query], capture_output=True, text=True, check=True)  # noqa: S603
+    return answer.stdout.strip()
+
+
+def buy_on_the_test_network(key: str, wallet: str) -> None:
+    """Buy two cheap things on Base Sepolia. The wallet needs free test USDC first."""
+
+    async def buy() -> None:
+        async with Tillkeeper(CORE, key, SIGNER) as keeper, keeper.httpx() as http:
+            for product in ("weather", "report"):
+                expect(f"test network: buy {product}", await try_to_buy(http, product), "bought")
+
+    with httpx.Client(timeout=20) as node:
+        before = balance(node, PUBLIC_NODE, wallet)
+        if before < 51_000:
+            sys.exit(
+                f"The test wallet {wallet} has {before / 1_000_000} test USDC and needs 0.051.\n"
+                "Get some for free at https://faucet.circle.com (choose USDC and Base Sepolia)."
+            )
+        asyncio.run(buy())
+        end = time.monotonic() + 60
+        while (paid := before - balance(node, PUBLIC_NODE, wallet)) < 51_000:
+            if time.monotonic() > end:
+                break
+            time.sleep(2)
+    expect("test network: the wallet paid exactly 0.051 USDC", paid, 51_000)
+
+
+def buy_on_the_local_chain(key: str, person: Headers, wallet: str) -> None:
+    """Run the whole story with made-up money, and compare it with the chain."""
+    shop_wallet = Path(".local/shop.address").read_text().strip()
+    with httpx.Client(timeout=10) as node:
+        if not is_local(node, NODE):
+            sys.exit("This script hands out made-up money. It runs only on the local test chain.")
+        give_usdc(node, NODE, wallet, 100_000_000)
+        shop_before = balance(node, NODE, shop_wallet)
+        asyncio.run(buy_things(key, person))
+        settings = {
+            "TILLKEEPER_URL": CORE,
+            "TILLKEEPER_KEY": key,
+            "TILLKEEPER_SIGNER_URL": SIGNER,
+        }
+        buy_through_the_gateway(settings)
+        buy_with_typescript(settings)
+        paid = 100_000_000 - balance(node, NODE, wallet)
+        got = balance(node, NODE, shop_wallet) - shop_before
+    expect("the wallet paid exactly 1.953 USDC", paid, 1_953_000)
+    expect("the shop got exactly that", got, paid)
+
+
+def wait_for_the_worker(owner: str) -> None:
+    """Wait until the worker has found the payments on the chain.
+
+    The 80 cents that a person approved take 5 minutes more, as that token lives longer.
+    """
+    print("     waiting up to 4 minutes for the worker to look at the chain")
+    end, wanted = time.monotonic() + 240, "held|0.800\nspent|1.153"
+    while (found := money_by_state(owner)) != wanted and time.monotonic() < end:
+        time.sleep(5)
+    expect("the worker found the payments on the chain", found, wanted)
+
+
+def main() -> None:
+    """Read the options and run."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--wait", action="store_true", help="wait until the payments are settled")
+    parser.add_argument("--testnet", action="store_true", help="buy on the real test network")
+    options = parser.parse_args()
+    owner, person = new_owner(POLICY)
+    key = new_key(person, "shopping-bot")["Authorization"].removeprefix("Bearer ")
+    wallet = httpx.get(f"{SIGNER}/health").json()["address"]
+    if options.testnet:
+        buy_on_the_test_network(key, wallet)
+    else:
+        buy_on_the_local_chain(key, person, wallet)
+        if options.wait:
+            wait_for_the_worker(owner)
+    if failures:
+        sys.exit(f"{len(failures)} failed")
+
+
+if __name__ == "__main__":
+    main()
