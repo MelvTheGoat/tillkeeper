@@ -31,14 +31,16 @@ dev = [
     "pip-audit>=2.10",
     "pytest>=9.2",
     "ruff>=0.17",
+    "tillkeeper-client",
     "tillkeeper-signer",
     "types-jsonschema>=4.26.0.20261220",
 ]
 
 [tool.uv.workspace]
-members = ["signer"]
+members = ["signer", "clients/python"]
 
 [tool.uv.sources]
+tillkeeper-client = { workspace = true }
 tillkeeper-signer = { workspace = true }
 
 [tool.ruff]
@@ -54,10 +56,21 @@ select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF", "PT", "C4", "RET"]
 [tool.mypy]
 strict = true
 plugins = ["pydantic.mypy"]
-files = ["src", "scripts", "signer/src", "tests", "signer/tests"]
+explicit_package_bases = true
+mypy_path = ["src", "signer/src", "clients/python/src", "scripts"]
+files = [
+    "src",
+    "scripts",
+    "tests",
+    "signer/src",
+    "signer/tests",
+    "clients/python/src",
+    "clients/python/tests",
+]
 
 [tool.pytest.ini_options]
-testpaths = ["tests", "signer/tests"]
+testpaths = ["tests", "signer/tests", "clients/python/tests"]
 addopts = ["--import-mode=importlib", "--strict-markers", "--strict-config"]
+pythonpath = ["."]
 xfail_strict = true
 filterwarnings = ["error"]

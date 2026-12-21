@@ -4,5 +4,6 @@
 !README.md
 !src
 !signer
+!clients/python
 **/__pycache__
-signer/tests
+**/tests

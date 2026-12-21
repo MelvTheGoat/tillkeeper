@@ -1,0 +1,380 @@
+"""The client: ask for a check, then ask the signer to sign what was approved.
+
+x402 calls us twice for each payment. First its "before payment" hook, where we ask for the check.
+Then the scheme, which is the part that makes the signed payment. Ours has no wallet key. It sends
+the approval token to the signer, which signs that one payment.
+"""
+
+import asyncio
+import hashlib
+import json
+import secrets
+import time
+from collections import deque
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager, suppress
+from contextvars import ContextVar
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
+from typing import Any, Self
+
+import httpx
+from x402 import x402Client
+from x402.http.clients.httpx import PaymentError, x402AsyncTransport
+from x402.schemas import (
+    PaymentAbortedError,
+    PaymentCreationContext,
+    PaymentRequired,
+    PaymentRequirements,
+    PaymentResponseContext,
+)
+
+BASE_SEPOLIA = "eip155:84532"
+TEST_USDC = "0x036CbD53842c5426634e7929541eC2318f3dCF7e"
+LONGEST_TEXT = 4000
+REMEMBER = 1000
+"""How many unfinished payments to remember, so that a retry continues the same one."""
+
+
+@dataclass(frozen=True)
+class Decision:
+    """What Tillkeeper answered."""
+
+    decision: str
+    """`allow`, `hold` or `block`."""
+    decision_id: str
+    reasons: tuple[str, ...]
+    """Plain sentences, the most important first."""
+    data: Mapping[str, Any] = field(repr=False)
+    """The whole answer, but without the token."""
+    token: str | None = field(default=None, repr=False)
+
+    @classmethod
+    def read(cls, data: Mapping[str, Any]) -> Self:
+        """Read the answer of the API."""
+        return cls(
+            decision=data["decision"],
+            decision_id=data["decision_id"],
+            reasons=tuple(reason["text"] for reason in data["reasons"]),
+            data={k: v for k, v in data.items() if k != "approval_token"},
+            token=data.get("approval_token"),
+        )
+
+
+class CannotPay(PaymentAbortedError, PaymentError):
+    """Nothing was paid."""
+
+    def __init__(self, message: str, code: str | None = None) -> None:
+        PaymentAbortedError.__init__(self, message)
+        self.code = code
+
+
+class PaymentStopped(CannotPay):
+    """Tillkeeper did not allow the payment. See `decision` for the reasons."""
+
+    def __init__(self, decision: Decision) -> None:
+        super().__init__(f"{decision.decision}: {' '.join(decision.reasons)}")
+        self.decision = decision
+
+
+class PaymentBlocked(PaymentStopped):
+    """The answer is no. Trying the same payment again will not help."""
+
+
+class PaymentHeld(PaymentStopped):
+    """A person must say yes first. Try the same request again later to go on with it."""
+
+
+@dataclass(frozen=True)
+class _About:
+    """What the program says about the payments it makes in this block of code."""
+
+    task: str | None = None
+    payee_source: str = "unknown"
+    retry_key: str | None = None
+
+
+@dataclass(frozen=True)
+class _Approved:
+    """A payment that may now be signed."""
+
+    decision: Decision
+    offer: str
+    resource: str | None
+
+
+def _fingerprint(data: Mapping[str, Any]) -> str:
+    return hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
+
+
+def _offer_of(requirements: PaymentRequirements) -> str:
+    return _fingerprint(requirements.model_dump(mode="json"))
+
+
+def _read(reply: httpx.Response) -> dict[str, Any]:
+    """Read an answer from the API or the signer."""
+    if reply.is_success:
+        data: dict[str, Any] = reply.json() if reply.content else {}
+        return data
+    error = reply.json()["error"]
+    message = " ".join([error["message"], error["next_step"], *error["fields"]])
+    raise CannotPay(message, error["code"])
+
+
+@contextmanager
+def _nothing_paid_on_errors(who: str) -> Iterator[None]:
+    """Turn every surprise into `CannotPay`."""
+    try:
+        yield
+    except httpx.HTTPError as error:
+        raise CannotPay(f"{who} did not answer: {type(error).__name__}") from error
+    except (ValueError, KeyError, TypeError) as error:
+        raise CannotPay(f"{who} gave an answer we cannot read") from error
+
+
+def _can_sign(_version: int, offers: list[Any]) -> list[Any]:
+    """Keep the offers that our signer can sign: exact amounts, paid with a signed transfer."""
+    return [
+        offer
+        for offer in offers
+        if offer.scheme == "exact"
+        and (getattr(offer, "extra", None) or {}).get("assetTransferMethod", "eip3009") == "eip3009"
+    ]
+
+
+class _Outside(httpx.AsyncBaseTransport):
+    """Wraps the x402 part, to see what the program asked for and what it got.
+
+    A seller may claim another address than the one we asked. And x402 does not tell us when a
+    seller takes the payment and then fails.
+    """
+
+    def __init__(self, keeper: "Tillkeeper", inner: httpx.AsyncBaseTransport) -> None:
+        self._keeper, self._inner = keeper, inner
+
+    async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+        self._keeper._unreported.set(None)
+        mark = self._keeper._address.set(str(request.url))
+        try:
+            response = await self._inner.handle_async_request(request)
+        finally:
+            self._keeper._address.reset(mark)
+        if response.is_error:
+            await self._keeper._report_once("not_delivered")
+        return response
+
+    async def aclose(self) -> None:
+        await self._inner.aclose()
+
+
+class Tillkeeper:
+    """Connects an agent to Tillkeeper."""
+
+    def __init__(
+        self,
+        url: str,
+        key: str,
+        signer_url: str,
+        *,
+        wait_for_person: timedelta = timedelta(0),
+        http: httpx.AsyncClient | None = None,
+        signer_http: httpx.Client | None = None,
+    ) -> None:
+        """Set up the connection.
+
+        `wait_for_person` is how long to wait when a payment is held. By default we do not wait,
+        and raise `PaymentHeld`.
+        """
+        self._url = url.rstrip("/")
+        self._signer_url = signer_url.rstrip("/")
+        self._headers = {"Authorization": f"Bearer {key}"}
+        self._wait = wait_for_person
+        self._http = http or httpx.AsyncClient(timeout=10)
+        self._signer_http = signer_http or httpx.Client(timeout=10)
+        self._me: dict[str, str] | None = None
+        self._unfinished: deque[tuple[str, str]] = deque(maxlen=REMEMBER)
+        self._about: ContextVar[_About] = ContextVar("about", default=_About())  # noqa: B039
+        self._address: ContextVar[str | None] = ContextVar("address", default=None)
+        self._approved: ContextVar[_Approved | None] = ContextVar("approved", default=None)
+        self._unreported: ContextVar[Decision | None] = ContextVar("unreported", default=None)
+
+    async def aclose(self) -> None:
+        """Close the connections."""
+        await self._http.aclose()
+        self._signer_http.close()
+
+    async def __aenter__(self) -> Self:
+        return self
+
+    async def __aexit__(self, *_: object) -> None:
+        await self.aclose()
+
+    # Ways to use it.
+
+    def httpx(self, transport: httpx.AsyncBaseTransport | None = None) -> httpx.AsyncClient:
+        """Return an HTTP client that pays when a seller asks for it and Tillkeeper allows it."""
+        client = self.attach(x402Client())
+        # x402 has its own limit of 1 dollar for each payment. Here the owner's policy decides.
+        client.set_spend_controls(False)
+        paying = x402AsyncTransport(client, transport)
+        return httpx.AsyncClient(transport=_Outside(self, paying), timeout=60)
+
+    def attach(self, client: x402Client, network: str = BASE_SEPOLIA) -> x402Client:
+        """Add the check to an x402 client that you already have."""
+        client.register(network, _SignedByTillkeeper(self))
+        client.register_policy(_can_sign)
+        client.on_before_payment_creation(self._before_payment)
+        client.on_payment_response(self._after_payment)
+        return client
+
+    @contextmanager
+    def about(
+        self,
+        *,
+        task: str | None = None,
+        payee_source: str = "unknown",
+        retry_key: str | None = None,
+    ) -> Iterator[None]:
+        """Say what the payments inside this block are for.
+
+        `task` is what the human asked for. `payee_source` is `user`, `known_list`, `tool_result`,
+        `web_page` or `unknown`. With your own `retry_key`, one payment is made at most once, even
+        if your program restarts.
+        """
+        mark = self._about.set(_About(task, payee_source, retry_key))
+        try:
+            yield
+        finally:
+            self._about.reset(mark)
+
+    # Calls to the API.
+
+    async def budget(self) -> dict[str, Any]:
+        """See what this agent may still spend."""
+        return await self._call("GET", "/v1/budget")
+
+    async def report(self, decision_id: str, outcome: str) -> None:
+        """Say what happened after a payment, such as `delivered` or `not_delivered`."""
+        await self._call("POST", f"/v1/decisions/{decision_id}/outcome", {"outcome": outcome})
+
+    async def check(self, **payment: Any) -> Decision:
+        """Ask for a check of one payment. The hook does this for you."""
+        if self._me is None:
+            self._me = await self._call("GET", "/v1/me")
+        body = self._me | {k: v for k, v in payment.items() if v is not None}
+        with _nothing_paid_on_errors("Tillkeeper"):
+            return Decision.read(await self._call("POST", "/v1/checks", body))
+
+    async def _call(self, method: str, path: str, body: Any = None) -> dict[str, Any]:
+        with _nothing_paid_on_errors("Tillkeeper"):
+            url = self._url + path
+            return _read(await self._http.request(method, url, json=body, headers=self._headers))
+
+    # What x402 calls.
+
+    async def _before_payment(self, context: PaymentCreationContext) -> None:
+        """Ask for the check. Raise an error unless the answer is yes."""
+        self._approved.set(None)
+        offer, required = context.selected_requirements, context.payment_required
+        if not isinstance(offer, PaymentRequirements) or not isinstance(required, PaymentRequired):
+            raise CannotPay("This seller uses an old version of x402, which we do not support")
+        about = self._about.get()
+        seller_says = required.resource
+        resource = self._address.get() or (seller_says.url if seller_says else None)
+        note = seller_says.description if seller_says else None
+        payment = {
+            "payee": offer.pay_to,
+            "amount": offer.amount,
+            "asset": offer.asset,
+            "network": offer.network,
+            "resource": resource,
+            "task": about.task[:LONGEST_TEXT] if about.task else None,
+            "payee_source": about.payee_source,
+            "note": note[:LONGEST_TEXT] if note else None,
+        }
+        same = _fingerprint(payment)
+        retry_key = about.retry_key or self._take_unfinished(same) or secrets.token_hex(16)
+        try:
+            decision = await self._wait_for_answer(await self.check(retry_key=retry_key, **payment))
+        except CannotPay:
+            self._remember(same, retry_key)
+            raise
+        if decision.decision == "hold":
+            self._remember(same, retry_key)
+            raise PaymentHeld(decision)
+        if decision.decision != "allow" or not decision.token:
+            raise PaymentBlocked(decision)
+        self._approved.set(_Approved(decision, _offer_of(offer), resource))
+        self._unreported.set(decision)
+
+    async def _wait_for_answer(self, decision: Decision) -> Decision:
+        """Wait for a person, for as long as the program allows."""
+        end = time.monotonic() + self._wait.total_seconds()
+        while decision.decision == "hold" and (left := end - time.monotonic()) > 0:
+            with _nothing_paid_on_errors("Tillkeeper"):
+                again = datetime.fromisoformat(decision.data["next_step"]["check_again_at"])
+                pause = (again - datetime.now(again.tzinfo)).total_seconds()
+                await asyncio.sleep(min(max(pause, 1), left))
+                path = f"/v1/decisions/{decision.decision_id}"
+                decision = Decision.read(await self._call("GET", path))
+        return decision
+
+    def _remember(self, same: str, retry_key: str) -> None:
+        self._unfinished.append((same, retry_key))
+
+    def _take_unfinished(self, same: str) -> str | None:
+        """Take the key of an earlier try. Two orders at the same time never get the same key."""
+        for entry in self._unfinished:
+            if entry[0] == same:
+                self._unfinished.remove(entry)
+                return entry[1]
+        return None
+
+    def _sign(self, offer: PaymentRequirements) -> dict[str, Any]:
+        """Ask the signer to sign what was approved. This runs in its own thread."""
+        approved = self._approved.get()
+        if approved is None or approved.offer != _offer_of(offer):
+            raise CannotPay("This payment was not checked")
+        payment = {
+            "network": offer.network,
+            "asset": offer.asset,
+            "payee": offer.pay_to,
+            "amount": offer.amount,
+            "resource": approved.resource,
+            "max_timeout_seconds": offer.max_timeout_seconds,
+        }
+        body = {"token": approved.decision.token, "payment": payment}
+        with _nothing_paid_on_errors("The signer"):
+            return _read(self._signer_http.post(f"{self._signer_url}/sign", json=body))
+
+    async def _after_payment(self, context: PaymentResponseContext) -> None:
+        """Report what the seller's receipt says."""
+        settled = context.settle_response
+        await self._report_once("delivered" if settled and settled.success else "payment_failed")
+
+    async def _report_once(self, outcome: str) -> None:
+        """Report how a payment went. It is already made, so a failed report changes nothing."""
+        if (decision := self._unreported.get()) is None:
+            return
+        self._unreported.set(None)
+        with suppress(CannotPay):
+            await self.report(decision.decision_id, outcome)
+
+
+class _SignedByTillkeeper:
+    """The x402 "exact" scheme, with the signer service in place of a wallet key."""
+
+    scheme = "exact"
+
+    def __init__(self, keeper: Tillkeeper) -> None:
+        self._keeper = keeper
+
+    @staticmethod
+    def find_default_asset(asset: str, network: str) -> dict[str, Any] | None:
+        """Tell x402 which token this is, so that its own spending limits work too."""
+        known = network == BASE_SEPOLIA and asset.lower() == TEST_USDC.lower()
+        return {"asset": TEST_USDC, "decimals": 6, "symbol": "USDC"} if known else None
+
+    def create_payment_payload(self, requirements: PaymentRequirements) -> dict[str, Any]:
+        """Return the signed payment."""
+        return self._keeper._sign(requirements)
