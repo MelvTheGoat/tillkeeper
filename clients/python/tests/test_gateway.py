@@ -47,6 +47,13 @@ async def test_cookies_go_through_and_are_not_kept(world: World, agent: httpx.As
     assert world.shop_requests[-1].headers["cookie"] == "a=1"
 
 
+async def test_the_sellers_own_address_gets_no_extra_slash(
+    world: World, agent: httpx.AsyncClient
+) -> None:
+    await agent.get("/shop")
+    assert str(world.shop_requests[0].url) == "https://shop.example/api"
+
+
 @pytest.mark.parametrize(("answer", "wait"), [("block", None), ("hold", "15")])
 async def test_a_stopped_payment_is_explained(
     world: World, agent: httpx.AsyncClient, answer: str, wait: str | None

@@ -77,7 +77,7 @@ def make_app(
         if base is None:
             return _refuse(404, f"Unknown seller. Known: {', '.join(sorted(sellers))}.")
         path = request.scope["raw_path"].decode("ascii").split("/", 2)[2:]
-        address = httpx.URL(f"{base.rstrip('/')}/{path[0] if path else ''}")
+        address = httpx.URL("/".join([base.rstrip("/"), *path]))
         if not address.path.startswith(httpx.URL(base).path) or ".." in address.path.split("/"):
             return _refuse(400, "This path is not allowed.")
         if query := request.scope["query_string"]:
