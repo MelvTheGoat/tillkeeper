@@ -6,8 +6,13 @@ readme = "README.md"
 requires-python = ">=3.12"
 license = "Apache-2.0"
 dependencies = [
+    "asyncpg>=0.32.0",
     "cryptography>=51.0.1",
+    "fastapi>=0.168.4",
+    "httpx>=0.29.0",
     "pydantic>=2.14",
+    "redis>=8.2.1",
+    "uvicorn>=0.58.0",
 ]
 
 [build-system]
@@ -19,6 +24,7 @@ packages = ["src/tillkeeper"]
 
 [dependency-groups]
 dev = [
+    "asyncpg-stubs>=0.32.0",
     "hypothesis>=6.177",
     "jsonschema>=4.26.0",
     "mypy>=2.5",
@@ -47,6 +53,7 @@ select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF", "PT", "C4", "RET"]
 
 [tool.mypy]
 strict = true
+plugins = ["pydantic.mypy"]
 files = ["src", "scripts", "signer/src", "tests", "signer/tests"]
 
 [tool.pytest.ini_options]
