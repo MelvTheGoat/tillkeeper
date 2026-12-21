@@ -13,6 +13,7 @@ from tillkeeper.contracts.decision import (
 )
 from tillkeeper.contracts.errors import ERRORS, ErrorBody, ErrorCode, ErrorResponse, TillkeeperError
 from tillkeeper.contracts.payment import PayeeSource, PaymentRequest, Role
+from tillkeeper.contracts.policy import Policy, PolicyError, load_policy, read_policy
 from tillkeeper.contracts.trust import score_without_lowering
 
 __all__ = [
@@ -28,6 +29,8 @@ __all__ = [
     "NextStep",
     "PayeeSource",
     "PaymentRequest",
+    "Policy",
+    "PolicyError",
     "Reason",
     "ReasonCode",
     "Role",
@@ -35,7 +38,9 @@ __all__ = [
     "TillkeeperError",
     "Verdict",
     "find_asset",
+    "load_policy",
     "make_reason",
+    "read_policy",
     "score_without_lowering",
     "strictest",
 ]

@@ -1,0 +1,39 @@
+# What the owner allows. Only a person can change this file.
+version = 1
+currency = "USD"
+
+# Every limit holds at the same time. The tightest one wins.
+[limits]
+per_payment = "1.00"
+windows = [
+  { hours = 1, amount = "2.00" },
+  { hours = 24, amount = "10.00" },
+  { hours = 720, amount = "100.00" },
+]
+
+# A person must say yes above this amount. No answer means no payment.
+[approval]
+above = "0.50"
+answer_within_minutes = 60
+
+[payees]
+allowed = []
+blocked = ["0x000000000000000000000000000000000000dEaD"]
+only_allowed = false
+
+# Test USDC on the Base Sepolia test network. It has no value.
+[[assets]]
+network = "eip155:84532"
+asset = "0x036CbD53842c5426634e7929541eC2318f3dCF7e"
+
+# If Tillkeeper cannot be reached, nothing is paid, unless you turn this on.
+[when_down]
+allow_known_payees = false
+
+# Extra limits for one agent. They can only be tighter than the limits above.
+[agents.research-bot]
+limits = { per_payment = "0.25", windows = [{ hours = 24, amount = "3.00" }] }
+
+# This agent shares the budget of its parent.
+[agents.search-helper]
+parent = "research-bot"
