@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup lint types test check audit secrets generate services
+.PHONY: help setup lint types test check audit secrets generate services up down owner
 
 help: ## Show the commands
 	@grep -hE '^[a-z]+:.*##' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/' | expand -t 10
@@ -32,3 +32,15 @@ generate: ## Rebuild the schemas and the token examples
 
 services: ## Start the database and Redis that the tests use
 	@docker compose up --detach --wait --quiet-pull postgres redis
+
+up: ## Start everything on this machine
+	uv run python -m tillkeeper.service new-keys .local
+	docker compose up --detach --wait --build
+
+down: ## Stop everything
+	docker compose down
+
+owner: ## Add an owner called "me" with the example policy
+	@printf "Password for ada, at least 12 characters: "; stty -echo; read -r password; stty echo; echo; \
+	  (echo "$$password"; cat examples/policy.toml) | \
+	  docker compose exec -T api python -m tillkeeper.service create-owner me ada -

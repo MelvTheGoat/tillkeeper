@@ -1,0 +1,8 @@
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!src
+!signer
+**/__pycache__
+signer/tests

@@ -1,4 +1,17 @@
 # Runs everything on one machine for development. The passwords here protect nothing.
+x-core: &core
+  build: { context: ., target: core }
+  environment:
+    TILLKEEPER_DATABASE_URL: postgresql://postgres:local@postgres/postgres
+    TILLKEEPER_REDIS_URL: redis://redis
+    TILLKEEPER_TOKEN_KEY_FILE: /run/secrets/token_key
+    TILLKEEPER_SIGNER_URL: http://signer:8401
+    TILLKEEPER_SIGNER_SECRET: local-core-secret
+  secrets: [token_key]
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_healthy }
+
 services:
   postgres:
     image: public.ecr.aws/docker/library/postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
@@ -20,5 +33,39 @@ services:
       interval: 1s
       retries: 60
 
+  api:
+    <<: *core
+    command: ["python", "-m", "tillkeeper.service", "api", "--host", "0.0.0.0", "--workers", "3"]
+    ports: ["127.0.0.1:8400:8400"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8400/health')"]
+      interval: 2s
+      retries: 30
+
+  worker:
+    <<: *core
+    command: ["python", "-m", "tillkeeper.service", "worker"]
+
+  signer:
+    build: { context: ., target: signer }
+    environment:
+      SIGNER_WALLET_KEY_FILE: /run/secrets/wallet_key
+      SIGNER_TOKEN_PUBLIC_KEY_FILE: /run/secrets/token_pub
+      SIGNER_DATABASE_FILE: /data/tokens.db
+      SIGNER_CORE_SECRET: local-core-secret
+    secrets: [wallet_key, token_pub]
+    ports: ["127.0.0.1:8401:8401"]
+    volumes: ["signer:/data"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8401/health')"]
+      interval: 2s
+      retries: 30
+
+secrets:
+  token_key: { file: .local/token.key }
+  token_pub: { file: .local/token.pub }
+  wallet_key: { file: .local/wallet.key }
+
 volumes:
   postgres:
+  signer:

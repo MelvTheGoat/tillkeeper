@@ -12,6 +12,7 @@ dist/
 node_modules/
 
 # Local settings and secrets
+.local/
 .env
 .env.*
 !.env.example
