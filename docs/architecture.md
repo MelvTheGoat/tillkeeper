@@ -24,10 +24,12 @@ This page describes the whole plan. [This guide](service.md) shows how to run wh
 |---|---|
 | `src/tillkeeper` | The main package |
 | `signer` | The signer, kept separate on purpose ([decision 0001](decisions/0001-one-repo-separate-signer.md)) |
-| `tests` | Tests for the main package and the docs |
+| `clients` | The Python and TypeScript libraries, and the gateway |
+| `demo` | A demo shop, a facilitator and a local test chain |
+| `tests` | Tests for the main package and the docs. The other folders have their own. |
 | `scripts` | Small programs that rebuild files, try to cheat the service and measure it |
 | `schemas` | The formats and the API as JSON files. Rebuild them with `make generate`. |
 | `docs` | Guides, sources and decisions |
 | `data` | Downloaded and generated data. Git ignores it. |
 
-These folders come with later milestones: `clients` for the Python and TypeScript libraries, `web` for the website, and `infra` for cloud setup and dashboards.
+These folders come with later milestones: `web` for the website, and `infra` for cloud setup and dashboards.

@@ -7,3 +7,5 @@ It is not on PyPI yet. Install it from a copy of this repo:
 ```bash
 pip install ./clients/python
 ```
+
+[How to use it](../../docs/x402.md).

@@ -7,3 +7,5 @@ It is not on npm yet. Build it from a copy of this repo:
 ```bash
 npm ci && npm run build
 ```
+
+[How to use it](../../docs/x402.md). There is a short example in [`examples/buy.ts`](examples/buy.ts).

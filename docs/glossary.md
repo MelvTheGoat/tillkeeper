@@ -16,6 +16,8 @@ Every technical term in this project, in one short line each. Terms are in alpha
 
 **Benchmark** — a fixed public test, so that different tools can be compared fairly.
 
+**Blockchain** — a shared list of payments that many computers keep, and that nobody can change later. Each new part of the list is a block.
+
 **Calibrated** — when a model says 10%, the thing really happens about 10% of the time.
 
 **Catch rate** — the share of attacks that were flagged or stopped.
@@ -23,6 +25,8 @@ Every technical term in this project, in one short line each. Terms are in alpha
 **Claim** — something an agent says without proof. It can raise the risk score but never lower it.
 
 **CLI** — a program you use by typing commands.
+
+**Contract** — a program that runs on a blockchain. USDC is one: it keeps the list of who owns how much.
 
 **Ed25519** — a common public-key method for signing data.
 
@@ -40,6 +44,8 @@ Every technical term in this project, in one short line each. Terms are in alpha
 
 **Hold** — the payment waits until a person approves it. No answer means no payment.
 
+**Hook** — a place where a library lets you add your own step. x402 has one just before a payment is made.
+
 **JSON Schema** — a standard way to describe what a JSON message must look like.
 
 **JWT** — the most common format for signed tokens on the web. Tillkeeper does not use it.
@@ -49,6 +55,8 @@ Every technical term in this project, in one short line each. Terms are in alpha
 **Mandate** — a signed document that says what an agent may buy.
 
 **MCP** — Model Context Protocol, a common way for agents to call tools.
+
+**Node** — a computer that keeps a copy of a blockchain and answers questions about it.
 
 **p99** — the time that 99 of 100 requests beat.
 
