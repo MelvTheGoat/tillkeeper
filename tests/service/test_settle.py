@@ -4,6 +4,7 @@ import json
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 import httpx
 import pytest
@@ -127,25 +128,61 @@ async def test_stuck_payments_do_not_hold_up_the_others(
     assert await settler.run_once() == 0, "the stuck ones wait before the next try"
 
 
+def node_that_says(
+    used: str, block_time: int, seen: list[Any], chain_id: int = 84532
+) -> httpx.MockTransport:
+    """Pretend to be a blockchain node."""
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        seen.append(body["params"])
+        if body["method"] == "eth_chainId":
+            return httpx.Response(200, json={"result": hex(chain_id)})
+        if body["method"] == "eth_getBlockByNumber":
+            block = {"number": "0x10", "timestamp": hex(block_time)}
+            return httpx.Response(200, json={"result": block})
+        return httpx.Response(200, json={"result": used})
+
+    return httpx.MockTransport(answer)
+
+
+async def was_paid(transport: httpx.MockTransport, payment: Signed) -> bool:
+    async with httpx.AsyncClient(transport=transport) as http:
+        return await EvmChain(http, {"eip155:84532": "http://node"}).was_paid(payment)
+
+
+YES, NO = "0x" + "0" * 63 + "1", "0x" + "0" * 64
+
+
 async def test_the_node_is_asked_the_right_question() -> None:
-    seen: list[dict[str, object]] = []
-
-    def node(request: httpx.Request) -> httpx.Response:
-        seen.append(json.loads(request.content))
-        return httpx.Response(200, json={"result": "0x" + "0" * 63 + "1"})
-
-    async with httpx.AsyncClient(transport=httpx.MockTransport(node)) as http:
-        assert await EvmChain(http, {"eip155:84532": "http://node"}).was_paid(signed(LONG_AGO))
-    params = seen[0]["params"]
-    assert params == [
-        {"to": "0x" + "2" * 40, "data": "0xe94a0102" + "0" * 24 + "1" * 40 + "3" * 64},
-        "latest",
-    ]
+    seen: list[Any] = []
+    payment = signed(LONG_AGO)
+    assert payment.valid_before is not None
+    assert await was_paid(node_that_says(YES, payment.valid_before + 1, seen), payment)
+    question = {"to": "0x" + "2" * 40, "data": "0xe94a0102" + "0" * 24 + "1" * 40 + "3" * 64}
+    assert seen == [[], ["latest", False], [question, "0x10"]]
 
 
-@pytest.mark.parametrize("answer", [{"error": {"code": 1}}, {"result": "0x"}])
+async def test_a_node_that_is_behind_cannot_free_money() -> None:
+    payment = signed(LONG_AGO)
+    end = payment.valid_before
+    assert end is not None
+    assert not await was_paid(node_that_says(NO, end + 1, []), payment)
+    with pytest.raises(ValueError, match="behind"):
+        await was_paid(node_that_says(NO, end, []), payment)
+    assert await was_paid(node_that_says(YES, end - 100, []), payment), "paid is paid"
+
+
+async def test_a_node_of_another_network_cannot_free_money() -> None:
+    payment = signed(LONG_AGO)
+    assert payment.valid_before is not None
+    other = node_that_says(NO, payment.valid_before + 1, [], chain_id=1)
+    with pytest.raises(ValueError, match="another network"):
+        await was_paid(other, payment)
+
+
+@pytest.mark.parametrize("answer", [{"error": {"code": 1}}, {"result": "0x"}, {"result": None}])
 async def test_a_strange_answer_from_the_node_frees_nothing(answer: dict[str, object]) -> None:
     transport = httpx.MockTransport(lambda _: httpx.Response(200, json=answer))
-    async with httpx.AsyncClient(transport=transport) as http:
-        with pytest.raises((KeyError, ValueError)):
-            await EvmChain(http, {"eip155:84532": "http://node"}).was_paid(signed(LONG_AGO))
+    with pytest.raises((KeyError, ValueError, TypeError)):
+        await was_paid(transport, signed(LONG_AGO))

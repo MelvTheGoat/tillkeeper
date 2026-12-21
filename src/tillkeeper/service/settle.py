@@ -80,22 +80,34 @@ class EvmChain:
         self._http, self._nodes = http, nodes
 
     async def was_paid(self, signed: Signed) -> bool:
-        """Read `authorizationState` from the token contract."""
-        if not (signed.payer and signed.nonce and signed.network):
+        """Read `authorizationState` from the token contract.
+
+        A node can fall behind and miss a payment in a newer block. So "not paid" counts only if
+        the node has seen a block from after the payment's last valid second. A node of another
+        network has never seen the payment at all, so we ask for its chain ID first.
+        """
+        if not (signed.payer and signed.nonce and signed.network and signed.valid_before):
             raise ValueError("the signer's record is not complete")
+        node = self._nodes[signed.network]
+        if f"eip155:{int(await self._ask(node, 'eth_chainId'), 16)}" != signed.network:
+            raise ValueError("the node belongs to another network")
+        block = await self._ask(node, "eth_getBlockByNumber", "latest", False)
         call = _AUTHORIZATION_STATE + signed.payer[2:].lower().zfill(64) + signed.nonce[2:]
-        body: dict[str, Any] = {
-            "jsonrpc": "2.0",
-            "id": 1,
-            "method": "eth_call",
-            "params": [{"to": signed.asset, "data": call}, "latest"],
-        }
-        reply = await self._http.post(self._nodes[signed.network], json=body)
-        reply.raise_for_status()
-        result = reply.json()["result"]
+        question = {"to": signed.asset, "data": call}
+        result = await self._ask(node, "eth_call", question, block["number"])
         if len(result) != 66:
             raise ValueError("the node gave an answer we cannot read")
-        return int(result, 16) != 0
+        if int(result, 16) != 0:
+            return True
+        if int(block["timestamp"], 16) <= signed.valid_before:
+            raise ValueError("the node is behind")
+        return False
+
+    async def _ask(self, node: str, method: str, *params: object) -> Any:
+        body = {"jsonrpc": "2.0", "id": 1, "method": method, "params": params}
+        reply = await self._http.post(node, json=body)
+        reply.raise_for_status()
+        return reply.json()["result"]
 
 
 class Settler:
@@ -128,7 +140,7 @@ class Settler:
     async def _try(self, row: asyncpg.Record, now: datetime) -> bool:
         try:
             return await self._settle(row, now)
-        except (httpx.HTTPError, ValueError, KeyError) as error:
+        except (httpx.HTTPError, ValueError, KeyError, TypeError) as error:
             # Keep the money set aside and try again later.
             log.warning("could not settle %s: %s", row["decision_id"], type(error).__name__)
             return False

@@ -21,6 +21,8 @@ If a payment went through, it counts as spent from the last moment it could have
 
 If the signer or the blockchain does not answer, the money stays set aside and we ask again every 30 seconds. If no signer is set up, we count the payment as spent.
 
+A blockchain node can fall behind. It would then say "never used" about a payment that sits in a newer block. So we believe "never used" only from a node of the right network that has already seen a block from after the payment's end time.
+
 When we ask the signer about a token it never used, it also cancels that token. So a token cannot be used after its money was given back, even if the two clocks differ.
 
 ## Cost
