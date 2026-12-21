@@ -1,6 +1,6 @@
 # How Tillkeeper is built
 
-This page describes the plan. The [README](../README.md#where-it-stands) says which parts work today.
+This page describes the whole plan. [This guide](service.md) shows how to run what works today. The [README](../README.md#where-it-stands) says which parts work today.
 
 ## The path of a payment
 
@@ -25,6 +25,8 @@ This page describes the plan. The [README](../README.md#where-it-stands) says wh
 | `src/tillkeeper` | The main package |
 | `signer` | The signer, kept separate on purpose ([decision 0001](decisions/0001-one-repo-separate-signer.md)) |
 | `tests` | Tests for the main package and the docs |
+| `scripts` | Small programs that rebuild files, try to cheat the service and measure it |
+| `schemas` | The formats and the API as JSON files. Rebuild them with `make generate`. |
 | `docs` | Guides, sources and decisions |
 | `data` | Downloaded and generated data. Git ignores it. |
 

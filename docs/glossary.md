@@ -26,6 +26,8 @@ Every technical term in this project, in one short line each. Terms are in alpha
 
 **Ed25519** — a common public-key method for signing data.
 
+**EIP-3009** — a standard for a signed note that lets anyone move a set amount of a token to a set address, once, until a set time. x402 pays with these notes.
+
 **Expected loss** — the chance of a loss times the amount.
 
 **Facilitator** — a service that checks an x402 payment and sends it to the blockchain for the seller.
@@ -41,6 +43,8 @@ Every technical term in this project, in one short line each. Terms are in alpha
 **JSON Schema** — a standard way to describe what a JSON message must look like.
 
 **JWT** — the most common format for signed tokens on the web. Tillkeeper does not use it.
+
+**Lock** — a way to make two pieces of work take turns, so that they cannot both change the same thing at once.
 
 **Mandate** — a signed document that says what an agent may buy.
 
@@ -66,6 +70,8 @@ Every technical term in this project, in one short line each. Terms are in alpha
 
 **Rule** — an exact check, such as "this payee is on the blocked list".
 
+**Settle** — to find out what became of an allowed payment, then count it as spent or give its money back to the budget.
+
 **Signer** — the service that holds the wallet key and signs payments.
 
 **Signer mode** — the default mode. The agent never holds the key, so it cannot pay without the check.
@@ -79,5 +85,7 @@ Every technical term in this project, in one short line each. Terms are in alpha
 **USDC** — a digital token meant to be worth one US dollar.
 
 **Wallet** — the address and key that hold and send digital money.
+
+**Worker** — a program that runs in the background and does regular jobs, such as settling payments.
 
 **x402** — an open way to pay for a web request. The seller answers "402 Payment Required" and the buyer retries with a signed payment.

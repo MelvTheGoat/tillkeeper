@@ -19,8 +19,8 @@ It will also forecast what each agent will spend, and warn the owner before a bu
 | Project setup, tests on every push | Works |
 | [Comparison with other tools](docs/alternatives.md) | Done |
 | [Payment request, decision, policy and token formats](docs/contracts.md) | Works |
-| Core check, budgets and signer | Next |
-| x402 payments, client libraries | Planned |
+| [Core check with exact rules, budgets and signer](docs/service.md) | Works on one machine, not in the cloud yet |
+| x402 payments, client libraries | Next |
 | MCP server and command line tool | Planned |
 | Risk models, forecast and published results | Planned |
 | Website | Planned |
@@ -43,7 +43,9 @@ None yet. Every number will come from a script in this repo, with its uncertaint
 
 ## Use it
 
-There is nothing to connect to yet. To work on the code, install [uv](https://docs.astral.sh/uv/), then run:
+You can run the core service on your own machine with `make up`. [This guide](docs/service.md) shows how, and how to try to cheat it. There is no client library yet.
+
+To work on the code, install [uv](https://docs.astral.sh/uv/) and Docker, then run:
 
 ```bash
 make setup
@@ -54,7 +56,7 @@ make check
 
 ## Known limits
 
-- It will run on test money only, on the Base Sepolia test network.
+- It runs on test money only, on the Base Sepolia test network.
 - No company publishes real, labelled fraud by paying agents. Results will come from public benchmarks, a simulator and our own test agents. Each will be labelled.
 
 ## Docs
