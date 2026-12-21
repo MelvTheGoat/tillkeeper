@@ -32,6 +32,7 @@ from x402.schemas import (
 BASE_SEPOLIA = "eip155:84532"
 TEST_USDC = "0x036CbD53842c5426634e7929541eC2318f3dCF7e"
 LONGEST_TEXT = 4000
+NO_OFFER = "This seller has no offer that we can pay"
 REMEMBER = 1000
 """How many unfinished payments to remember, so that a retry continues the same one."""
 
@@ -157,6 +158,10 @@ class _Outside(httpx.AsyncBaseTransport):
         mark = self._keeper._address.set(str(request.url))
         try:
             response = await self._inner.handle_async_request(request)
+        except CannotPay:
+            raise
+        except PaymentError as error:
+            raise CannotPay(NO_OFFER) from error
         finally:
             self._keeper._address.reset(mark)
         if response.is_error:
