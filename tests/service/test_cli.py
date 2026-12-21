@@ -1,12 +1,14 @@
 """The command line tool, run as a program, the way an agent runs it."""
 
 import asyncio
+import base64
 import json
+from pathlib import Path
 from typing import Any
 
 import pytest
 
-from tests.service.conftest import Api
+from tests.service.conftest import REDIS, Api
 from tillkeeper import cli
 from tillkeeper.contracts import ERRORS
 
@@ -114,3 +116,24 @@ async def test_people_get_text(env: dict[str, str], monkeypatch: pytest.MonkeyPa
     assert text.startswith("block: 9 USDC\n")
     _, text, _ = await asyncio.to_thread(show, "budget")
     assert "24 h, owner: 10 of 10 USD left" in text
+
+
+async def test_a_key_made_on_the_server_works(
+    database: str, env: dict[str, str], tmp_path: Path
+) -> None:
+    key = tmp_path / "token.key"
+    key.write_text(base64.b64encode(bytes(32)).decode())
+    server = {
+        "PATH": env["PATH"],
+        "TILLKEEPER_DATABASE_URL": database,
+        "TILLKEEPER_REDIS_URL": REDIS,
+        "TILLKEEPER_TOKEN_KEY_FILE": str(key),
+    }
+    process = await asyncio.create_subprocess_exec(
+        *("python", "-m", "tillkeeper.service", "create-key", "acme", "ada", "search-helper"),
+        env=server,
+        stdout=asyncio.subprocess.PIPE,
+    )
+    out, _ = await process.communicate()
+    _, budget = await tillkeeper(env | {"TILLKEEPER_KEY": out.decode().strip()}, "budget")
+    assert budget["agent"] == "search-helper"

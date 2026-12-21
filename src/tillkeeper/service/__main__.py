@@ -13,11 +13,12 @@ import httpx
 import uvicorn
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from tillkeeper.contracts import BASE_SEPOLIA
+from tillkeeper.contracts import BASE_SEPOLIA, TillkeeperError
 from tillkeeper.service.checks import Checks
 from tillkeeper.service.config import read_settings
 from tillkeeper.service.db import connect, migrate
-from tillkeeper.service.owner import create_owner
+from tillkeeper.service.login import PersonCaller
+from tillkeeper.service.owner import OwnerActions, create_owner
 from tillkeeper.service.settle import EvmChain, Settler, SignerClient
 
 log = logging.getLogger("tillkeeper")
@@ -80,6 +81,18 @@ async def add_owner(owner: str, name: str, policy: str) -> None:
     await pool.close()
 
 
+async def add_key(owner: str, name: str, agent: str) -> None:
+    """Make a key for an agent and print it. This is the only time that it is shown."""
+    pool = await connect(read_settings().database_url, size=1)
+    try:
+        _, key = await OwnerActions(pool).make_key(PersonCaller("", owner, name), agent)
+    except TillkeeperError as error:
+        sys.exit(f"No key was made: {error.response().error.message}")
+    finally:
+        await pool.close()
+    print(key)
+
+
 def main() -> None:
     """Read the command and run it."""
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -97,6 +110,10 @@ def main() -> None:
     owner.add_argument("owner")
     owner.add_argument("name")
     owner.add_argument("policy", help="a file, or - to read it after the password")
+    key = commands.add_parser("create-key", help="make a key for an agent and print it")
+    key.add_argument("owner")
+    key.add_argument("name", help="the person who asks for it, for the log")
+    key.add_argument("agent")
     args = parser.parse_args()
     if args.command == "api":
         uvicorn.run(
@@ -111,6 +128,8 @@ def main() -> None:
         asyncio.run(work())
     elif args.command == "new-keys":
         new_keys(args.folder)
+    elif args.command == "create-key":
+        asyncio.run(add_key(args.owner, args.name, args.agent))
     else:
         asyncio.run(add_owner(args.owner, args.name, args.policy))
 
