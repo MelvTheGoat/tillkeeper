@@ -87,8 +87,14 @@ class Decision(Contract):
     version: Literal["1"] = VERSION
     decision_id: Name
     decision: Verdict
-    risk_score: Share = Field(description="The chance that this payment is a loss, from 0 to 1.")
-    expected_loss: Money = Field(description="Risk times amount, in the owner's currency.")
+    risk_score: Share | None = Field(
+        None,
+        description="The chance that this payment is a loss, from 0 to 1. Empty if the risk model"
+        " was not used.",
+    )
+    expected_loss: Money | None = Field(
+        None, description="Risk times amount, in the owner's currency."
+    )
     currency: Currency = Field(description="The owner's currency.")
     amount_shown: str = Field(
         description='The amount as a person would write it, such as "0.0125 USDC".'
@@ -105,6 +111,9 @@ class Decision(Contract):
 
     @model_validator(mode="after")
     def _fit_together(self) -> Self:
+        scored = self.scored_by is ScoredBy.MODEL
+        if (self.risk_score is not None) != scored or (self.expected_loss is not None) != scored:
+            raise ValueError("risk_score and expected_loss come from the model, and only from it")
         if self.next_step.action not in _ACTIONS[self.decision]:
             raise ValueError(f"{self.decision} cannot go with {self.next_step.action}")
         if self.decision is not Verdict.ALLOW and self.approval_token is not None:
