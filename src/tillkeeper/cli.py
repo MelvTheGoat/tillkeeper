@@ -95,6 +95,7 @@ def _parser() -> argparse.ArgumentParser:
     add("budget", "see what this agent may still spend")
     schema = add("schema", "print the format of a request or an answer, as JSON Schema")
     schema.add_argument("name", choices=list(SCHEMAS))
+    add("mcp", "run the MCP server on standard input and output")
     serve = add("serve", "run the service. It needs PostgreSQL and Redis")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8400)
@@ -172,6 +173,11 @@ def run(arguments: Sequence[str] | None = None) -> int:
         if args.command == "schema":
             schema = SCHEMAS[args.name].model_json_schema()
             data, text, code = schema, json.dumps(schema, indent=2), 0
+        elif args.command == "mcp":
+            from tillkeeper.mcp_server import run_on_stdio
+
+            asyncio.run(run_on_stdio(Remote.from_environment()))
+            return 0
         elif args.command == "serve":
             module = "tillkeeper.service"
             command = [sys.executable, "-m", module, "api", "--host", args.host]
@@ -183,7 +189,9 @@ def run(arguments: Sequence[str] | None = None) -> int:
         data = {"error": error.model_dump(mode="json")}
         text = "\n".join([error.message, *(f"  {f}" for f in error.fields), error.next_step])
         code = 40 if error.retry else 30
-    print(json.dumps(data) if as_json else text)
+    # The MCP server speaks only MCP on standard output.
+    place = sys.stderr if args.command == "mcp" else sys.stdout
+    print(json.dumps(data) if as_json else text, file=place)
     return code
 
 

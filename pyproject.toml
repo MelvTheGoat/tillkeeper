@@ -10,6 +10,7 @@ dependencies = [
     "cryptography>=51.0.1",
     "fastapi>=0.168.4",
     "httpx>=0.29.0",
+    "mcp>=2.4,<3",
     "pydantic>=2.14",
     "redis>=8.2.1",
     "uvicorn>=0.58.0",

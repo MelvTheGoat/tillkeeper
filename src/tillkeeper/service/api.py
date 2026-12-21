@@ -11,6 +11,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import Field
 from redis.asyncio import Redis
+from starlette.routing import Route
 
 from tillkeeper.contracts import (
     ERRORS,
@@ -24,6 +25,7 @@ from tillkeeper.contracts import (
     TillkeeperError,
 )
 from tillkeeper.contracts.types import Contract, Name
+from tillkeeper.mcp_server import McpOverHttp
 from tillkeeper.service import login
 from tillkeeper.service.budget import lock_owner
 from tillkeeper.service.checks import Checks
@@ -333,7 +335,8 @@ def make_app(settings: Settings | None = None) -> FastAPI:
             owner=OwnerActions(pool),
             limits=RateLimits(redis, config.checks_per_second),
         )
-        yield
+        async with mcp.sessions.run():
+            yield
         await redis.aclose()
         await pool.close()
 
@@ -359,6 +362,9 @@ def make_app(settings: Settings | None = None) -> FastAPI:
     app.add_exception_handler(405, _outside_paths)
     app.include_router(agents)
     app.include_router(people)
+
+    mcp = McpOverHttp(app)
+    app.router.routes.append(Route("/mcp", mcp, include_in_schema=False))
 
     @app.get("/health", include_in_schema=False)
     async def health(service: ServiceArg) -> dict[str, str]:
