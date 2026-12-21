@@ -1,5 +1,6 @@
 """A fresh database for each test, and a service that runs in the same process."""
 
+import asyncio
 import os
 import secrets
 from collections.abc import AsyncIterator, Awaitable, Callable
@@ -10,6 +11,7 @@ from typing import Any
 import asyncpg
 import httpx
 import pytest
+import uvicorn
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from fastapi import FastAPI
 from redis.asyncio import Redis
@@ -169,3 +171,21 @@ async def api(database: str, token_key: Ed25519PrivateKey) -> AsyncIterator[Api]
         made = await http.post("/v1/keys", json={"agent": "research-bot"}, headers=person)
         yield Api(app, http, person, {"Authorization": f"Bearer {made.json()['key']}"})
         await redis.aclose()
+
+
+@pytest.fixture
+async def env(api: Api) -> AsyncIterator[dict[str, str]]:
+    """Serve the API on a real port. Returns the settings an agent needs to reach it."""
+    config = uvicorn.Config(api.app, port=0, lifespan="off", log_level="error")
+    server = uvicorn.Server(config)
+    running = asyncio.create_task(server.serve())
+    while not server.started:
+        await asyncio.sleep(0.01)
+    port = server.servers[0].sockets[0].getsockname()[1]
+    yield {
+        "PATH": os.environ["PATH"],
+        "TILLKEEPER_URL": f"http://127.0.0.1:{port}",
+        "TILLKEEPER_KEY": api.agent["Authorization"].removeprefix("Bearer "),
+    }
+    server.should_exit = True
+    await running
