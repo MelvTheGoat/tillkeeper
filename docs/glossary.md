@@ -12,13 +12,21 @@ Every technical term in this project, in one short line each. Terms are in alpha
 
 **Approval token** — a short-lived, signed pass that lets the signer pay one exact payment, once.
 
+**Asset** — the currency or token that a payment uses.
+
 **Benchmark** — a fixed public test, so that different tools can be compared fairly.
 
 **Calibrated** — when a model says 10%, the thing really happens about 10% of the time.
 
 **Catch rate** — the share of attacks that were flagged or stopped.
 
+**Claim** — something an agent says without proof. It can raise the risk score but never lower it.
+
 **CLI** — a program you use by typing commands.
+
+**Ed25519** — a common public-key method for signing data.
+
+**Expected loss** — the chance of a loss times the amount.
 
 **Facilitator** — a service that checks an x402 payment and sends it to the blockchain for the seller.
 
@@ -26,7 +34,13 @@ Every technical term in this project, in one short line each. Terms are in alpha
 
 **Gateway mode** — a proxy sits between the agent and paid services and checks each payment on the way.
 
+**Hash** — a short fingerprint of some data. You cannot get the data back from it.
+
 **Hold** — the payment waits until a person approves it. No answer means no payment.
+
+**JSON Schema** — a standard way to describe what a JSON message must look like.
+
+**JWT** — the most common format for signed tokens on the web. Tillkeeper does not use it.
 
 **Mandate** — a signed document that says what an agent may buy.
 
@@ -36,6 +50,8 @@ Every technical term in this project, in one short line each. Terms are in alpha
 
 **Payee** — whoever receives the money.
 
+**Policy** — the file where the owner writes what agents may spend.
+
 **Prompt injection** — text on a page or in a tool result that tricks an agent into doing what an attacker wants.
 
 **Proxy** — a program that passes requests on for another program and can check them first.
@@ -43,6 +59,8 @@ Every technical term in this project, in one short line each. Terms are in alpha
 **Replay** — sending the same signed payment again.
 
 **Reservation** — budget set aside for a payment before it is signed, so that two payments cannot both use it.
+
+**Retry key** — an ID for one payment, so that sending it twice pays only once.
 
 **Rolling window** — a limit over the last 24 hours, say, instead of one that resets at midnight.
 
@@ -55,6 +73,8 @@ Every technical term in this project, in one short line each. Terms are in alpha
 **Stop switch** — a control that stops one agent, one payee or everything at once.
 
 **Test network** — a copy of a blockchain where the money has no value.
+
+**TOML** — a simple text format for settings.
 
 **USDC** — a digital token meant to be worth one US dollar.
 

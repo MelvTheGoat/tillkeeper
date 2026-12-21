@@ -18,8 +18,8 @@ It will also forecast what each agent will spend, and warn the owner before a bu
 |---|---|
 | Project setup, tests on every push | Works |
 | [Comparison with other tools](docs/alternatives.md) | Done |
-| Payment request, decision and token formats | Next |
-| Core check, budgets and signer | Planned |
+| [Payment request, decision, policy and token formats](docs/contracts.md) | Works |
+| Core check, budgets and signer | Next |
 | x402 payments, client libraries | Planned |
 | MCP server and command line tool | Planned |
 | Risk models, forecast and published results | Planned |
@@ -60,7 +60,12 @@ make check
 ## Docs
 
 - [How it is built](docs/architecture.md)
+- [The formats](docs/contracts.md)
 - [Other tools](docs/alternatives.md)
 - [Facts we rely on](docs/sources.md)
 - [Glossary](docs/glossary.md)
-- Decisions: [one repo, separate signer](docs/decisions/0001-one-repo-separate-signer.md), [x402 and MCP versions](docs/decisions/0002-x402-and-mcp-versions.md), [outside benchmarks](docs/decisions/0003-outside-benchmarks.md)
+- [Decisions](docs/decisions)
+
+## Licence
+
+[Apache 2.0](LICENSE)
