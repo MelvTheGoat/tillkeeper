@@ -28,6 +28,7 @@ from x402.schemas import (
     PaymentRequirements,
     PaymentResponseContext,
 )
+from x402.schemas.errors import PaymentError as SchemaError
 
 BASE_SEPOLIA = "eip155:84532"
 TEST_USDC = "0x036CbD53842c5426634e7929541eC2318f3dCF7e"
@@ -252,6 +253,29 @@ class Tillkeeper:
         finally:
             self._about.reset(mark)
 
+    async def pay(self, required: PaymentRequired, address: str) -> tuple[dict[str, Any], str]:
+        """Check and sign one payment, for a seller that does not ask for it over plain HTTP.
+
+        `address` says where the price came from. Returns the signed payment and the decision ID.
+        """
+        client = self.attach(x402Client())
+        client.set_spend_controls(False)
+        mark = self._address.set(address)
+        try:
+            payment = await client.create_payment_payload(required)
+        except CannotPay:
+            raise
+        except SchemaError as error:
+            raise CannotPay(NO_OFFER) from error
+        finally:
+            self._address.reset(mark)
+        decision = self._unreported.get()
+        self._unreported.set(None)
+        if decision is None:
+            raise CannotPay("This payment was not checked")
+        signed = payment.model_dump(mode="json", by_alias=True, exclude_none=True)
+        return signed, decision.decision_id
+
     # Calls to the API.
 
     async def budget(self) -> dict[str, Any]:
@@ -261,6 +285,11 @@ class Tillkeeper:
     async def report(self, decision_id: str, outcome: str) -> None:
         """Say what happened after a payment, such as `delivered` or `not_delivered`."""
         await self._call("POST", f"/v1/decisions/{decision_id}/outcome", {"outcome": outcome})
+
+    async def report_quietly(self, decision_id: str, outcome: str) -> None:
+        """Report how a payment went. It is already made, so a failed report changes nothing."""
+        with suppress(CannotPay):
+            await self.report(decision_id, outcome)
 
     async def check(self, **payment: Any) -> Decision:
         """Ask for a check of one payment. The hook does this for you."""
@@ -358,12 +387,11 @@ class Tillkeeper:
         await self._report_once("delivered" if settled and settled.success else "payment_failed")
 
     async def _report_once(self, outcome: str) -> None:
-        """Report how a payment went. It is already made, so a failed report changes nothing."""
+        """Report a payment that was not reported yet."""
         if (decision := self._unreported.get()) is None:
             return
         self._unreported.set(None)
-        with suppress(CannotPay):
-            await self.report(decision.decision_id, outcome)
+        await self.report_quietly(decision.decision_id, outcome)
 
 
 class _SignedByTillkeeper:

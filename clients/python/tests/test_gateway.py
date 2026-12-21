@@ -106,6 +106,12 @@ async def test_a_seller_without_a_fitting_offer(world: World, agent: httpx.Async
     assert "no offer" in reply.json()["message"]
 
 
+async def test_an_open_stream_is_refused(world: World, agent: httpx.AsyncClient) -> None:
+    reply = await agent.get("/shop/mcp", headers={"Accept": "text/event-stream"})
+    assert reply.status_code == 405
+    assert not world.shop_requests
+
+
 async def test_if_tillkeeper_is_down_nothing_is_paid(
     world: World, agent: httpx.AsyncClient
 ) -> None:

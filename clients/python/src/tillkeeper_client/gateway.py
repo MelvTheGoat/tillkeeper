@@ -2,7 +2,7 @@
 
 The agent sends its request to the gateway instead of the seller. If the seller asks for money, the
 gateway asks Tillkeeper, pays if the answer is yes, and passes the result back. The agent needs no
-new code, only another address.
+new code, only another address. This works for web requests and for MCP tools over HTTP.
 
 A gateway spends the budget of one agent. Anyone who can reach it can spend that budget, so only the
 agent should be able to reach it.
@@ -24,6 +24,7 @@ from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
 from tillkeeper_client.client import CannotPay, PaymentHeld, PaymentStopped, Tillkeeper
+from tillkeeper_client.paid_tools import explain, pay_if_asked, read_call
 
 LARGEST_BODY = 10_000_000
 METHODS = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"]
@@ -82,19 +83,30 @@ def make_app(
             return _refuse(400, "This path is not allowed.")
         if query := request.scope["query_string"]:
             address = address.copy_with(query=query)
+        if request.method == "GET" and "text/event-stream" in request.headers.get("accept", ""):
+            # An MCP client may ask for an open stream of messages. MCP lets a server say no.
+            return _refuse(405, "This gateway does not pass on open streams.")
         body = await request.body()
         if len(body) > LARGEST_BODY:
             return _refuse(413, "The request is too large.")
         task = request.headers.get("tillkeeper-task")
         retry_key = request.headers.get("tillkeeper-retry-key")
+        call = read_call(body) if request.method == "POST" else None
+
+        async def send(content: bytes) -> httpx.Response:
+            headers = _headers(request.headers.raw)
+            return await paying.request(request.method, address, headers=headers, content=content)
+
         try:
             with keeper.about(task=task, retry_key=retry_key):
-                reply = await paying.request(
-                    request.method, address, headers=_headers(request.headers.raw), content=body
-                )
-        except PaymentStopped as error:
-            return _stopped(error)
+                reply = await send(body)
+                if call is not None:
+                    reply = await pay_if_asked(keeper, str(address), call, reply, send)
         except CannotPay as error:
+            if call is not None:
+                return JSONResponse(explain(call, error))
+            if isinstance(error, PaymentStopped):
+                return _stopped(error)
             return _refuse(502, str(error), code=error.code)
         except httpx.HTTPError as error:
             return _refuse(502, f"The seller did not answer: {type(error).__name__}")
