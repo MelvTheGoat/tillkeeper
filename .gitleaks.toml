@@ -1,0 +1,13 @@
+# The scanner's normal rules, minus a few exact strings that only look like secrets.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Broken example tokens. Their key is made from a sentence in scripts/write_token_examples.py."
+condition = "AND"
+paths = ['''(^|/)tests/data/tokens\.json$''']
+regexes = ['''^tk1\.(W10|_w)\.''']
+
+[[allowlists]]
+description = "The name of a Python type, and a made-up value in a test."
+regexes = ['''^Ed25519PrivateKey$''', '''^abcdefgh1234$''']
