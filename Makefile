@@ -1,11 +1,12 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup lint types test check audit secrets generate services up down owner smoke load
+.PHONY: help setup lint types test check audit secrets generate services up down owner smoke load typescript
 
 help: ## Show the commands
 	@grep -hE '^[a-z]+:.*##' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/' | expand -t 10
 
 setup: ## Install everything needed to work on the code
 	uv sync --all-packages
+	cd clients/typescript && npm ci --silent
 
 lint: ## Check style and formatting
 	uv run ruff check .
@@ -18,10 +19,11 @@ test: services ## Run the tests
 	uv run pytest -q
 
 check: ## Run lint, types and tests side by side
-	@$(MAKE) --no-print-directory -j3 lint types test
+	@$(MAKE) --no-print-directory -j4 lint types test typescript
 
 audit: ## Look for known security holes in the packages we use
 	uv export --quiet --all-packages --no-emit-workspace --format requirements-txt | uv run pip-audit --strict --disable-pip --require-hashes -r /dev/stdin
+	cd clients/typescript && npm audit
 
 secrets: ## Look for leaked secrets in the whole history
 	docker run --rm -v "$(CURDIR):/repo:ro" ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f git /repo --redact --no-banner --config /repo/.gitleaks.toml
@@ -50,3 +52,6 @@ smoke: ## Try to pay without a check, on the running service
 
 load: ## Measure how fast the running service answers
 	uv run python scripts/load_test.py
+
+typescript: ## Check and test the TypeScript client
+	cd clients/typescript && npm run --silent check && npm run --silent test
