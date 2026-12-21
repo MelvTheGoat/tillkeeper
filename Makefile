@@ -16,7 +16,7 @@ types: ## Check types
 	uv run mypy
 
 test: services ## Run the tests
-	uv run pytest -q
+	uv run pytest -q -n auto
 
 check: ## Run lint, types and tests side by side
 	@$(MAKE) --no-print-directory -j4 lint types test typescript
