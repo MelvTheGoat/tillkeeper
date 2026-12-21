@@ -114,17 +114,29 @@
           "agents"
         ],
         "summary": "Check Payment",
-        "description": "Ask if a payment may be made.",
+        "description": "Ask if a payment may be made.\n\nWith `dry_run` you only see what the answer would be. No money is set aside, there is no\napproval token, and nothing is recorded.",
         "operationId": "check_payment_v1_checks_post",
+        "parameters": [
+          {
+            "name": "dry_run",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Dry Run"
+            }
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/PaymentRequest"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {

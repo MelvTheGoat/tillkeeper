@@ -93,6 +93,19 @@ async def test_a_key_can_ask_who_it_belongs_to(api: Api) -> None:
     assert me.json() == {"owner": "acme", "agent": "research-bot"}
 
 
+async def test_a_dry_run_sets_nothing_aside(api: Api, payment: dict[str, Any]) -> None:
+    before = (await api.http.get("/v1/budget", headers=api.agent)).json()
+    for amount, answer in (("12500", "allow"), ("600000", "hold"), ("9000000", "block")):
+        body = payment | {"amount": amount}
+        asked = await api.http.post("/v1/checks?dry_run=true", json=body, headers=api.agent)
+        reply = asked.json()
+        assert (reply["decision"], reply["decision_id"]) == (answer, "dry_run")
+        assert reply["approval_token"] is None
+    assert (await api.http.get("/v1/budget", headers=api.agent)).json() == before
+    real = await api.http.post("/v1/checks", json=payment, headers=api.agent)
+    assert real.json()["approval_token"], "the retry key of a dry run is still free"
+
+
 async def test_a_person_cannot_use_an_agents_check(api: Api, pay: Pay) -> None:
     refused = await api.http.post("/v1/checks", json=body(pay()), headers=api.person)
     assert error_of(refused) is ErrorCode.NOT_LOGGED_IN

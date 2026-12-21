@@ -160,8 +160,16 @@ async def who_am_i(agent: Agent) -> Me:
 
 
 @agents.post("/checks")
-async def check_payment(service: ServiceArg, agent: Agent, payment: PaymentRequest) -> Decision:
-    """Ask if a payment may be made."""
+async def check_payment(
+    service: ServiceArg, agent: Agent, payment: PaymentRequest, dry_run: bool = False
+) -> Decision:
+    """Ask if a payment may be made.
+
+    With `dry_run` you only see what the answer would be. No money is set aside, there is no
+    approval token, and nothing is recorded.
+    """
+    if dry_run:
+        return await service.checks.preview(agent, payment)
     return await service.checks.check(agent, payment)
 
 

@@ -36,6 +36,8 @@ from tillkeeper.service.login import AgentCaller, PersonCaller
 from tillkeeper.service.rules import Facts, Outcome, Stops, apply_rules, value_of
 
 CHECK_AGAIN = timedelta(seconds=15)
+DRY_RUN = "dry_run"
+"""The decision ID of a dry run. No real decision has it."""
 _STOP = NextStep(action=NextAction.STOP)
 
 read_policy_once = lru_cache(maxsize=1024)(read_policy)
@@ -139,6 +141,14 @@ class Checks:
             if decision.decision is not Verdict.ALLOW:
                 return decision
             return await self._grant(connection, decision, request, policy, now, TOKEN_LIFE)
+
+    async def preview(self, agent: AgentCaller, request: PaymentRequest) -> Decision:
+        """Say what the answer would be now. Set nothing aside and record nothing."""
+        async with self._pool.acquire() as connection, connection.transaction(readonly=True):
+            now: datetime = await connection.fetchval("SELECT clock_timestamp()")
+            policy = await load_policy(connection, agent.owner)
+            outcome = await self._judge(connection, agent, request, policy, now, approved=False)
+            return self._decide(request, policy, outcome, now, decision_id=DRY_RUN)
 
     async def get(self, owner: str, agent: str | None, decision_id: str) -> Decision:
         """Return the current answer. An agent can see only its own."""
