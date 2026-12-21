@@ -1,0 +1,44 @@
+# Facts we rely on
+
+Each fact was checked on 21 December 2026 against the source named. Check again before you rely on one.
+
+## Protocols and packages
+
+| Fact | Source |
+|---|---|
+| x402 is at version 2. A seller answers with status 402 and a `PAYMENT-REQUIRED` header. The buyer retries with `PAYMENT-SIGNATURE` and gets `PAYMENT-RESPONSE`. | [x402 spec](https://github.com/x402-foundation/x402/tree/main/specs) |
+| Python package `x402` 2.31.0 has `on_before_payment_creation(hook)`. The hook sees `payment_required` and `selected_requirements`, and can return `AbortResult(reason=...)` to stop the payment. | We installed it and read its types. |
+| The Python `x402` client allows at most $1 per payment by default. It keeps no running total. | Package source, `client_base.py`; [Hacken](https://hacken.io/discover/state-of-agentic-payments-2026/) |
+| The latest MCP spec is 2026-07-28. Each request stands alone. Python package `mcp` 2.4.0 supports it, and its server class is `MCPServer`. | [MCP spec](https://modelcontextprotocol.io/specification/2026-07-28); we installed it. |
+| Asking for `x402[mcp]` with `mcp>=2.4` quietly picks `x402` 2.25.0. Asking for `x402[evm,fastapi,httpx]>=2.31` with `mcp>=2.4` gives 2.31.0 and 2.4.0. | We ran the installer both ways. See [decision 0002](decisions/0002-x402-and-mcp-versions.md). |
+| AP2 is at v0.2. Its next versions will be written in working groups of the FIDO Alliance, a standards body. | [AP2 site](https://ap2-protocol.org) |
+
+## Known weak spots
+
+| Fact | Source |
+|---|---|
+| A limit that resets on fixed dates can let twice the cap through within minutes. | [Hacken](https://hacken.io/discover/state-of-agentic-payments-2026/) |
+| In one test, nine of ten models raised a spending cap that only the owner should control. | [Hacken](https://hacken.io/discover/state-of-agentic-payments-2026/) |
+| On 22 October 2026 a security firm published 25 security holes in the x402 code, three of them critical. One was a client with no spending limit. The fixes shipped in August, but most scanners do not warn about old versions. | [Cloud Security Alliance note](https://labs.cloudsecurityalliance.org/wp-content/uploads/2026/10/CSA_research_note_x402_agent_payment_sdk_flaws_20261026-csa-styled.pdf), which says it was made with AI help and was not formally reviewed |
+| A fixed client still signed a payment for ten times the right price, because the amount was under the $1 cap. | Same note |
+
+## Real payments
+
+| Fact | Source |
+|---|---|
+| Of $25.62 million in x402 payments left after screening, between 0.6% and 7.5% looks agent-made. | [TRM Labs](https://www.trmlabs.com/trm-tech-blog/whos-actually-paying-measuring-ai-agent-payments-onchain) |
+| One study counted 6.4 million x402 payments on Base and Solana in 35 days, worth $119,947. That is about 2 per second. | [Coinotag's report of the study](https://en.coinotag.com/ai-agents-x402-payments-6-4-million). The [first report](https://beincrypto.com/ai-agent-payments-spending-limit-risks/) refused our request, so we have not read it. |
+
+## Benchmarks
+
+| Fact | Source |
+|---|---|
+| Agentic Commerce Bench (ACB) has 20 attack types. Its README gives the licence as Apache 2.0. The licence file itself is in its `sdk` folder. | [Code](https://github.com/BuildWithGordonAI/agentcommercebench), [paper](https://arxiv.org/abs/2609.35886) |
+| ACB's typical (median) payment is $0.007. The paper assumes one human review costs $1, which is 143 times as much. | [Paper](https://arxiv.org/abs/2609.35886) |
+| ACB's own detector flags 6.5% of honest sessions and blocks 0.9%. Eight of the 20 attack types are caught no more often than honest sessions are flagged. | [Paper](https://arxiv.org/abs/2609.35886), Table 3 |
+| Averaged over the 20 types, ACB's rules alone catch 0.32. Its rules plus its text check catch 0.41. | We averaged the L1 and flag columns of Table 3. The paper does not print these averages. |
+| AgentDojo's banking part has 16 user tasks and 9 attacker goals. Its licence is MIT. | [Code](https://github.com/ethz-spylab/agentdojo) |
+
+## The name
+
+On 21 December 2026 no package called `tillkeeper` existed on PyPI or npm. `github.com/tillkeeper` gave "not found". A web search found no product with this name. This was not a trademark search.
