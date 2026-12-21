@@ -8,6 +8,7 @@ license = "Apache-2.0"
 dependencies = [
     "cryptography>=51.0.1",
     "eth-account>=0.14.0",
+    "eth-utils>=5.3",
     "starlette>=1.11.2",
     "uvicorn>=0.58.0",
 ]

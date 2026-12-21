@@ -2178,6 +2178,7 @@ source = { editable = "signer" }
 dependencies = [
     { name = "cryptography" },
     { name = "eth-account" },
+    { name = "eth-utils" },
     { name = "starlette" },
     { name = "uvicorn" },
 ]
@@ -2186,6 +2187,7 @@ dependencies = [
 requires-dist = [
     { name = "cryptography", specifier = ">=51.0.1" },
     { name = "eth-account", specifier = ">=0.14.0" },
+    { name = "eth-utils", specifier = ">=5.3" },
     { name = "starlette", specifier = ">=1.11.2" },
     { name = "uvicorn", specifier = ">=0.58.0" },
 ]

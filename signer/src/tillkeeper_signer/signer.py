@@ -17,6 +17,7 @@ from typing import Any
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from eth_account import Account
 from eth_account.signers.local import LocalAccount
+from eth_utils.address import to_checksum_address
 
 from tillkeeper_signer.token import Token, TokenExpired, TokenInvalid, read_token
 
@@ -168,7 +169,7 @@ class Signer:
         # The signature uses what the token says, not what the caller sent.
         message = {
             "from": self.address,
-            "to": token.payee,
+            "to": to_checksum_address(token.payee),  # Some x402 services accept only this form.
             "value": token.amount,
             "validAfter": str(int(now) - CLOCK_SLACK),
             "validBefore": str(valid_before),

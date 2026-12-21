@@ -14,6 +14,7 @@ import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from eth_account import Account
 from eth_account.messages import encode_typed_data
+from eth_utils.address import to_checksum_address
 from tillkeeper_signer.app import make_app
 from tillkeeper_signer.signer import (
     _TRANSFER,
@@ -70,7 +71,7 @@ def signer(tmp_path: Path) -> Iterator[Signer]:
 def test_the_signature_is_for_exactly_what_was_approved(signer: Signer) -> None:
     result = signer.sign(token(), PAYMENT)
     message = result["authorization"]
-    assert message["to"] == "0x" + "ab" * 20
+    assert message["to"] == to_checksum_address("0x" + "ab" * 20)
     assert message["value"] == "12500"
     assert message["from"] == WALLET.address
     assert int(message["validBefore"]) == NOW + 61
