@@ -1,0 +1,163 @@
+"""Rolling budgets that hold when many payments arrive at once.
+
+Every function here must run in a transaction that holds the owner's lock. See `lock_owner`.
+
+Why the limits hold: at the moment a payment is let through, everything that may still be paid is
+counted, however old it is, plus everything spent inside the window. So for any stretch of time as
+long as the window, the last payment let through in it was checked against all the others.
+"""
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+from decimal import Decimal
+from typing import Literal
+
+from tillkeeper.contracts import BudgetLeft, Policy
+from tillkeeper.contracts.policy import Limits
+from tillkeeper.service.db import Connection
+
+type AppliesTo = Literal["owner", "agent", "parent_agent"]
+DAY = timedelta(hours=24)
+
+
+@dataclass(frozen=True)
+class Line:
+    """One rolling limit and how much of it is used."""
+
+    applies_to: AppliesTo
+    agent: str | None
+    """Whose spending counts. Empty means the whole owner."""
+    window: timedelta
+    limit: Decimal
+    used: Decimal
+    still_counts_tomorrow: Decimal
+    """Money already spent that will still be inside the window in 24 hours."""
+
+    @property
+    def left(self) -> Decimal:
+        """What can still be spent now. Never below zero, even after a limit is lowered."""
+        return max(Decimal(0), self.limit - self.used)
+
+    @property
+    def most_in_a_day(self) -> Decimal:
+        """The most this limit would let through in the next 24 hours.
+
+        Money that is set aside counts as money that could be lost.
+        """
+        if self.window < DAY:
+            return self.limit * -(-DAY // self.window)
+        return max(Decimal(0), self.limit - self.still_counts_tomorrow)
+
+    def show(self) -> BudgetLeft:
+        """Write it for a decision."""
+        hours = int(self.window.total_seconds() // 3600)
+        return BudgetLeft(
+            applies_to=self.applies_to, window_hours=hours, limit=self.limit, left=self.left
+        )
+
+
+def levels(policy: Policy, agent: str) -> list[tuple[AppliesTo, str | None, Limits]]:
+    """List every set of limits that a payment by this agent must fit."""
+    found: list[tuple[AppliesTo, str | None, Limits]] = []
+    for depth, name in enumerate(policy.family(agent)):
+        own = policy.agents.get(name)
+        if own is not None:
+            found.append(("agent" if depth == 0 else "parent_agent", name, own.limits))
+    found.append(("owner", None, policy.limits))
+    return found
+
+
+async def lock_owner(connection: Connection, owner: str) -> datetime:
+    """Let one budget change at a time happen for this owner, and return the time.
+
+    The time comes from the database and is read after the lock, so all servers agree on it.
+    """
+    await connection.execute("SELECT 1 FROM owners WHERE owner = $1 FOR NO KEY UPDATE", owner)
+    now: datetime = await connection.fetchval("SELECT clock_timestamp()")
+    return now
+
+
+async def read_lines(
+    connection: Connection, owner: str, agent: str, policy: Policy, now: datetime
+) -> list[Line]:
+    """Work out how much of each limit is used."""
+    wanted = [
+        (applies_to, name, timedelta(hours=w.hours), w.amount)
+        for applies_to, name, limits in levels(policy, agent)
+        for w in limits.windows
+    ]
+    rows = await connection.fetch(
+        """
+        SELECT coalesce(sum(l.amount), 0) AS used,
+               coalesce(sum(l.amount) FILTER (WHERE l.spent_at > w.since + interval '24 hours'), 0)
+                   AS still_counts_tomorrow
+        FROM unnest($2::text[], $3::timestamptz[]) WITH ORDINALITY AS w (agent, since, place)
+        LEFT JOIN ledger l ON l.owner = $1
+            AND (l.state = 'held' OR (l.state = 'spent' AND l.spent_at > w.since))
+            AND (w.agent IS NULL OR w.agent = ANY (l.family))
+        GROUP BY w.place ORDER BY w.place
+        """,
+        owner,
+        [name for _, name, _, _ in wanted],
+        [now - window for _, _, window, _ in wanted],
+    )
+    return [
+        Line(applies_to, name, window, limit, row["used"], row["still_counts_tomorrow"])
+        for (applies_to, name, window, limit), row in zip(wanted, rows, strict=True)
+    ]
+
+
+def most_it_could_lose(lines: Sequence[Line]) -> Decimal:
+    """Return the most a fully hijacked agent could spend in the next 24 hours."""
+    return min(line.most_in_a_day for line in lines)
+
+
+async def reserve(
+    connection: Connection,
+    *,
+    decision_id: str,
+    owner: str,
+    family: Sequence[str],
+    amount: Decimal,
+    token_id: str,
+    token_issued_at: datetime,
+    token_expires_at: datetime,
+    settle_by: datetime,
+) -> None:
+    """Set money aside before anything is signed."""
+    await connection.execute(
+        "INSERT INTO ledger (decision_id, owner, family, amount, state, token_id,"
+        " token_issued_at, token_expires_at, settle_by, next_look_at)"
+        " VALUES ($1, $2, $3, $4, 'held', $5, $6, $7, $8, $7)",
+        decision_id,
+        owner,
+        list(family),
+        amount,
+        token_id,
+        token_issued_at,
+        token_expires_at,
+        settle_by,
+    )
+
+
+async def mark_spent(connection: Connection, decision_id: str) -> bool:
+    """The payment went through, or we must assume so. Count it from the last possible moment.
+
+    Returns False if this was already settled.
+    """
+    done = await connection.execute(
+        "UPDATE ledger SET state = 'spent', spent_at = settle_by"
+        " WHERE decision_id = $1 AND state = 'held'",
+        decision_id,
+    )
+    return done == "UPDATE 1"
+
+
+async def release(connection: Connection, decision_id: str) -> bool:
+    """Give the money back. Only for a payment that can never happen."""
+    done = await connection.execute(
+        "UPDATE ledger SET state = 'released' WHERE decision_id = $1 AND state = 'held'",
+        decision_id,
+    )
+    return done == "UPDATE 1"
