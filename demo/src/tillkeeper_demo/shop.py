@@ -1,16 +1,21 @@
 """An honest demo seller that takes x402 payments in test USDC."""
 
 import os
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
 from fastapi import FastAPI
+from mcp.server.streamable_http_manager import StreamableHTTPASGIApp
+from starlette.routing import Route
 from x402 import x402ResourceServer
 from x402.http import FacilitatorConfig, HTTPFacilitatorClient, PaymentOption, RouteConfig
 from x402.http.middleware.fastapi import payment_middleware
 from x402.mechanisms.evm.exact import register_exact_evm_server
 
 from tillkeeper_demo.chain import NETWORK
+from tillkeeper_demo.tools import make_tools
 
 
 @dataclass(frozen=True)
@@ -33,9 +38,17 @@ PRODUCTS = {
 
 def make_app(pay_to: str, facilitator_url: str) -> FastAPI:
     """Build the shop."""
-    app = FastAPI(title="Demo shop")
     server = x402ResourceServer(HTTPFacilitatorClient(FacilitatorConfig(url=facilitator_url)))
     register_exact_evm_server(server, NETWORK)
+    tools = make_tools(server, pay_to)
+
+    @asynccontextmanager
+    async def run(_: FastAPI) -> AsyncIterator[None]:
+        async with tools.run():
+            yield
+
+    app = FastAPI(title="Demo shop", lifespan=run)
+    app.router.routes.append(Route("/mcp", StreamableHTTPASGIApp(tools)))
     routes = {
         f"GET /{name}": RouteConfig(
             accepts=PaymentOption(

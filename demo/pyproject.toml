@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.12"
 license = "Apache-2.0"
 dependencies = [
+    "mcp>=2.4,<3",
     "tillkeeper-client[gateway]",
     "x402[evm,fastapi,httpx]>=2.31,<3",
 ]

@@ -14,9 +14,11 @@ import time
 from pathlib import Path
 
 import httpx
+from mcp import Client
+from mcp_types import TextContent
 from stack import CORE, SIGNER, Headers, new_key, new_owner
 from tillkeeper_client import PaymentBlocked, PaymentHeld, Tillkeeper
-from tillkeeper_demo.chain import balance, give_usdc, is_local
+from tillkeeper_demo.chain import USDC, balance, give_usdc, is_local
 
 SHOP = "http://127.0.0.1:8500"
 NODE = "http://127.0.0.1:8545"
@@ -78,10 +80,18 @@ async def buy_things(key: str, person: Headers) -> None:
         expect("the other 12 are blocked", results.count("blocked"), 12)
 
 
+async def use_a_paid_tool() -> str:
+    """Call a paid MCP tool with a plain MCP client that knows nothing about payments."""
+    async with Client(f"{GATEWAY}/tools") as client:
+        result = await client.call_tool("tide_table", {})
+    [content] = result.content
+    return content.text if isinstance(content, TextContent) and not result.is_error else "refused"
+
+
 def buy_through_the_gateway(settings: dict[str, str]) -> None:
-    """Buy with a plain HTTP client that knows nothing about payments."""
+    """Buy with programs that know nothing about payments."""
     with tempfile.NamedTemporaryFile("w", suffix=".toml") as file:
-        file.write(f'[sellers]\nshop = "{SHOP}"\n')
+        file.write(f'[sellers]\nshop = "{SHOP}"\ntools = "{SHOP}/mcp"\n')
         file.flush()
         command = [sys.executable, "-m", "tillkeeper_client.gateway"]
         gateway = subprocess.Popen(  # noqa: S603 - every word is ours
@@ -95,6 +105,8 @@ def buy_through_the_gateway(settings: dict[str, str]) -> None:
                 expect("gateway: buy the weather", bought.json().get("product"), "weather")
                 refused = http.get(f"{GATEWAY}/shop/archive")
                 expect("gateway: 25 dollars is over the limit", refused.status_code, 403)
+                tides = asyncio.run(use_a_paid_tool())
+                expect("gateway: use a paid MCP tool", "High water" in tides, True)
         finally:
             gateway.terminate()
             gateway.wait(10)
@@ -117,6 +129,15 @@ def buy_with_typescript(settings: dict[str, str]) -> None:
 
     expect("TypeScript: buy the weather", "Sunny" in buy("weather"), True)
     expect("TypeScript: 25 dollars is over the limit", buy("archive").startswith("block"), True)
+
+
+def ask_on_the_command_line(settings: dict[str, str]) -> None:
+    """Ask for a check with the command line tool, without paying."""
+    order = ["--payee", "0x" + "ab" * 20, "--network", "eip155:84532", "--asset", USDC]
+    for amount, wanted in (("1000", 0), ("600000", 10), ("25000000", 20)):
+        command = ["tillkeeper", "check", "--dry-run", *order, "--amount", amount]
+        done = subprocess.run(command, env=os.environ | settings, capture_output=True, check=False)  # noqa: S603
+        expect(f"command line: exit code {wanted} for {amount}", done.returncode, wanted)
 
 
 def money_by_state(owner: str) -> str:
@@ -162,17 +183,18 @@ def buy_on_the_local_chain(key: str, person: Headers, wallet: str) -> None:
             sys.exit("This script hands out made-up money. It runs only on the local test chain.")
         give_usdc(node, NODE, wallet, 100_000_000)
         shop_before = balance(node, NODE, shop_wallet)
-        asyncio.run(buy_things(key, person))
         settings = {
             "TILLKEEPER_URL": CORE,
             "TILLKEEPER_KEY": key,
             "TILLKEEPER_SIGNER_URL": SIGNER,
         }
+        ask_on_the_command_line(settings)
+        asyncio.run(buy_things(key, person))
         buy_through_the_gateway(settings)
         buy_with_typescript(settings)
         paid = 100_000_000 - balance(node, NODE, wallet)
         got = balance(node, NODE, shop_wallet) - shop_before
-    expect("the wallet paid exactly 1.953 USDC", paid, 1_953_000)
+    expect("the wallet paid exactly 1.955 USDC", paid, 1_955_000)
     expect("the shop got exactly that", got, paid)
 
 
@@ -182,7 +204,7 @@ def wait_for_the_worker(owner: str) -> None:
     The 80 cents that a person approved take 5 minutes more, as that token lives longer.
     """
     print("     waiting up to 4 minutes for the worker to look at the chain")
-    end, wanted = time.monotonic() + 240, "held|0.800\nspent|1.153"
+    end, wanted = time.monotonic() + 240, "held|0.800\nspent|1.155"
     while (found := money_by_state(owner)) != wanted and time.monotonic() < end:
         time.sleep(5)
     expect("the worker found the payments on the chain", found, wanted)
