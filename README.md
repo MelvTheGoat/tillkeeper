@@ -1,3 +1,66 @@
 # Tillkeeper
 
 A risk check for AI agents that spend money.
+
+An agent is software that uses an AI model to choose its own steps. Agents now pay for data, tools and bookings by themselves. Tillkeeper checks each payment before the money moves. The agent asks "can I make this payment?" and gets one of three answers, with reasons:
+
+- `allow`: sign and pay.
+- `hold`: wait for a person.
+- `block`: do not pay.
+
+It will also forecast what each agent will spend, and warn the owner before a budget runs out.
+
+## Where it stands
+
+**Nothing here can check a payment yet.** The project started on 21 December 2026. This table shows what works.
+
+| Part | State |
+|---|---|
+| Project setup, tests on every push | Works |
+| [Comparison with other tools](docs/alternatives.md) | Done |
+| Payment request, decision and token formats | Next |
+| Core check, budgets and signer | Planned |
+| x402 payments, client libraries | Planned |
+| MCP server and command line tool | Planned |
+| Risk models, forecast and published results | Planned |
+| Website | Planned |
+
+## The problem
+
+- A web page can trick an agent into paying the wrong party.
+- The standard x402 client allows up to $1 per payment by default, and it keeps no running total. Many small payments can still empty a wallet.
+- In one test, nine of ten AI models raised a spending cap that only the owner should control.
+
+Sources and dates are in [the facts page](docs/sources.md).
+
+## Who it is for
+
+Any company that lets software agents spend: fintechs, wallets, payment companies, marketplaces and software teams.
+
+## Results
+
+None yet. Every number will come from a script in this repo, with its uncertainty and its weak spots.
+
+## Use it
+
+There is nothing to connect to yet. To work on the code, install [uv](https://docs.astral.sh/uv/), then run:
+
+```bash
+make setup
+make check
+```
+
+`make` on its own lists every command.
+
+## Known limits
+
+- It will run on test money only, on the Base Sepolia test network.
+- No company publishes real, labelled fraud by paying agents. Results will come from public benchmarks, a simulator and our own test agents. Each will be labelled.
+
+## Docs
+
+- [How it is built](docs/architecture.md)
+- [Other tools](docs/alternatives.md)
+- [Facts we rely on](docs/sources.md)
+- [Glossary](docs/glossary.md)
+- Decisions: [one repo, separate signer](docs/decisions/0001-one-repo-separate-signer.md), [x402 and MCP versions](docs/decisions/0002-x402-and-mcp-versions.md), [outside benchmarks](docs/decisions/0003-outside-benchmarks.md)
