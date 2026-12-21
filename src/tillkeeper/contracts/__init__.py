@@ -1,5 +1,6 @@
 """The formats that agents, owners, the check and the signer share."""
 
+from tillkeeper.contracts.agent import Budget, Me, OutcomeBody, OutcomeKind
 from tillkeeper.contracts.assets import ASSETS, BASE_SEPOLIA, Asset, find_asset
 from tillkeeper.contracts.codes import Reason, ReasonCode, make_reason
 from tillkeeper.contracts.decision import (
@@ -29,13 +30,17 @@ __all__ = [
     "ERRORS",
     "ApprovalToken",
     "Asset",
+    "Budget",
     "BudgetLeft",
     "Decision",
     "ErrorBody",
     "ErrorCode",
     "ErrorResponse",
+    "Me",
     "NextAction",
     "NextStep",
+    "OutcomeBody",
+    "OutcomeKind",
     "PayeeSource",
     "PaymentRequest",
     "Policy",

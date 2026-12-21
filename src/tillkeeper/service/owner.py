@@ -6,14 +6,14 @@ from enum import StrEnum
 from typing import Any
 
 from tillkeeper.contracts import (
-    BudgetLeft,
+    Budget,
     Decision,
     ErrorCode,
     PolicyError,
     TillkeeperError,
     read_policy,
 )
-from tillkeeper.contracts.types import Contract, Currency, Money, Name, Time
+from tillkeeper.contracts.types import Contract, Name, Time
 from tillkeeper.service import budget, login
 from tillkeeper.service.checks import load_policy
 from tillkeeper.service.db import Connection, Pool, log_event
@@ -35,17 +35,6 @@ class Stop(Contract):
 
     kind: StopKind
     target: str = ""
-
-
-class Budget(Contract):
-    """An agent's budget."""
-
-    agent: Name
-    currency: Currency
-    per_payment: Money | None
-    lines: tuple[BudgetLeft, ...]
-    most_it_could_lose_in_24_hours: Money
-    """If the agent were fully hijacked, counting money already set aside."""
 
 
 class Held(Contract):

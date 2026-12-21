@@ -4,7 +4,6 @@ import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
-from enum import StrEnum
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, FastAPI, Path, Request, Response
@@ -15,9 +14,12 @@ from redis.asyncio import Redis
 
 from tillkeeper.contracts import (
     ERRORS,
+    Budget,
     Decision,
     ErrorCode,
     ErrorResponse,
+    Me,
+    OutcomeBody,
     PaymentRequest,
     TillkeeperError,
 )
@@ -30,7 +32,6 @@ from tillkeeper.service.db import Pool, connect, log_event, migrate
 from tillkeeper.service.limits import RateLimits
 from tillkeeper.service.login import AgentCaller, PersonCaller
 from tillkeeper.service.owner import (
-    Budget,
     Held,
     OwnerActions,
     Stop,
@@ -96,13 +97,6 @@ Anyone = Annotated[AgentCaller | PersonCaller, Depends(anyone)]
 DecisionId = Annotated[str, Path(pattern=r"^dec_[0-9a-f]{24}$")]
 
 
-class Me(Contract):
-    """The agent that a key belongs to, and its owner."""
-
-    owner: Name
-    agent: Name
-
-
 class LoginBody(Contract):
     """A person's login."""
 
@@ -148,26 +142,6 @@ class KeyReply(Contract):
     key_id: str
     agent: Name
     key: str
-
-
-class OutcomeKind(StrEnum):
-    """What happened after a payment."""
-
-    DELIVERED = "delivered"
-    NOT_DELIVERED = "not_delivered"
-    WORSE_THAN_AGREED = "worse_than_agreed"
-    REFUNDED = "refunded"
-    PAYMENT_FAILED = "payment_failed"
-
-
-class OutcomeBody(Contract):
-    """The agent's report on a payment.
-
-    Tillkeeper records it and learns from it. It does not free any budget, because a tricked agent
-    could report a false failure.
-    """
-
-    outcome: OutcomeKind
 
 
 def _for_person(decision: Decision) -> Decision:

@@ -2437,6 +2437,7 @@
               }
             ],
             "title": "Payee Name",
+            "description": "The name of the payee, if you know it.",
             "trust": "claim"
           },
           "payee_source": {

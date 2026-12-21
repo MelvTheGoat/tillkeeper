@@ -178,6 +178,7 @@
         }
       ],
       "default": null,
+      "description": "The name of the payee, if you know it.",
       "title": "Payee Name",
       "trust": "claim"
     },

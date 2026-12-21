@@ -100,7 +100,9 @@ class PaymentRequest(Contract):
         description="The price the seller first gave, in the smallest unit.",
         json_schema_extra=_CLAIM,
     )
-    payee_name: Text | None = Field(None, json_schema_extra=_CLAIM)
+    payee_name: Text | None = Field(
+        None, description="The name of the payee, if you know it.", json_schema_extra=_CLAIM
+    )
     payee_source: PayeeSource = Field(
         PayeeSource.UNKNOWN,
         description="Where the payee came from.",
