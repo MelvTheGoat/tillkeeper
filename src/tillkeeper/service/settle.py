@@ -1,0 +1,167 @@
+"""Find out what became of money that was set aside.
+
+Money is freed only when we know that the payment can never happen:
+
+- the signer says the token was never used, and has cancelled it, or
+- the signature has expired and the blockchain says it was never used.
+
+If we cannot find out, the money stays set aside. If there is no signer to ask, we count it as
+spent. An agent's word is never enough.
+"""
+
+import asyncio
+import logging
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+from typing import Any, Protocol
+
+import asyncpg
+import httpx
+
+from tillkeeper.service import budget
+from tillkeeper.service.db import Pool, log_event
+
+log = logging.getLogger("tillkeeper")
+
+SETTLE_DELAY = timedelta(seconds=60)
+"""Extra time after a signature expires, so that the blockchain has final answers."""
+LOOK_AGAIN = timedelta(seconds=30)
+"""How long a payment that cannot be settled yet waits for the next try."""
+AT_ONCE = 20
+# The first 4 bytes of the hash of "authorizationState(address,bytes32)", from EIP-3009.
+_AUTHORIZATION_STATE = "0xe94a0102"
+
+
+@dataclass(frozen=True)
+class Signed:
+    """What the signer says about one token."""
+
+    used: bool
+    payer: str | None = None
+    asset: str | None = None
+    network: str | None = None
+    nonce: str | None = None
+    valid_before: int | None = None
+
+
+class SignerRecords(Protocol):
+    """Where to ask what was signed."""
+
+    async def look_up(self, token_id: str) -> Signed:
+        """Say if a token was used. An unused one is cancelled."""
+
+
+class Chain(Protocol):
+    """Where to ask what was paid."""
+
+    async def was_paid(self, signed: Signed) -> bool:
+        """Say if a signed payment went through."""
+
+
+class SignerClient:
+    """Asks the signer service."""
+
+    def __init__(self, http: httpx.AsyncClient, url: str, secret: str) -> None:
+        self._http, self._url, self._secret = http, url.rstrip("/"), secret
+
+    async def look_up(self, token_id: str) -> Signed:
+        """Ask the signer about one token."""
+        reply = await self._http.post(
+            f"{self._url}/tokens/{token_id}", headers={"Authorization": f"Bearer {self._secret}"}
+        )
+        reply.raise_for_status()
+        return Signed(**reply.json())
+
+
+class EvmChain:
+    """Asks a blockchain node if a signed transfer was used."""
+
+    def __init__(self, http: httpx.AsyncClient, nodes: dict[str, str]) -> None:
+        self._http, self._nodes = http, nodes
+
+    async def was_paid(self, signed: Signed) -> bool:
+        """Read `authorizationState` from the token contract."""
+        if not (signed.payer and signed.nonce and signed.network):
+            raise ValueError("the signer's record is not complete")
+        call = _AUTHORIZATION_STATE + signed.payer[2:].lower().zfill(64) + signed.nonce[2:]
+        body: dict[str, Any] = {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "eth_call",
+            "params": [{"to": signed.asset, "data": call}, "latest"],
+        }
+        reply = await self._http.post(self._nodes[signed.network], json=body)
+        reply.raise_for_status()
+        result = reply.json()["result"]
+        if len(result) != 66:
+            raise ValueError("the node gave an answer we cannot read")
+        return int(result, 16) != 0
+
+
+class Settler:
+    """Works through money that was set aside, one payment at a time."""
+
+    def __init__(self, pool: Pool, signer: SignerRecords | None, chain: Chain | None) -> None:
+        self._pool, self._signer, self._chain = pool, signer, chain
+
+    async def run_once(self, *, now: datetime | None = None) -> int:
+        """Settle everything that can be settled now. Returns how many were.
+
+        A payment that cannot be settled yet waits a while before the next try, so that it never
+        holds up the others.
+        """
+        now = now or await self._pool.fetchval("SELECT clock_timestamp()")
+        done = 0
+        while rows := await self._pool.fetch(
+            "UPDATE ledger SET next_look_at = $1::timestamptz + $2::interval"
+            " WHERE decision_id IN (SELECT decision_id FROM ledger"
+            "  WHERE state = 'held' AND token_expires_at < $1 AND next_look_at < $1"
+            "  ORDER BY next_look_at LIMIT $3 FOR UPDATE SKIP LOCKED)"
+            " RETURNING decision_id, owner, token_id, settle_by",
+            now,
+            LOOK_AGAIN,
+            AT_ONCE,
+        ):
+            done += sum(await asyncio.gather(*(self._try(row, now) for row in rows)))
+        return done
+
+    async def _try(self, row: asyncpg.Record, now: datetime) -> bool:
+        try:
+            return await self._settle(row, now)
+        except (httpx.HTTPError, ValueError, KeyError) as error:
+            # Keep the money set aside and try again later.
+            log.warning("could not settle %s: %s", row["decision_id"], type(error).__name__)
+            return False
+
+    async def _settle(self, row: asyncpg.Record, now: datetime) -> bool:
+        if self._signer is None:
+            return now > row["settle_by"] and await self._finish(row, "spent", "no_signer", now)
+        signed = await self._signer.look_up(row["token_id"])
+        if not signed.used:
+            return await self._finish(row, "released", "never_signed", now)
+        if signed.valid_before is None or now.timestamp() < (
+            signed.valid_before + SETTLE_DELAY.total_seconds()
+        ):
+            return False
+        if self._chain is None:
+            return await self._finish(row, "spent", "no_chain", now)
+        if await self._chain.was_paid(signed):
+            return await self._finish(row, "spent", "paid", now)
+        return await self._finish(row, "released", "signature_expired", now)
+
+    async def _finish(self, row: asyncpg.Record, state: str, why: str, now: datetime) -> bool:
+        async with self._pool.acquire() as connection, connection.transaction():
+            await budget.lock_owner(connection, row["owner"])
+            change = budget.mark_spent if state == "spent" else budget.release
+            if not await change(connection, row["decision_id"]):
+                return False
+            await log_event(
+                connection,
+                at=now,
+                owner=row["owner"],
+                kind=f"money_{state}",
+                actor="settler",
+                decision_id=row["decision_id"],
+                data={"why": why},
+            )
+        return True
