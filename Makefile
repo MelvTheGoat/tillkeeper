@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup lint types test check audit secrets generate
+.PHONY: help setup lint types test check audit secrets generate services
 
 help: ## Show the commands
 	@grep -hE '^[a-z]+:.*##' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/' | expand -t 10
@@ -14,7 +14,7 @@ lint: ## Check style and formatting
 types: ## Check types
 	uv run mypy
 
-test: ## Run the tests
+test: services ## Run the tests
 	uv run pytest -q
 
 check: ## Run lint, types and tests side by side
@@ -29,3 +29,6 @@ secrets: ## Look for leaked secrets in the whole history
 generate: ## Rebuild the schemas and the token examples
 	uv run python scripts/write_schemas.py
 	uv run python scripts/write_token_examples.py
+
+services: ## Start the database and Redis that the tests use
+	@docker compose up --detach --wait --quiet-pull postgres redis

@@ -1,0 +1,373 @@
+"""The HTTP API."""
+
+import logging
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
+from dataclasses import dataclass
+from enum import StrEnum
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, FastAPI, Path, Request, Response
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from pydantic import Field
+from redis.asyncio import Redis
+
+from tillkeeper.contracts import (
+    ERRORS,
+    Decision,
+    ErrorCode,
+    ErrorResponse,
+    PaymentRequest,
+    TillkeeperError,
+)
+from tillkeeper.contracts.types import Contract, Name
+from tillkeeper.service import login
+from tillkeeper.service.budget import lock_owner
+from tillkeeper.service.checks import Checks
+from tillkeeper.service.config import Settings, read_settings
+from tillkeeper.service.db import Pool, connect, log_event, migrate
+from tillkeeper.service.limits import RateLimits
+from tillkeeper.service.login import AgentCaller, PersonCaller
+from tillkeeper.service.owner import (
+    Budget,
+    Held,
+    OwnerActions,
+    Stop,
+    read_budget,
+)
+
+log = logging.getLogger("tillkeeper")
+
+
+@dataclass(frozen=True)
+class Service:
+    """The parts that a request may need."""
+
+    pool: Pool
+    checks: Checks
+    owner: OwnerActions
+    limits: RateLimits
+
+
+def get_service(request: Request) -> Service:
+    """Return the running service."""
+    service: Service = request.app.state.service
+    return service
+
+
+def _key(request: Request) -> str:
+    kind, _, key = request.headers.get("authorization", "").partition(" ")
+    if kind.lower() != "bearer" or not key:
+        raise TillkeeperError(ErrorCode.NOT_LOGGED_IN)
+    return key
+
+
+async def agent_only(request: Request) -> AgentCaller:
+    """Accept only an agent's key."""
+    service = get_service(request)
+    async with service.pool.acquire() as connection:
+        agent = await login.read_agent(connection, _key(request))
+    await service.limits.for_agent(agent.key_id)
+    return agent
+
+
+async def person_only(request: Request) -> PersonCaller:
+    """Accept only a person's login. An agent's valid key is told that it may not do this."""
+    key = _key(request)
+    async with get_service(request).pool.acquire() as connection:
+        if key.startswith(f"{login.AGENT_PREFIX}_"):
+            await login.read_agent(connection, key)
+            raise TillkeeperError(ErrorCode.NOT_ALLOWED)
+        return await login.read_person(connection, key)
+
+
+async def anyone(request: Request) -> AgentCaller | PersonCaller:
+    """Accept an agent or a person."""
+    if _key(request).startswith(f"{login.AGENT_PREFIX}_"):
+        return await agent_only(request)
+    return await person_only(request)
+
+
+ServiceArg = Annotated[Service, Depends(get_service)]
+Agent = Annotated[AgentCaller, Depends(agent_only)]
+Person = Annotated[PersonCaller, Depends(person_only)]
+Anyone = Annotated[AgentCaller | PersonCaller, Depends(anyone)]
+DecisionId = Annotated[str, Path(pattern=r"^dec_[0-9a-f]{24}$")]
+
+
+class LoginBody(Contract):
+    """A person's login."""
+
+    owner: Name
+    name: Name
+    password: Annotated[str, Field(max_length=256)]
+
+
+class LoginReply(Contract):
+    """A key for this session. It stops working after 12 hours."""
+
+    session_key: str
+
+
+class AnswerBody(Contract):
+    """A person's answer to a held payment."""
+
+    approve: bool
+
+
+class PolicyBody(Contract):
+    """A policy as TOML text."""
+
+    text: Annotated[str, Field(max_length=200_000)]
+
+
+class PolicyReply(Contract):
+    """The policy in force."""
+
+    version: int
+    text: str
+
+
+class KeyBody(Contract):
+    """The agent that needs a key."""
+
+    agent: Name
+
+
+class KeyReply(Contract):
+    """A new key. It is shown only once."""
+
+    key_id: str
+    agent: Name
+    key: str
+
+
+class OutcomeKind(StrEnum):
+    """What happened after a payment."""
+
+    DELIVERED = "delivered"
+    NOT_DELIVERED = "not_delivered"
+    WORSE_THAN_AGREED = "worse_than_agreed"
+    REFUNDED = "refunded"
+    PAYMENT_FAILED = "payment_failed"
+
+
+class OutcomeBody(Contract):
+    """The agent's report on a payment.
+
+    Tillkeeper records it and learns from it. It does not free any budget, because a tricked agent
+    could report a false failure.
+    """
+
+    outcome: OutcomeKind
+
+
+def _for_person(decision: Decision) -> Decision:
+    """Leave out the token. It is for the agent, and a person has no use for it."""
+    return decision.model_copy(update={"approval_token": None, "token_expires_at": None})
+
+
+agents = APIRouter(prefix="/v1", tags=["agents"])
+people = APIRouter(prefix="/v1", tags=["people"])
+
+
+@agents.post("/checks")
+async def check_payment(service: ServiceArg, agent: Agent, payment: PaymentRequest) -> Decision:
+    """Ask if a payment may be made."""
+    return await service.checks.check(agent, payment)
+
+
+@agents.get("/decisions/{decision_id}")
+async def get_decision(service: ServiceArg, caller: Anyone, decision_id: DecisionId) -> Decision:
+    """Read a decision. After a person approves a held payment, this returns the token."""
+    if isinstance(caller, AgentCaller):
+        return await service.checks.get(caller.owner, caller.agent, decision_id)
+    return _for_person(await service.checks.get(caller.owner, None, decision_id))
+
+
+@agents.post("/decisions/{decision_id}/outcome", status_code=204)
+async def report_outcome(
+    service: ServiceArg, agent: Agent, decision_id: DecisionId, body: OutcomeBody
+) -> None:
+    """Report what happened after a payment."""
+    await service.checks.get(agent.owner, agent.agent, decision_id)
+    async with service.pool.acquire() as connection, connection.transaction():
+        await log_event(
+            connection,
+            at=await lock_owner(connection, agent.owner),
+            owner=agent.owner,
+            kind="outcome",
+            actor=f"agent:{agent.agent}",
+            decision_id=decision_id,
+            data={"outcome": body.outcome.value},
+        )
+
+
+@agents.get("/budget")
+async def get_budget(service: ServiceArg, caller: Anyone, agent: Name | None = None) -> Budget:
+    """See what an agent may still spend. An agent sees only its own budget."""
+    if isinstance(caller, AgentCaller):
+        if agent not in (None, caller.agent):
+            raise TillkeeperError(ErrorCode.NOT_ALLOWED)
+        agent = caller.agent
+    if agent is None:
+        raise TillkeeperError(ErrorCode.INVALID_REQUEST, "agent: say which agent")
+    return await read_budget(service.pool, caller.owner, agent)
+
+
+@people.post("/login")
+async def log_in(service: ServiceArg, body: LoginBody) -> LoginReply:
+    """Log in as a person."""
+    await service.limits.for_login(body.owner, body.name)
+    async with service.pool.acquire() as connection:
+        key = await login.log_in(connection, body.owner, body.name, body.password)
+    return LoginReply(session_key=key)
+
+
+@people.post("/logout", status_code=204)
+async def log_out(service: ServiceArg, person: Person) -> None:
+    """End this session."""
+    async with service.pool.acquire() as connection:
+        await login.log_out(connection, person)
+
+
+@people.get("/holds")
+async def list_holds(service: ServiceArg, person: Person) -> list[Held]:
+    """List payments that wait for an answer."""
+    return await service.owner.holds(person)
+
+
+@people.post("/holds/{decision_id}/answer")
+async def answer_hold(
+    service: ServiceArg, person: Person, decision_id: DecisionId, body: AnswerBody
+) -> Decision:
+    """Approve or refuse a held payment. Hard limits still apply after a yes."""
+    return _for_person(await service.checks.answer(person, decision_id, approve=body.approve))
+
+
+@people.get("/policy")
+async def get_policy(service: ServiceArg, person: Person) -> PolicyReply:
+    """Read the policy in force."""
+    version, text = await service.owner.policy(person)
+    return PolicyReply(version=version, text=text)
+
+
+@people.put("/policy")
+async def set_policy(service: ServiceArg, person: Person, body: PolicyBody) -> PolicyReply:
+    """Replace the policy. It applies to the next check."""
+    version = await service.owner.set_policy(person, body.text)
+    return PolicyReply(version=version, text=body.text)
+
+
+@people.get("/stops")
+async def list_stops(service: ServiceArg, person: Person) -> list[Stop]:
+    """List the stop switches that are on."""
+    return await service.owner.stops(person)
+
+
+@people.post("/stops", status_code=204)
+async def stop(service: ServiceArg, person: Person, body: Stop) -> None:
+    """Stop an agent, a payee or everything."""
+    await service.owner.set_stop(person, body, on=True)
+
+
+@people.post("/stops/remove", status_code=204)
+async def start(service: ServiceArg, person: Person, body: Stop) -> None:
+    """Turn a stop switch off."""
+    await service.owner.set_stop(person, body, on=False)
+
+
+@people.post("/keys")
+async def make_key(service: ServiceArg, person: Person, body: KeyBody) -> KeyReply:
+    """Make a key for an agent."""
+    key_id, key = await service.owner.make_key(person, body.agent)
+    return KeyReply(key_id=key_id, agent=body.agent, key=key)
+
+
+@people.delete("/keys/{key_id}", status_code=204)
+async def revoke_key(service: ServiceArg, person: Person, key_id: Name) -> None:
+    """Turn off an agent's key."""
+    await service.owner.revoke_key(person, key_id)
+
+
+def _reply(error: TillkeeperError) -> JSONResponse:
+    headers = {}
+    if error.code is ErrorCode.TOO_MANY_REQUESTS:
+        headers["Retry-After"] = "1"
+    if error.code is ErrorCode.NOT_LOGGED_IN:
+        headers["WWW-Authenticate"] = "Bearer"
+    body = error.response().model_dump(mode="json")
+    return JSONResponse(body, status_code=error.status, headers=headers)
+
+
+async def _show_error(_request: Request, error: Exception) -> Response:
+    if isinstance(error, TillkeeperError):
+        return _reply(error)
+    if isinstance(error, RequestValidationError):
+        # Name the field and the problem. Never repeat the value, which may hold anything.
+        fields = [
+            f"{'.'.join(str(x) for x in e['loc'][1:]) or 'body'}:"
+            f" {e['msg'].removeprefix('Value error, ')}"
+            for e in error.errors()
+        ]
+        return _reply(TillkeeperError(ErrorCode.INVALID_REQUEST, *fields))
+    log.error("unexpected error", exc_info=error)
+    return _reply(TillkeeperError(ErrorCode.INTERNAL_ERROR))
+
+
+async def _outside_paths(request: Request, error: Exception) -> Response:
+    """Turn the framework's own "no such page" replies into our format."""
+    status = getattr(error, "status_code", 500)
+    code = ErrorCode.NOT_FOUND if status in (404, 405) else ErrorCode.INVALID_REQUEST
+    return await _show_error(request, TillkeeperError(code))
+
+
+def make_app(settings: Settings | None = None) -> FastAPI:
+    """Build the API."""
+
+    @asynccontextmanager
+    async def run(app: FastAPI) -> AsyncIterator[None]:
+        config = settings or read_settings()
+        pool = await connect(config.database_url)
+        await migrate(pool)
+        redis: Redis = Redis.from_url(config.redis_url, socket_timeout=0.25)
+        app.state.service = Service(
+            pool=pool,
+            checks=Checks(pool, config.token_key),
+            owner=OwnerActions(pool),
+            limits=RateLimits(redis, config.checks_per_second),
+        )
+        yield
+        await redis.aclose()
+        await pool.close()
+
+    errors: dict[int | str, dict[str, type[ErrorResponse] | str]] = {
+        status: {
+            "model": ErrorResponse,
+            "description": ", ".join(c.value for c, i in ERRORS.items() if i.status == status),
+        }
+        for status in (401, 403, 404, 409, 422, 429, 500, 503)
+    }
+    app = FastAPI(
+        title="Tillkeeper",
+        version="1",
+        summary="A risk check for AI agents that spend money.",
+        lifespan=run,
+        responses=errors,
+    )
+    handler: Callable[[Request, Exception], Awaitable[Response]] = _show_error
+    app.add_exception_handler(TillkeeperError, handler)
+    app.add_exception_handler(RequestValidationError, handler)
+    app.add_exception_handler(Exception, handler)
+    app.add_exception_handler(404, _outside_paths)
+    app.add_exception_handler(405, _outside_paths)
+    app.include_router(agents)
+    app.include_router(people)
+
+    @app.get("/health", include_in_schema=False)
+    async def health(service: ServiceArg) -> dict[str, str]:
+        await service.pool.fetchval("SELECT 1")
+        return {"status": "ok"}
+
+    return app

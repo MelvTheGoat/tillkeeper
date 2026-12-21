@@ -6,6 +6,7 @@ from pathlib import Path
 from pydantic import BaseModel
 
 from tillkeeper.contracts import Decision, ErrorResponse, PaymentRequest, Policy
+from tillkeeper.service.api import make_app
 
 OUT = Path(__file__).parent.parent / "schemas"
 MODELS: dict[str, type[BaseModel]] = {
@@ -28,3 +29,4 @@ def schema_text(model: type[BaseModel]) -> str:
 if __name__ == "__main__":
     for name, model in MODELS.items():
         (OUT / f"{name}.json").write_text(schema_text(model))
+    (OUT / "openapi.json").write_text(json.dumps(make_app().openapi(), indent=2) + "\n")
