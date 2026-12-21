@@ -31,7 +31,7 @@ dev = [
     "pip-audit>=2.10",
     "pytest>=9.2",
     "ruff>=0.17",
-    "tillkeeper-client",
+    "tillkeeper-client[gateway]",
     "tillkeeper-signer",
     "types-jsonschema>=4.26.0.20261220",
 ]

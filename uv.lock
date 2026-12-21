@@ -2153,7 +2153,7 @@ dev = [
     { name = "pip-audit" },
     { name = "pytest" },
     { name = "ruff" },
-    { name = "tillkeeper-client" },
+    { name = "tillkeeper-client", extra = ["gateway"] },
     { name = "tillkeeper-signer" },
     { name = "types-jsonschema" },
 ]
@@ -2178,7 +2178,7 @@ dev = [
     { name = "pip-audit", specifier = ">=2.10" },
     { name = "pytest", specifier = ">=9.2" },
     { name = "ruff", specifier = ">=0.17" },
-    { name = "tillkeeper-client", editable = "clients/python" },
+    { name = "tillkeeper-client", extras = ["gateway"], editable = "clients/python" },
     { name = "tillkeeper-signer", editable = "signer" },
     { name = "types-jsonschema", specifier = ">=4.26.0.20261220" },
 ]
@@ -2192,11 +2192,20 @@ dependencies = [
     { name = "x402" },
 ]
 
+[package.optional-dependencies]
+gateway = [
+    { name = "starlette" },
+    { name = "uvicorn" },
+]
+
 [package.metadata]
 requires-dist = [
     { name = "httpx", specifier = ">=0.29.0" },
+    { name = "starlette", marker = "extra == 'gateway'", specifier = ">=1.11.2" },
+    { name = "uvicorn", marker = "extra == 'gateway'", specifier = ">=0.58.0" },
     { name = "x402", specifier = ">=2.31,<3" },
 ]
+provides-extras = ["gateway"]
 
 [[package]]
 name = "tillkeeper-signer"
