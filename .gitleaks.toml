@@ -11,3 +11,10 @@ regexes = ['''^tk1\.(W10|_w)\.''']
 [[allowlists]]
 description = "The name of a Python type, and a made-up value in a test."
 regexes = ['''^Ed25519PrivateKey$''', '''^abcdefgh1234$''']
+
+[[allowlists]]
+description = "Retry keys in saved answers of the API, for the tests of the website. They open nothing."
+condition = "AND"
+regexTarget = "line"
+paths = ['''^web/test/api\.json$''']
+regexes = ['''^\s*"retry_key": "(dec_)?[0-9a-f]+",?\s*$''']
