@@ -16,7 +16,9 @@ Then open http://127.0.0.1:3300. This starts the service, a test chain with made
 
 | Page | What it shows | Kind of numbers |
 |---|---|---|
-| Home | What Tillkeeper is | None |
+| Home | The problem, what we catch, and three ways to connect | From the results below, each with its label |
+| Live | Saved runs of real AI models. In our demo, also what our agents did just now | AI agents with test money |
+| Attack it | Each type of attack, payment by payment, in three sizes | Simulated |
 | Break it | Your own text against our agent | Visitors of the website |
 | Your data | [What Tillkeeper would have done](bring-your-own-data.md) with a file of your own past payments | Your own |
 | Approvals | Payments that wait for you | Your own |
