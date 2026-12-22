@@ -114,6 +114,7 @@ The owner writes the policy as a TOML file, a simple text format for settings. S
 - `approval_above` for one agent works the same way: a person must say yes above the lowest amount that applies.
 - If Tillkeeper is down, nothing is paid unless the owner sets [a small allowance](holds.md#if-tillkeeper-is-down) for known payees.
 - `[costs]` says what mistakes cost you, and so [when a person is asked](holds.md).
+- `[reviews]` says how many payments you want to [look back at](learning.md#look-at-a-few-payments-by-chance) each week.
 
 ## Errors
 
