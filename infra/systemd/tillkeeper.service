@@ -1,0 +1,18 @@
+# Starts Tillkeeper when the server starts.
+[Unit]
+Description=Tillkeeper
+After=docker.service network-online.target
+Requires=docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+EnvironmentFile=/etc/tillkeeper
+ExecStart=/opt/tillkeeper/infra/start.sh
+TimeoutStartSec=40min
+Restart=on-failure
+RestartSec=60
+
+[Install]
+WantedBy=multi-user.target

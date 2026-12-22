@@ -188,6 +188,8 @@ Every technical term in this project, in one short line each. Terms are in alpha
 
 **Stop switch** — a control that stops one agent, one payee or everything at once.
 
+**Terraform** — a program that creates servers and other cloud parts from files, so that everybody can read what is there.
+
 **Test network** — a copy of a blockchain where the money has no value.
 
 **Threat model** — a list of who could attack a system, how, and what stops them.

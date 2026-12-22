@@ -11,6 +11,11 @@ dist/
 # Node
 node_modules/
 
+# Terraform
+.terraform/
+*.tfstate*
+*.tfvars
+
 # Local settings and secrets
 .local/
 .env

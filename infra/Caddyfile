@@ -1,0 +1,16 @@
+# Ends HTTPS. Caddy gets the certificates by itself and renews them. It also throws away any
+# X-Forwarded headers that a caller sends, and writes its own.
+{
+	email {$EMAIL}
+}
+
+{$DOMAIN} {
+	header Strict-Transport-Security max-age=31536000
+	encode
+	reverse_proxy web:3300
+}
+
+api.{$DOMAIN} {
+	header Strict-Transport-Security max-age=31536000
+	reverse_proxy api:8400
+}

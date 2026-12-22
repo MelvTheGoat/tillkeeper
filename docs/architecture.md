@@ -29,6 +29,7 @@
 | `web` | The website |
 | `playground` | The service behind the parts of the website that visitors can try |
 | `monitoring` | Dashboards and alerts |
+| `infra` | A small server for a public demo, as Terraform files. [Nothing is created yet](decisions/0024-one-small-server.md) |
 | `research` | Everything around data and models. The service does not need it. |
 | `results` | The numbers we publish, as files that scripts write |
 | `tests` | Tests for the main package and the docs. The other folders have their own. |

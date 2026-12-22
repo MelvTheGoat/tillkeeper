@@ -1,0 +1,91 @@
+# What is different on a server: HTTPS in front, real passwords, and no open ports behind it.
+# infra/start.sh uses this file together with compose.yaml, and sets the passwords.
+x-service: &service
+  restart: unless-stopped
+  environment:
+    TILLKEEPER_DATABASE_URL: postgresql://tillkeeper_service:${SERVICE_PASSWORD:?}@postgres/postgres
+    TILLKEEPER_SIGNER_SECRET: ${SIGNER_SECRET:?}
+    TILLKEEPER_SANCTIONS_DAYS: 2
+    # On this server, all money is on a test chain of its own.
+    TILLKEEPER_BASE_SEPOLIA_NODE: http://chain:8545
+    TILLKEEPER_PAID_CHECKS_WALLET: ${SHOP_WALLET:?}
+    TILLKEEPER_PAID_CHECKS_FACILITATOR: http://facilitator:8501
+    # Only the parts on this server can reach the API directly. The HTTPS server tells who called.
+    FORWARDED_ALLOW_IPS: "*"
+
+services:
+  https:
+    image: public.ecr.aws/docker/library/caddy@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?}
+      EMAIL: ${EMAIL:?}
+    ports: ["80:80", "443:443"]
+    volumes: ["./infra/Caddyfile:/etc/caddy/Caddyfile:ro", "https:/data"]
+    read_only: true
+    tmpfs: [/config, /tmp]
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      web: { condition: service_healthy }
+
+  postgres:
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?}
+    ports: !reset []
+
+  redis:
+    restart: unless-stopped
+    ports: !reset []
+
+  api:
+    <<: *service
+    ports: !reset []
+
+  worker: *service
+
+  signer:
+    restart: unless-stopped
+    environment:
+      SIGNER_CORE_SECRET: ${SIGNER_SECRET:?}
+    ports: !reset []
+
+  chain:
+    restart: unless-stopped
+    ports: !reset []
+
+  facilitator:
+    restart: unless-stopped
+    ports: !reset []
+
+  web:
+    restart: unless-stopped
+    environment:
+      VISITOR_ADDRESS_HEADER: x-forwarded-for
+    ports: !reset []
+
+  playground:
+    restart: unless-stopped
+    environment:
+      # It makes a small database for each try, so it needs the user who owns the tables.
+      TILLKEEPER_DATABASE_URL: postgresql://postgres:${DATABASE_PASSWORD:?}@postgres/postgres
+
+  # The dashboards are not open to the internet. See `terraform output dashboards`.
+  prometheus:
+    restart: unless-stopped
+
+  grafana:
+    restart: unless-stopped
+
+secrets:
+  token_key: { file: "${KEYS:?}/token.key" }
+  token_pub: { file: "${KEYS:?}/token.pub" }
+  webhook_key: { file: "${KEYS:?}/webhook.key" }
+  wallet_key: { file: "${KEYS:?}/wallet.key" }
+  facilitator_key: { file: "${KEYS:?}/facilitator.key" }
+  shop_wallet: { file: "${KEYS:?}/shop.address" }
+
+volumes:
+  https:

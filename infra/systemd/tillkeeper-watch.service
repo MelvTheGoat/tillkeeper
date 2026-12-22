@@ -1,0 +1,7 @@
+[Unit]
+Description=Count the alerts that are on, and the space on the data disk
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/tillkeeper
+ExecStart=/opt/tillkeeper/infra/watch.sh

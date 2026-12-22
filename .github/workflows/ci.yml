@@ -53,6 +53,13 @@ jobs:
           fetch-depth: 0 # Scan the whole history, not only the last commit.
       - run: make secrets
 
+  infra:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: make infra
+
   service:
     runs-on: ubuntu-latest
     timeout-minutes: 40

@@ -2,6 +2,8 @@
 
 [The first guide](service.md) is for your own machine. This page is about a server that others depend on. We have not run Tillkeeper in the cloud ourselves yet, so **treat this page as a plan that nobody has tried at full length**. It works with test money only: the signer refuses every other network.
 
+A small version for one machine is [at the end](#a-small-version-on-one-machine).
+
 ## The parts
 
 | Part | How many | Who may reach it |
@@ -138,3 +140,26 @@ We would change something in this order, each time only if the load test shows t
 5. **Other systems need every event at once:** then a message system such as Kafka makes sense. We would fill it from the event log, so that no payment ever waits for it.
 
 Nobody knows how many payments there will be later. So watch the number of checks on [the dashboard](runbook.md).
+
+## A small version on one machine
+
+For a public demo, one machine is enough. The folder `infra/` describes one at AWS, with HTTPS, backups and e-mails when something is wrong. [This record](decisions/0024-one-small-server.md) says what it costs and why it looks like this. We have started its containers on our own machine, but **not at AWS yet**.
+
+`make infra` checks the files and creates nothing. To create the server, you need an AWS account, a domain and [Terraform](https://developer.hashicorp.com/terraform):
+
+```bash
+cd infra
+terraform init
+terraform plan -var domain=example.com -var email=you@example.com
+```
+
+Read what it would create. Then run the same line with `apply` instead of `plan`. **From then on it costs money.** After that:
+
+1. Point your domain and `api.` in front of it to the address that Terraform shows.
+2. Say yes to the e-mail from AWS, or no warning will reach you.
+3. Wait. The server builds everything itself.
+4. To let `main` deploy by itself, set the three variables from `terraform output github_variables` in the settings of the GitHub repo.
+
+Keep the file `terraform.tfstate`. Terraform needs it to change or remove the server. It has no keys in it.
+
+**To bring a backup back:** stop the server, make a disk from the newest snapshot in the same zone, attach it in the place of the old one, and start the server. Everything that must not be lost is on this disk, and the keys are in the secret manager. Then tell Terraform about the new disk with `terraform state rm` and `terraform import`. Nobody has tried this yet, so try it before you depend on it.

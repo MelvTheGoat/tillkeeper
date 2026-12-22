@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup lint types test check audit secrets scan generate services up down owner key smoke load demo testnet demo-services typescript website playground data results model monitoring alerts trainer models promote rollback
+.PHONY: help setup lint types test check audit secrets scan infra generate services up down owner key smoke load demo testnet demo-services typescript website playground data results model monitoring alerts trainer models promote rollback
 
 help: ## Show the commands
 	@grep -hE '^[a-z]+:.*##' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/' | expand -t 12
@@ -31,6 +31,12 @@ audit: ## Look for known security holes in the packages we use
 
 secrets: ## Look for leaked secrets in the whole history
 	docker run --rm -v "$(CURDIR):/repo:ro" ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f git /repo --redact --no-banner --config /repo/.gitleaks.toml
+
+TERRAFORM = docker run --rm -e TF_DATA_DIR=/tmp/data -v ./infra:/infra:ro -w /infra --entrypoint sh hashicorp/terraform@sha256:6d6999dfef9c3b8c2e2b34bd13cd8c5f856b17565933d505c62add4893891a0f -euc
+
+infra: ## Check the files that describe our server. This creates nothing
+	bash -n infra/*.sh
+	$(TERRAFORM) "terraform fmt -check -recursive && terraform init -backend=false -lockfile=readonly && terraform validate && terraform test"
 
 scan: ## Look for serious holes in our images that have a fix. Build the images first
 	uv run python scripts/scan_images.py
