@@ -25,7 +25,11 @@ async def agent(world: World) -> AsyncIterator[httpx.AsyncClient]:
 
 
 async def test_it_pays_and_passes_the_goods_on(world: World, agent: httpx.AsyncClient) -> None:
-    headers = {"Tillkeeper-Task": "Buy a report", "X-Extra": "1", "Payment-Signature": "mine"}
+    headers = {
+        "Tillkeeper-Task": "Buy a report",
+        "X-Extra": "1",
+        "Payment-Signature": "mine",
+    }
     reply = await agent.post("/shop/a%2Fb/c?day=1", content=b"body", headers=headers)
     assert reply.json() == {"content": "the goods"}
     unpaid, paid = world.shop_requests
@@ -33,6 +37,8 @@ async def test_it_pays_and_passes_the_goods_on(world: World, agent: httpx.AsyncC
     assert paid.content == b"body"
     assert (paid.headers["x-extra"], paid.headers["host"]) == ("1", "shop.example")
     assert "payment-signature" not in unpaid.headers, "only the gateway makes payments"
+    ours = [name for sent in (unpaid, paid) for name in sent.headers if "tillkeeper" in name]
+    assert not ours, "the seller must not learn the task"
     assert world.checks[0]["task"] == "Buy a report"
 
 

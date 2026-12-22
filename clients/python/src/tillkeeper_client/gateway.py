@@ -35,6 +35,8 @@ NOT_PASSED_ON = {
     "accept-encoding",
     # The gateway makes the payment. The agent does not.
     *("payment-signature", "x-payment"),
+    # These are for us. The seller must not learn the task.
+    *("tillkeeper-task", "tillkeeper-retry-key"),
 }
 
 
