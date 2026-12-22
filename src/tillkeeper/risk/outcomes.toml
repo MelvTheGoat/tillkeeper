@@ -1,0 +1,27 @@
+# How far we believe each source that says what became of a payment. 1 is as far as we believe
+# anything. All of these are assumptions: we have no real outcomes yet to measure them on.
+
+[person_looked_back]
+value = 1.0
+why = "A person looked at the payment afterwards and said if it was fine"
+source = "assumption"
+
+[person_answered]
+value = 0.5
+why = "A person said yes or no while the payment waited. People also say no to an honest payment that they do not want, and yes out of habit"
+source = "assumption"
+
+[money_came_back]
+value = 0.5
+why = "The blockchain shows that the seller sent the money back. So something went wrong, but it may have been a simple mistake"
+source = "assumption"
+
+[agent_complained]
+value = 0.3
+why = "The agent says that it got nothing, or something worse than agreed. It may be tricked, or wrong"
+source = "assumption"
+
+[failed_but_paid]
+value = 0.3
+why = "The agent says that the payment failed, but the blockchain shows that the money left. Some sellers do this on purpose, and a slow network does it by chance"
+source = "assumption"
