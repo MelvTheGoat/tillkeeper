@@ -28,13 +28,15 @@ audit: ## Look for known security holes in the packages we use
 secrets: ## Look for leaked secrets in the whole history
 	docker run --rm -v "$(CURDIR):/repo:ro" ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f git /repo --redact --no-banner --config /repo/.gitleaks.toml
 
-data: ## Collect 30 days of real payments. Takes about an hour
+data: ## Collect 30 days of real payments and the benchmarks. Takes about an hour
 	uv run python scripts/collect_payments.py --days 30
 	uv run python scripts/check_payments.py
+	uv run python scripts/download_benchmarks.py
 
 results: ## Work out every published number again
 	uv run python scripts/report_payments.py
 	uv run python scripts/report_simulator.py
+	uv run python scripts/report_benchmarks.py
 
 generate: ## Rebuild the schemas and the token examples
 	uv run python scripts/write_schemas.py

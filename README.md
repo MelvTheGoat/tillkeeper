@@ -24,7 +24,7 @@ It will also forecast what each agent will spend, and warn the owner before a bu
 | [MCP server and command line tool](docs/for-agents.md) | Work. Forecasts and payee lookups come later. |
 | [Real payment data](docs/data.md) | Collected and cleaned, as totals |
 | [Simulator with 12 attacks](docs/simulator.md) | Works. Its results are always labelled as simulated |
-| Benchmarks | Next |
+| [Benchmarks](docs/benchmarks.md) | Work for limits and exact rules. Risk models are next |
 | Risk models, forecast and published results | Planned |
 | Website | Planned |
 

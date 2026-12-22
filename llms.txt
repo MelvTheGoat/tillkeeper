@@ -24,6 +24,7 @@ Rules for an agent: ask before every payment. Pay only after "allow". After "hol
 - [How it is built](docs/architecture.md): the path of a payment and the folders
 - [Real payment data](docs/data.md): prices, timing and seller history from public x402 payments
 - [The simulator](docs/simulator.md): simulated agents, sellers and attacks, and where each number comes from
+- [Benchmarks](docs/benchmarks.md): what limits and exact rules catch and miss, on a public benchmark and in the simulator
 - [Other tools](docs/alternatives.md): what else exists and how it differs
 - [Facts we rely on](docs/sources.md): each with a source and a date
 - [Glossary](docs/glossary.md): every technical term in plain words

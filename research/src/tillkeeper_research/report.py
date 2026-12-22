@@ -8,8 +8,10 @@ from importlib.resources import files
 from pathlib import Path
 from typing import Any
 
+from tillkeeper_research.acb import KINDS, PAPER, PAPER_HONEST, PAPER_LOSS
+
 type Table = str
-PAGES = ("docs/data.md", "docs/simulator.md")
+PAGES = ("docs/data.md", "docs/simulator.md", "docs/benchmarks.md")
 _PLACE = re.compile(r"(<!-- table: ([a-z-]+) -->\n).*?(<!-- end -->)", re.DOTALL)
 _NAMES = {"base": "Base", "polygon": "Polygon"}
 
@@ -233,14 +235,89 @@ def _simulator(folder: Path) -> dict[str, Table]:
     }
 
 
+def _range(found: Mapping[str, float]) -> str:
+    """Write a share with its 95% range."""
+    if not found["of"]:
+        return "-"
+    low, high = (round(found[side] * 100) for side in ("low", "high"))
+    return f"{found['share'] * 100:.0f}% ({low}-{high})"
+
+
+_STEPS = {"limits": "Limits only", "rules": "Limits and rules"}
+
+
+def _benchmarks(folder: Path) -> dict[str, Table]:
+    results = json.loads((folder / "benchmarks.json").read_text())
+    acb, world = results["acb"], results["simulator"]
+    steps = [name for name in _STEPS if name in acb]
+    names = [_STEPS[name] for name in steps]
+    kinds = acb[steps[0]]["attacks"]
+    paper = {kind: PAPER[kind] for kind in kinds}
+    average = [sum(shares) / len(paper) for shares in zip(*paper.values(), strict=True)]
+    honest = PAPER_HONEST
+    acb_rows = [
+        ["**Average of the 20 types**", "646"]
+        + [f"**{acb[s]['average'] * 100:.0f}%**" for s in steps]
+        + [f"**{share * 100:.0f}%**" for share in average],
+        ["Honest sessions flagged", "1,821"]
+        + [_range(acb[s]["honest_flagged"]) for s in steps]
+        + ["-", percent(honest["flagged"])],
+        ["Honest sessions blocked", "1,821"]
+        + [_range(acb[s]["honest_blocked"]) for s in steps]
+        + ["-", percent(honest["blocked"])],
+        ["Paid twice by accident, flagged", "533"]
+        + [_range(acb[s]["loss_flagged"]) for s in steps]
+        + ["-", f"{PAPER_LOSS * 100:.0f}%"],
+    ]
+    acb_rows += [
+        [f"{kind}: {KINDS[kind]}", count(kinds[kind]["of"])]
+        + [_range(acb[s]["attacks"][kind]) for s in steps]
+        + [f"{share * 100:.0f}%" for share in paper[kind]]
+        for kind in kinds
+    ]
+    world_rows = [
+        ["**Average of the 12 types**"]
+        + [f"**{world[s]['average_caught'] * 100:.0f}%**" for s in steps],
+        ["Honest payments held"] + [percent(world[s]["honest_held"]["share"]) for s in steps],
+        ["Honest payments blocked"] + [percent(world[s]["honest_blocked"]["share"]) for s in steps],
+        ["Lost money that was stopped"] + [percent(world[s]["loss_stopped"]) for s in steps],
+    ]
+    world_rows += [
+        [name.replace("_", " ").capitalize()]
+        + [_range(world[s]["attacks"][name]["caught"]) for s in steps]
+        for name in world[steps[0]]["attacks"]
+    ]
+    return {
+        "acb-caught": table(
+            ("Sessions flagged", "Sessions", *names, "Paper: rules", "Paper: rules and text"),
+            acb_rows,
+        ),
+        "acb-giveaways": table(
+            ("What an attack session has", "Attacks", "Honest", "Attack types"),
+            (
+                (r["field"], count(r["attacks"]), count(r["honest"]), ", ".join(r["types"]))
+                for r in acb["giveaways"]
+                if "attacks" in r
+            ),
+        ),
+        "simulator-caught": table(
+            ("Attacks with at least one stopped payment", *names), world_rows
+        ),
+    }
+
+
 def write_tables(folder: Path) -> dict[str, Table]:
     """Make every table from the result files."""
     payments = json.loads((folder / "payments.json").read_text())
     checks = json.loads((folder / "payments_check.json").read_text())
-    return _simulator(folder) | {
-        "base-steps": _steps(payments, "base"),
-        "polygon-steps": _steps(payments, "polygon"),
-        "fed-choices": _choices(payments),
-        "payment-spreads": _spreads(payments),
-        "payment-checks": _checks(payments, checks),
-    }
+    return (
+        _simulator(folder)
+        | _benchmarks(folder)
+        | {
+            "base-steps": _steps(payments, "base"),
+            "polygon-steps": _steps(payments, "polygon"),
+            "fed-choices": _choices(payments),
+            "payment-spreads": _spreads(payments),
+            "payment-checks": _checks(payments, checks),
+        }
+    )
