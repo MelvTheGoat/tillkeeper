@@ -30,6 +30,11 @@ asset = "0x036CbD53842c5426634e7929541eC2318f3dCF7e"
 [risk]
 act = true
 
+# Warnings never stop a payment. The worker looks once an hour.
+[warnings]
+budget_chance = 0.5
+slow_drain_days = 100
+
 # If Tillkeeper cannot be reached, nothing is paid, unless you turn this on.
 [when_down]
 allow_known_payees = false

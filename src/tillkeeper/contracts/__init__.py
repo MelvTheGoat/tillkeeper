@@ -13,6 +13,14 @@ from tillkeeper.contracts.decision import (
     strictest,
 )
 from tillkeeper.contracts.errors import ERRORS, ErrorBody, ErrorCode, ErrorResponse, TillkeeperError
+from tillkeeper.contracts.forecast import (
+    BudgetForecast,
+    OwnerWarning,
+    PayeeView,
+    SpendForecast,
+    SpendRange,
+    WarningKind,
+)
 from tillkeeper.contracts.payment import PayeeSource, PaymentRequest, Role
 from tillkeeper.contracts.policy import Policy, PolicyError, load_policy, read_policy
 from tillkeeper.contracts.token import (
@@ -31,6 +39,7 @@ __all__ = [
     "ApprovalToken",
     "Asset",
     "Budget",
+    "BudgetForecast",
     "BudgetLeft",
     "Decision",
     "ErrorBody",
@@ -41,7 +50,9 @@ __all__ = [
     "NextStep",
     "OutcomeBody",
     "OutcomeKind",
+    "OwnerWarning",
     "PayeeSource",
+    "PayeeView",
     "PaymentRequest",
     "Policy",
     "PolicyError",
@@ -49,9 +60,12 @@ __all__ = [
     "ReasonCode",
     "Role",
     "ScoredBy",
+    "SpendForecast",
+    "SpendRange",
     "TillkeeperError",
     "TokenError",
     "Verdict",
+    "WarningKind",
     "find_asset",
     "issue_token",
     "load_policy",

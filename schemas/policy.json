@@ -163,6 +163,28 @@
       "title": "RiskSettings",
       "type": "object"
     },
+    "Warnings": {
+      "additionalProperties": false,
+      "description": "When the owner gets a warning. A warning never stops a payment.",
+      "properties": {
+        "budget_chance": {
+          "default": 0.5,
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Budget Chance",
+          "type": "number"
+        },
+        "slow_drain_days": {
+          "default": 100,
+          "maximum": 10000,
+          "minimum": 0,
+          "title": "Slow Drain Days",
+          "type": "integer"
+        }
+      },
+      "title": "Warnings",
+      "type": "object"
+    },
     "WhenDown": {
       "additionalProperties": false,
       "description": "A small allowance for known payees when Tillkeeper cannot be reached. Off by default.",
@@ -261,6 +283,13 @@
       "$ref": "#/$defs/RiskSettings",
       "default": {
         "act": true
+      }
+    },
+    "warnings": {
+      "$ref": "#/$defs/Warnings",
+      "default": {
+        "budget_chance": 0.5,
+        "slow_drain_days": 100
       }
     },
     "assets": {

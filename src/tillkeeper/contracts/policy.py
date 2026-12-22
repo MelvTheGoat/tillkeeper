@@ -96,6 +96,16 @@ class RiskSettings(Contract):
     """Let it hold and block payments. If not, it only shows its score."""
 
 
+class Warnings(Contract):
+    """When the owner gets a warning. A warning never stops a payment."""
+
+    budget_chance: Annotated[float, Field(gt=0, le=1)] = 0.5
+    """Warn if a budget will run out in the next 24 hours with at least this chance."""
+    slow_drain_days: Annotated[int, Field(ge=0, le=10_000)] = 100
+    """How often a slow-drain warning may be wrong: about once in this many days for each agent.
+    A higher number means fewer false warnings, but later ones. 0 turns them off."""
+
+
 class AgentPolicy(Contract):
     """Extra limits for one agent. They can only tighten the owner's limits."""
 
@@ -114,6 +124,7 @@ class Policy(Contract):
     approval: Approval = Approval()
     payees: Payees = Payees()
     risk: RiskSettings = RiskSettings()
+    warnings: Warnings = Warnings()
     assets: Annotated[tuple[AssetAllowed, ...], Field(min_length=1)]
     rates: dict[Currency, PositiveMoney] = Field(default_factory=dict)
     """What one unit of another currency is worth in the owner's currency."""
