@@ -195,6 +195,14 @@ def test_an_answer_about_the_agent_says_nothing_about_a_strange_payee() -> None:
     assert both.risk.verdict is Verdict.HOLD
 
 
+@pytest.mark.parametrize("covers", [Covers.AGENT, Covers.PAYEE])
+def test_the_larger_of_two_yeses_counts(covers: Covers) -> None:
+    small = replace(NOW, covers=covers, state=State.APPROVED, amount=0.01)
+    large = replace(small, amount=0.02)
+    for order in ((small, large), (large, small)):
+        assert ask_about(0.5, *order, about=covers).risk.verdict is Verdict.ALLOW
+
+
 def test_after_a_no_about_the_agent_we_block_instead_of_asking_again() -> None:
     no = replace(ABOUT_AGENT, state=State.REFUSED)
     blocked = ask_about(0.5, no, about=Covers.AGENT)

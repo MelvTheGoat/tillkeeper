@@ -198,7 +198,9 @@ def decide(
     risk = ask_model(cheapest)
     if risk.verdict is Verdict.ALLOW:
         return Choice(risk)
-    about = {q.state: q for q in questions if q.covers is Covers.AGENT}
+    # If a person said yes twice, the larger amount counts.
+    in_order = sorted(questions, key=lambda q: q.amount)
+    about = {q.state: q for q in in_order if q.covers is Covers.AGENT}
     if Covers.AGENT in risk.points_at and (no := about.get(State.REFUSED)):
         blocked = replace(risk, verdict=Verdict.BLOCK)
         return Choice(_because(ReasonCode.AGENT_REFUSED, blocked), no)
