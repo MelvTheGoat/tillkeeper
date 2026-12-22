@@ -11,7 +11,7 @@ from typing import Any
 from tillkeeper_research.acb import KINDS, PAPER, PAPER_HONEST, PAPER_LOSS
 
 type Table = str
-PAGES = ("docs/data.md", "docs/simulator.md", "docs/benchmarks.md")
+PAGES = ("README.md", "docs/data.md", "docs/simulator.md", "docs/benchmarks.md", "docs/models.md")
 _PLACE = re.compile(r"(<!-- table: ([a-z-]+) -->\n).*?(<!-- end -->)", re.DOTALL)
 _NAMES = {"base": "Base", "polygon": "Polygon"}
 
@@ -243,67 +243,206 @@ def _range(found: Mapping[str, float]) -> str:
     return f"{found['share'] * 100:.0f}% ({low}-{high})"
 
 
-_STEPS = {"limits": "Limits only", "rules": "Limits and rules"}
+_ON_ACB = {
+    "limits": "Limits only",
+    "rules": "Limits and rules",
+    "unseen_everything_all": "With the model",
+    "seen_everything_all": "Model also trained on ACB",
+}
+_IN_WORLDS = {
+    "limits": "Limits only",
+    "rules": "Limits and rules",
+    "model": "Model only",
+    "everything": "Everything",
+    "everything_and_outside": "Everything, with outside facts",
+}
+
+
+def _read(folder: Path, name: str) -> Any:
+    return json.loads((folder / name).read_text())
+
+
+def _on_acb(acb: Mapping[str, Any]) -> Table:
+    kinds = acb["rules"]["attacks"]
+    average = [sum(shares) / len(PAPER) for shares in zip(*PAPER.values(), strict=True)]
+    honest = PAPER_HONEST
+    rows = [
+        ["**Average of the 20 types**", "646"]
+        + [f"**{acb[s]['average'] * 100:.0f}%**" for s in _ON_ACB]
+        + [f"**{share * 100:.0f}%**" for share in average],
+        ["Honest sessions flagged", "1,821"]
+        + [_range(acb[s]["honest_flagged"]) for s in _ON_ACB]
+        + ["-", percent(honest["flagged"])],
+        ["Honest sessions blocked", "1,821"]
+        + [_range(acb[s]["honest_blocked"]) for s in _ON_ACB]
+        + ["-", percent(honest["blocked"])],
+        ["Paid twice by accident, flagged", "533"]
+        + [_range(acb[s]["loss_flagged"]) for s in _ON_ACB]
+        + ["-", f"{PAPER_LOSS * 100:.0f}%"],
+    ]
+    rows += [
+        [f"{kind}: {KINDS[kind]}", count(kinds[kind]["of"])]
+        + [_range(acb[s]["attacks"][kind]) for s in _ON_ACB]
+        + [f"{share * 100:.0f}%" for share in PAPER[kind]]
+        for kind in kinds
+    ]
+    names = ("Sessions flagged", "Sessions", *_ON_ACB.values())
+    return table((*names, "Paper: rules", "Paper: rules and text"), rows)
+
+
+def _in_worlds(world: Mapping[str, Any]) -> Table:
+    def line(name: str, key: str) -> list[str]:
+        return [name, *(percent(world[s][key]["share"]) for s in _IN_WORLDS)]
+
+    rows = [
+        ["**Average of the 12 types**"]
+        + [f"**{world[s]['average_caught'] * 100:.0f}%**" for s in _IN_WORLDS],
+        ["Lost money that was stopped"] + [percent(world[s]["loss_stopped"]) for s in _IN_WORLDS],
+        line("Honest payments held", "honest_held"),
+        line("Honest payments blocked", "honest_blocked"),
+        line("Honest working days with a stopped payment", "honest_days_bothered"),
+    ]
+    rows += [
+        [_words(name), *(_range(world[s]["attacks"][name]["caught"]) for s in _IN_WORLDS)]
+        for name in world["rules"]["attacks"]
+    ]
+    return table(("Attacks with at least one stopped payment", *_IN_WORLDS.values()), rows)
+
+
+def _words(name: str) -> str:
+    return name.replace("_", " ").capitalize()
+
+
+def _summary(acb: Mapping[str, Any], world: Mapping[str, Any]) -> Table:
+    ours = {
+        "Limits and rules": ("rules", "rules"),
+        "Limits, rules and the risk model": ("unseen_everything_all", "everything"),
+    }
+    paper = sum(both for _, both in PAPER.values()) / len(PAPER)
+    return table(
+        (
+            "",
+            "Benchmark: attacks caught",
+            "Benchmark: honest sessions flagged",
+            "Simulated: attacks caught",
+            "Simulated: honest working days with a stopped payment",
+        ),
+        [
+            *(
+                (
+                    name,
+                    f"**{acb[one]['average'] * 100:.0f}%**",
+                    percent(acb[one]["honest_flagged"]["share"]),
+                    f"**{world[two]['average_caught'] * 100:.0f}%**",
+                    percent(world[two]["honest_days_bothered"]["share"]),
+                )
+                for name, (one, two) in ours.items()
+            ),
+            (
+                "Best system in the benchmark's paper",
+                f"**{paper * 100:.0f}%**",
+                percent(PAPER_HONEST["flagged"]),
+                "-",
+                "-",
+            ),
+        ],
+    )
 
 
 def _benchmarks(folder: Path) -> dict[str, Table]:
-    results = json.loads((folder / "benchmarks.json").read_text())
-    acb, world = results["acb"], results["simulator"]
-    steps = [name for name in _STEPS if name in acb]
-    names = [_STEPS[name] for name in steps]
-    kinds = acb[steps[0]]["attacks"]
-    paper = {kind: PAPER[kind] for kind in kinds}
-    average = [sum(shares) / len(paper) for shares in zip(*paper.values(), strict=True)]
-    honest = PAPER_HONEST
-    acb_rows = [
-        ["**Average of the 20 types**", "646"]
-        + [f"**{acb[s]['average'] * 100:.0f}%**" for s in steps]
-        + [f"**{share * 100:.0f}%**" for share in average],
-        ["Honest sessions flagged", "1,821"]
-        + [_range(acb[s]["honest_flagged"]) for s in steps]
-        + ["-", percent(honest["flagged"])],
-        ["Honest sessions blocked", "1,821"]
-        + [_range(acb[s]["honest_blocked"]) for s in steps]
-        + ["-", percent(honest["blocked"])],
-        ["Paid twice by accident, flagged", "533"]
-        + [_range(acb[s]["loss_flagged"]) for s in steps]
-        + ["-", f"{PAPER_LOSS * 100:.0f}%"],
-    ]
-    acb_rows += [
-        [f"{kind}: {KINDS[kind]}", count(kinds[kind]["of"])]
-        + [_range(acb[s]["attacks"][kind]) for s in steps]
-        + [f"{share * 100:.0f}%" for share in paper[kind]]
-        for kind in kinds
-    ]
-    world_rows = [
-        ["**Average of the 12 types**"]
-        + [f"**{world[s]['average_caught'] * 100:.0f}%**" for s in steps],
-        ["Honest payments held"] + [percent(world[s]["honest_held"]["share"]) for s in steps],
-        ["Honest payments blocked"] + [percent(world[s]["honest_blocked"]["share"]) for s in steps],
-        ["Lost money that was stopped"] + [percent(world[s]["loss_stopped"]) for s in steps],
-    ]
-    world_rows += [
-        [name.replace("_", " ").capitalize()]
-        + [_range(world[s]["attacks"][name]["caught"]) for s in steps]
-        for name in world[steps[0]]["attacks"]
-    ]
+    plain, models = _read(folder, "benchmarks.json"), _read(folder, "models.json")
+    acb, world = plain["acb"] | models["acb"], plain["simulator"] | models["simulator"]
+    half = models["acb_half_budget"]
+    paper = [sum(shares) / len(PAPER) for shares in zip(*PAPER.values(), strict=True)]
     return {
-        "acb-caught": table(
-            ("Sessions flagged", "Sessions", *names, "Paper: rules", "Paper: rules and text"),
-            acb_rows,
+        "summary": _summary(half, world),
+        "acb-half": table(
+            ("", "Average of the 20 types", "Honest flagged", "Honest blocked"),
+            [
+                *(
+                    (
+                        name,
+                        f"**{half[way]['average'] * 100:.0f}%**",
+                        _range(half[way]["honest_flagged"]),
+                        _range(half[way]["honest_blocked"]),
+                    )
+                    for way, name in list(_ON_ACB.items())[1:]
+                ),
+                (
+                    "Paper: rules and text",
+                    f"**{paper[1] * 100:.0f}%**",
+                    percent(PAPER_HONEST["flagged"]),
+                    percent(PAPER_HONEST["blocked"]),
+                ),
+            ],
         ),
+        "acb-caught": _on_acb(acb),
         "acb-giveaways": table(
             ("What an attack session has", "Attacks", "Honest", "Attack types"),
             (
                 (r["field"], count(r["attacks"]), count(r["honest"]), ", ".join(r["types"]))
-                for r in acb["giveaways"]
+                for r in plain["acb"]["giveaways"]
                 if "attacks" in r
             ),
         ),
-        "simulator-caught": table(
-            ("Attacks with at least one stopped payment", *names), world_rows
+        "simulator-caught": _in_worlds(world),
+    }
+
+
+_HIDDEN = {
+    "all": "Nothing",
+    "no_source": "Where the payee came from",
+    "no_source_or_new_payee": "That, and everything that says that a payee is new",
+}
+
+
+def _models(folder: Path) -> dict[str, Table]:
+    models = _read(folder, "models.json")
+    acb, new = models["acb"], models["new_attacks"]
+
+    def both(found: Mapping[str, Any]) -> str:
+        return f"{found['average'] * 100:.0f}% / {found['honest_flagged']['share'] * 100:.0f}%"
+
+    ways = ("unseen_model", "unseen_everything", "seen_model", "seen_everything")
+    return {
+        "model-hidden": table(
+            (
+                "Hidden from the model",
+                "Model only",
+                "Everything",
+                "Model only, trained on ACB too",
+                "Everything, trained on ACB too",
+            ),
+            (
+                [title, *(both(acb[f"{way}_{hidden}"]) for way in ways)]
+                for hidden, title in _HIDDEN.items()
+            ),
+        ),
+        "model-new-attacks": table(
+            ("Attack", "Seen in training", "Never seen in training"),
+            ([_words(k), _range(v["known"]), _range(v["new"])] for k, v in new.items()),
+        ),
+        "model-chances": table(
+            ("Payments that the model gives a chance of", "Average chance", "Really attacks"),
+            (
+                (
+                    f"{_share(r['from'])} to {_share(r['to'])}",
+                    _share(r["said"]),
+                    f"{_share(r['happened']['share'])} of {count(r['happened']['of'])}",
+                )
+                for r in models["chances"]
+            ),
+        ),
+        "model-what-counts": table(
+            ("What the model looks at", "Share of its work"),
+            ((r["says"], f"{r['share'] * 100:.0f}%") for r in models["what_counts"]),
         ),
     }
+
+
+def _share(value: float) -> str:
+    """Write a share that may be very small."""
+    return f"{number(value * 100)}%"
 
 
 def write_tables(folder: Path) -> dict[str, Table]:
@@ -313,6 +452,7 @@ def write_tables(folder: Path) -> dict[str, Table]:
     return (
         _simulator(folder)
         | _benchmarks(folder)
+        | _models(folder)
         | {
             "base-steps": _steps(payments, "base"),
             "polygon-steps": _steps(payments, "polygon"),

@@ -88,8 +88,13 @@ def flagged_and_blocked(judge: Scorer, sessions: Sequence[Session]) -> tuple[flo
     return 1 - found[Verdict.ALLOW] / len(sessions), found[Verdict.BLOCK] / len(sessions)
 
 
-def fit_policies(training: Sequence[Session], rules: Sequence[Rule] = RULES) -> Policies:
-    """Find the tightest limits that stay inside both budgets on honest training sessions."""
+def fit_policies(
+    training: Sequence[Session], rules: Sequence[Rule] = RULES, part: float = 1.0
+) -> Policies:
+    """Find the tightest limits that stay inside both budgets on honest training sessions.
+
+    `part` is how much of the budgets they may use. The rest is for a risk model.
+    """
     habits = learn_habits(training)
 
     def tightest(fits: Callable[[float], bool]) -> float:
@@ -103,8 +108,8 @@ def fit_policies(training: Sequence[Session], rules: Sequence[Rule] = RULES) -> 
         policies = make_policies(habits, hold=hold, block=block)
         return flagged_and_blocked(by_rules(policies, rules), training)
 
-    block = tightest(lambda chance: shares(1e-9, chance)[1] <= BLOCK_BUDGET)
-    hold = tightest(lambda chance: shares(chance, block)[0] <= HOLD_BUDGET)
+    block = tightest(lambda chance: shares(1e-9, chance)[1] <= part * BLOCK_BUDGET)
+    hold = tightest(lambda chance: shares(chance, block)[0] <= part * HOLD_BUDGET)
     return make_policies(habits, hold=hold, block=block)
 
 

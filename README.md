@@ -24,8 +24,9 @@ It will also forecast what each agent will spend, and warn the owner before a bu
 | [MCP server and command line tool](docs/for-agents.md) | Work. Forecasts and payee lookups come later. |
 | [Real payment data](docs/data.md) | Collected and cleaned, as totals |
 | [Simulator with 12 attacks](docs/simulator.md) | Works. Its results are always labelled as simulated |
-| [Benchmarks](docs/benchmarks.md) | Work for limits and exact rules. Risk models are next |
-| Risk models, forecast and published results | Planned |
+| [Benchmarks](docs/benchmarks.md) | Work for limits, exact rules and the risk model |
+| [Risk model](docs/models.md) | Trained on simulated payments. Not in the live service yet |
+| Forecast and slow-drain detector | Planned |
 | Website | Planned |
 
 ## The problem
@@ -42,7 +43,19 @@ Any company that lets software agents spend: fintechs, wallets, payment companie
 
 ## Results
 
-None yet. Every number will come from a script in this repo, with its uncertainty and its weak spots.
+The average share of attacks caught, over all attack types:
+
+<!-- table: summary -->
+
+|  | Benchmark: attacks caught | Benchmark: honest sessions flagged | Simulated: attacks caught | Simulated: honest working days with a stopped payment |
+| --- | ---: | ---: | ---: | ---: |
+| Limits and rules | **29%** | 7.0% | **37%** | 4.1% |
+| Limits, rules and the risk model | **40%** | 6.5% | **84%** | 5.6% |
+| Best system in the benchmark's paper | **41%** | 6.5% | - | - |
+
+<!-- end -->
+
+The benchmark is [ACB](docs/benchmarks.md), which others made. The simulated results come from [our own simulator](docs/simulator.md), which also trained the model, so they look better than real life would. [This page](docs/benchmarks.md) shows every attack type, how sure each number is, and where we do badly. Scripts in this repo write every number.
 
 ## Use it
 
@@ -66,6 +79,7 @@ make check
 
 - [For agents: MCP, command line and API](docs/for-agents.md)
 - [How it is built](docs/architecture.md)
+- [The risk model](docs/models.md)
 - [The formats](docs/contracts.md)
 - [Other tools](docs/alternatives.md)
 - [Facts we rely on](docs/sources.md)
