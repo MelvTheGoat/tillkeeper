@@ -3922,6 +3922,7 @@ dependencies = [
     { name = "lightgbm" },
     { name = "numpy" },
     { name = "polars" },
+    { name = "tillkeeper" },
 ]
 
 [package.metadata]
@@ -3930,6 +3931,7 @@ requires-dist = [
     { name = "lightgbm", specifier = ">=4.7.0" },
     { name = "numpy", specifier = ">=2.5.5" },
     { name = "polars", specifier = ">=1.35" },
+    { name = "tillkeeper", editable = "." },
 ]
 
 [[package]]

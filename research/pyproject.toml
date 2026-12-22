@@ -10,7 +10,11 @@ dependencies = [
     "lightgbm>=4.7.0",
     "numpy>=2.5.5",
     "polars>=1.35",
+    "tillkeeper",
 ]
+
+[tool.uv.sources]
+tillkeeper = { workspace = true }
 
 [build-system]
 requires = ["hatchling>=1.33"]
