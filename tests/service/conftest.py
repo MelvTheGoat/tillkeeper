@@ -32,6 +32,9 @@ from tillkeeper.service.owner import OwnerActions, create_owner
 DATABASE = os.environ.get(
     "TILLKEEPER_TEST_DATABASE_URL", "postgresql://postgres:local@127.0.0.1:25432"
 )
+# The test database has no TLS. If a test ends while a new connection asks for it, asyncpg raises an
+# error that nobody can catch.
+os.environ.setdefault("PGSSLMODE", "disable")
 REDIS = os.environ.get("TILLKEEPER_TEST_REDIS_URL", "redis://127.0.0.1:26379")
 PASSWORD = "a long test password"  # noqa: S105 - used only in tests
 POLICY = """
