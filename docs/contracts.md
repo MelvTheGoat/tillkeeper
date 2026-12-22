@@ -35,7 +35,7 @@ An agent sends this to ask "can I make this payment?" The same format covers x40
 |---|---|---|
 | Identity | `owner`, `agent`, `parent_agent`, `retry_key`, `version` | Checked against the login. |
 | Subject | `payee`, `resource`, `amount`, `asset`, `network`, `expires_at` | What would be paid. The approval token is tied to it. |
-| Proof | `mandate` | Counts only after its signature is checked. |
+| Proof | `mandate` | [A signed document](other-payments.md#ap2-mandates) that says what the agent may buy. We check its signatures and limits. It can only stop a payment. |
 | Claim | `task`, `quoted_amount`, `payee_name`, `payee_source`, `note` | What the agent says. A quote of `"0"` means that the agent expected it to be free. |
 
 ## The trust rule
@@ -113,6 +113,7 @@ The owner writes the policy as a TOML file, a simple text format for settings. S
 - `[approval]` says when a person must say yes: above an amount, for [too much money to new payees](holds.md#payees-that-nobody-has-approved), or for [a price far above the quote](holds.md#a-price-far-above-the-quote).
 - `approval_above` for one agent works the same way: a person must say yes above the lowest amount that applies.
 - If Tillkeeper is down, nothing is paid unless the owner sets [a small allowance](holds.md#if-tillkeeper-is-down) for known payees.
+- `[mandates]` lists the public keys whose [mandates](other-payments.md#ap2-mandates) you trust, and says if every payment needs one.
 - `[costs]` says what mistakes cost you, and so [when a person is asked](holds.md).
 - `[reviews]` says how many payments you want to [look back at](learning.md#look-at-a-few-payments-by-chance) each week.
 

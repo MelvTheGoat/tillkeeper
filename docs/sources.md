@@ -45,6 +45,31 @@ Each fact was checked on 21 or 22 December 2026 against the source named. Check 
 |---|---|
 | Employers in US private industry paid $47.39 on average for each hour that somebody worked in September 2026, with wages and benefits. That is $0.79 a minute. | [US Bureau of Labor Statistics](https://www.bls.gov/news.release/ecec.htm), released on 16 December 2026 |
 
+## Cards
+
+| Fact | Source |
+|---|---|
+| Stripe Issuing sends `issuing_authorization.request` before a card payment. It waits 2 seconds for an answer. After that, the settings of the account decide. | [Stripe: real-time authorizations](https://docs.stripe.com/issuing/controls/real-time-authorizations) |
+| Stripe signs each message with HMAC-SHA256 over the time and the text. It suggests to refuse messages older than 5 minutes. | [Stripe: webhooks](https://docs.stripe.com/webhooks) |
+| `merchant_data.network_id` is the number that the card network gave the shop. | [Stripe: the authorization object](https://docs.stripe.com/api/issuing/authorizations/object) |
+| A shop can ask for more money for a payment that was approved before. A request for 0 only checks the card. | [Stripe: authorizations](https://docs.stripe.com/issuing/purchases/authorizations) |
+| Some kinds of shops may take more than was approved, and some take money without any approval. Stripe says that nobody can block these. | [Stripe: transactions](https://docs.stripe.com/issuing/purchases/transactions) |
+
+## AP2 mandates
+
+| Fact | Source |
+|---|---|
+| AP2 0.2 came out on 28 April 2026. It names the mandates, their fields and the limits of an open mandate. A limit that the checker does not know counts as not kept. | [Specification](https://ap2-protocol.org/ap2/specification/), [payment mandate](https://ap2-protocol.org/ap2/payment_mandate/), [agent authorization](https://ap2-protocol.org/ap2/agent_authorization/), [release](https://blog.google/products-and-platforms/platforms/google-pay/agent-payments-protocol-fido-alliance/) |
+| Whoever checks a mandate must keep count of its budget and of how often it was used. | [Agent authorization](https://ap2-protocol.org/ap2/agent_authorization/) |
+| How the parts of a chain fit together is still a draft. Between two versions, the name of the middle parts changed from `kb+sd-jwt+kb` to `kb-sd-jwt+kb`. | [Draft of 26 October 2026](https://www.ietf.org/archive/id/draft-ietf-oauth-delegate-sd-jwt-00.txt), [the one before](https://www.ietf.org/archive/id/draft-gco-oauth-delegate-sd-jwt-00.txt) |
+| AP2 has its own Python package, version 0.1. It was not on PyPI on 22 December 2026. | [Code](https://github.com/google-agentic-commerce/AP2) |
+
+## Bank files
+
+| Fact | Source |
+|---|---|
+| How a file in the format pain.001.001.09 is built, with examples. | [Bank of Ireland's guide](https://businessbanking.bankofireland.com/app/uploads/7086276-Credit-Transfer-PAIN-001-001-09-XML-File-Structure-Update-April-2026-V03-FA_8881358.pdf), [Nordea's examples](https://www.nordea.com/en/doc/corporate-access-payables-pain-001.001.09-examples-0.pdf) of 20 October 2026 |
+
 ## Webhooks
 
 | Fact | Source |

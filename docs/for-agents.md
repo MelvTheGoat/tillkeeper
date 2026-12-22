@@ -134,7 +134,7 @@ tillkeeper payee 0xabababababababababababababababababababab
 tillkeeper schema payment-request
 ```
 
-The other commands are `decision`, `report`, `mcp` and `serve`. `tillkeeper --help` lists them all.
+`check` can also read [a file of bank payments or the message of an x402 seller](other-payments.md) with `--format`. The other commands are `decision`, `report`, `cards`, `mcp` and `serve`. `tillkeeper --help` lists them all.
 
 In a terminal, the tool prints a few plain lines. Anywhere else, or with `--json`, it prints one JSON object. It never asks a question. The exit code is always one of these:
 
@@ -149,6 +149,8 @@ In a terminal, the tool prints a few plain lines. Anywhere else, or with `--json
 | 40 | no answer right now. Do not pay. Try again later |
 
 ## API
+
+No account? An agent can also [pay for one check over x402](other-payments.md#pay-per-check), if the service offers it.
 
 <!-- test: 0 -->
 ```bash

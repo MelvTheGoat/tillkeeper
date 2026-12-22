@@ -22,6 +22,7 @@ It also forecasts what each agent will spend, and warns the owner before a budge
 | [Core check with exact rules, budgets and signer](docs/service.md) | Works on one machine, not in the cloud yet |
 | [x402 payments, gateway, Python and TypeScript libraries](docs/x402.md) | Work on a local test chain. Not yet run with money on the public test network. |
 | [MCP server and command line tool](docs/for-agents.md) | Work |
+| [Cards, bank files and AP2 mandates](docs/other-payments.md) | Work in our own tests. No card company or bank has tried them with us |
 | [Real payment data](docs/data.md) | Collected and cleaned, as totals |
 | [Simulator with 12 attacks](docs/simulator.md) | Works. Its results are always labelled as simulated |
 | [Benchmarks](docs/benchmarks.md) | Work for limits, exact rules and the risk model |
@@ -94,6 +95,7 @@ make check
 ## Docs
 
 - [For agents: MCP, command line and API](docs/for-agents.md)
+- [Cards, bank files, mandates and pay per check](docs/other-payments.md)
 - [How it is built](docs/architecture.md)
 - [The risk model](docs/models.md)
 - [Forecasts, slow drains and payees](docs/forecast.md)

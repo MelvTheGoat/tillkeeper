@@ -2,6 +2,8 @@
 
 Every technical term in this project, in one short line each. Terms are in alphabetical order.
 
+**Adapter** — a small program that turns one format into another.
+
 **Advice mode** — the agent calls the check itself, so a tricked agent can skip it. This is the weak mode.
 
 **Agent** — software that uses an AI model to choose and carry out its own steps, including payments.
@@ -24,7 +26,11 @@ Every technical term in this project, in one short line each. Terms are in alpha
 
 **Calibrated** — when a model says 10%, the thing really happens about 10% of the time.
 
+**Card gateway** — our program that answers the card company when a shop charges an agent's card.
+
 **Catch rate** — the share of attacks that were flagged or stopped.
+
+**Checksum** — a few extra digits or letters that show if an address or a number was written wrongly.
 
 **Claim** — something an agent says without proof. It can raise the risk score but never lower it.
 
@@ -45,6 +51,8 @@ Every technical term in this project, in one short line each. Terms are in alpha
 **Ed25519** — a common public-key method for signing data.
 
 **EIP-3009** — a standard for a signed note that lets anyone move a set amount of a token to a set address, once, until a set time. x402 pays with these notes.
+
+**ES256** — a common public-key method for signing data. AP2 uses it.
 
 **Exit code** — the number that a command gives back when it ends. Scripts use it to see how it went.
 
@@ -70,9 +78,15 @@ Every technical term in this project, in one short line each. Terms are in alpha
 
 **Hash** — a short fingerprint of some data. You cannot get the data back from it.
 
+**HMAC** — a hash that also needs a secret, so that only those who know the secret can make it.
+
 **Hold** — the payment waits until a person approves it. No answer means no payment.
 
 **Hook** — a place where a library lets you add your own step. x402 has one just before a payment is made.
+
+**IBAN** — an international bank account number.
+
+**ISO 20022** — a standard for messages between banks and their customers.
 
 **JSON Schema** — a standard way to describe what a JSON message must look like.
 
@@ -97,6 +111,8 @@ Every technical term in this project, in one short line each. Terms are in alpha
 **Outcome** — what became of a payment, such as a delivery, a refund or a complaint.
 
 **p99** — the time that 99 of 100 requests beat.
+
+**pain.001** — the ISO 20022 file with which a company asks its bank to pay many accounts.
 
 **Parameters** — the numbers that an AI model has learned. More of them usually make it more able, and slower.
 
@@ -130,6 +146,10 @@ Every technical term in this project, in one short line each. Terms are in alpha
 
 **Sanctions list** — a government's list of people and companies that nobody may do business with.
 
+**Sandbox** — a made-up owner with an agent that shops with test money, so that a visitor can try everything.
+
+**SD-JWT** — a signed list of facts in which some facts can be left out when it is shown.
+
 **Seed** — a number that starts a random process. The same seed always gives the same result.
 
 **Settle** — to find out what became of an allowed payment, then count it as spent or give its money back to the budget.
@@ -155,6 +175,8 @@ Every technical term in this project, in one short line each. Terms are in alpha
 **Trust score** — a number from 0 to 100 that sums up what speaks for a payee.
 
 **USDC** — a digital token meant to be worth one US dollar.
+
+**Virtual card** — a card number without a plastic card.
 
 **Wallet** — the address and key that hold and send digital money.
 

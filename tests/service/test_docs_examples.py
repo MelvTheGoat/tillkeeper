@@ -1,4 +1,4 @@
-"""Run the examples in the page for agents, exactly as they are written."""
+"""Run the examples in the pages for agents and for other payments, exactly as written."""
 
 import asyncio
 import json
@@ -11,14 +11,18 @@ from tillkeeper import cli
 from tillkeeper.mcp_server import TOOLS
 
 pytestmark = pytest.mark.anyio
-PAGE = (Path(__file__).parents[2] / "docs/for-agents.md").read_text()
-EXAMPLES = re.findall(r"<!-- test: (\d+) -->\n```bash\n(.*?)```", PAGE, re.DOTALL)
+ROOT = Path(__file__).parents[2]
+PAGE = (ROOT / "docs/for-agents.md").read_text()
+OTHER = (ROOT / "docs/other-payments.md").read_text()
+EXAMPLE = re.compile(r"<!-- test: (\d+) -->\n```bash\n(.*?)```", re.DOTALL)
+EXAMPLES = EXAMPLE.findall(PAGE)
 
 
-@pytest.mark.parametrize(("code", "script"), EXAMPLES)
+@pytest.mark.parametrize(("code", "script"), [*EXAMPLES, *EXAMPLE.findall(OTHER)])
 async def test_the_example_works(
     env: dict[str, str], tmp_path: Path, code: str, script: str
 ) -> None:
+    (tmp_path / "examples").symlink_to(ROOT / "examples")
     process = await asyncio.create_subprocess_exec(
         "bash",
         "-c",
@@ -38,6 +42,10 @@ def test_every_command_that_asks_something_is_tested() -> None:
     assert len(EXAMPLES) == 5
     blocks = re.findall(r"```bash\n(.*?)```", PAGE, re.DOTALL)
     assert [b for b in blocks if b not in dict(map(reversed, EXAMPLES))] == ["uv tool install .\n"]
+
+
+def test_every_command_about_other_payments_is_tested() -> None:
+    assert OTHER.count("```bash") == len(EXAMPLE.findall(OTHER)) == 2
 
 
 def test_the_page_lists_every_exit_code_and_tool() -> None:
