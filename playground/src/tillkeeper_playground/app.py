@@ -27,8 +27,10 @@ from tillkeeper_demo.scenes import Scene, all_scenes
 from tillkeeper_demo.thinker import LimitReached, Thinker
 from x402.http import FacilitatorConfig, HTTPFacilitatorClient
 
+from tillkeeper.adapters import CannotRead
 from tillkeeper.service.db import Pool, connect
 from tillkeeper_playground.guests import Guests
+from tillkeeper_playground.reports import Busy, OwnRows, Reports
 from tillkeeper_playground.rig import Rig, Run
 from tillkeeper_playground.story import steps
 from tillkeeper_playground.tries import GUARD, Attempt, Full, Tries
@@ -36,9 +38,9 @@ from tillkeeper_playground.tries import GUARD, Attempt, Full, Tries
 log = logging.getLogger("tillkeeper.playground")
 
 HOUR, DAY = 3600, 86_400
-GUESTS_AN_HOUR, TRIES_AN_HOUR = 5, 6
+GUESTS_AN_HOUR, TRIES_AN_HOUR, REPORTS_AN_HOUR = 5, 6, 10
 """For one visitor."""
-GUESTS_A_DAY, TRIES_A_DAY = 300, 500
+GUESTS_A_DAY, TRIES_A_DAY, REPORTS_A_DAY = 300, 500, 500
 """For all visitors together."""
 LIVE_RUNS = 20
 """How many runs of our own agents the website can show."""
@@ -147,6 +149,7 @@ class Playground:
 
     def __post_init__(self) -> None:
         self.tries = Tries(self.run, self.count)
+        self.reports = Reports()
 
     async def count(self, *names: str, by: int = 1) -> None:
         """Add to some counters of today."""
@@ -253,6 +256,7 @@ def make_app(settings: Settings, mind: Mind | None) -> FastAPI:
             job.cancel()
         await asyncio.gather(*jobs, return_exceptions=True)
         await playground.guests.close()
+        playground.reports.close()
         await redis.aclose()
         await pool.close()
 
@@ -270,6 +274,7 @@ def make_app(settings: Settings, mind: Mind | None) -> FastAPI:
     app.post("/guests")(open_sandbox)
     app.post("/tries")(add_try)
     app.get("/tries/{name}")(look_at_try)
+    app.post("/reports")(write_report)
     app.get("/counters")(counters)
     app.get("/live")(live)
     app.get("/health")(lambda: {"status": "ok"})
@@ -314,6 +319,18 @@ async def look_at_try(here: Here, name: str) -> dict[str, Any]:
     if found is None:
         raise NotNow("We do not know this try any more.", 404)
     return found
+
+
+async def write_report(here: Here, visitor: Visitor, sent: OwnRows) -> dict[str, Any]:
+    """Say what Tillkeeper would have done with a visitor's own payments. We keep nothing."""
+    await here.limits.allow("reports", visitor, an_hour=REPORTS_AN_HOUR, a_day=REPORTS_A_DAY)
+    try:
+        return await here.reports.write(sent)
+    except CannotRead as error:
+        text = str(error)
+        raise NotNow(f"{text[:1].upper()}{text[1:]}.", 400) from error
+    except Busy as error:
+        raise NotNow("Too many visitors are waiting. Please try again in a few minutes.") from error
 
 
 async def counters(here: Here) -> dict[str, int]:

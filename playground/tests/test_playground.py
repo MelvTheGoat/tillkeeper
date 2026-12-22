@@ -3,6 +3,7 @@
 import asyncio
 import secrets
 from collections.abc import Awaitable, Callable
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import asyncpg
@@ -237,3 +238,52 @@ def test_a_visitors_text_is_only_in_the_visitors_place() -> None:
 def test_missing_settings_are_named() -> None:
     with pytest.raises(SystemExit, match="TILLKEEPER_URL"):
         read_settings({"TILLKEEPER_DATABASE_URL": "x", "TILLKEEPER_REDIS_URL": "x"})
+
+
+def own_rows(count: int = 60, **changes: str) -> list[dict[str, str]]:
+    """Two payments a day, and a large one at the end."""
+    start = datetime(2026, 1, 1, tzinfo=UTC)
+    rows = [
+        {
+            "at": (start + timedelta(hours=12 * n)).isoformat(),
+            "payee": f"id-{n % 3}",
+            "amount": "5.00",
+            "currency": "USD",
+        }
+        for n in range(count)
+    ]
+    rows[-1]["amount"] = "900.00"
+    return [row | changes for row in rows]
+
+
+async def test_a_report_on_somebodys_own_payments(demo: Demo) -> None:
+    replies = await asyncio.gather(
+        *(demo.website.post("/reports", json={"rows": own_rows()}) for _ in range(2))
+    )
+    for reply in replies:
+        found = reply.json()
+        assert (reply.status_code, found["payments"], found["learned_from"]) == (200, 45, 15)
+        assert found["answers"]["block"]["payments"] == 1
+        assert (found["examples"][0]["row"], found["examples"][0]["payee"]) == (60, "id-2")
+    cents = {"rows": own_rows(amount="500"), "smallest": True}
+    assert (await demo.website.post("/reports", json=cents)).json()["total"] == "225.00"
+
+
+async def test_a_file_that_we_cannot_use_is_explained(demo: Demo) -> None:
+    for body, message in (
+        ({"rows": []}, "Please check: rows."),
+        ({"rows": own_rows(5)}, "at least 40 payments"),
+        ({"rows": own_rows(currency="XXX")}, "currency"),
+        ({"rows": [{"at": "x"}]}, "Please check: amount, payee"),
+        ({"rows": own_rows(note="more than we asked for")}, "Please check"),
+    ):
+        reply = await demo.website.post("/reports", json=body)
+        assert reply.status_code == 400
+        assert message in reply.json()["message"]
+
+
+async def test_only_a_few_visitors_can_wait_for_a_report(demo: Demo) -> None:
+    demo.playground.reports._waiting = 5
+    reply = await demo.website.post("/reports", json={"rows": own_rows()})
+    assert reply.status_code == 429
+    demo.playground.reports._waiting = 0
