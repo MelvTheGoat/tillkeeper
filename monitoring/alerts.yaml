@@ -1,0 +1,103 @@
+# Every alert has a part in docs/runbook.md with the same name. It says what to do.
+# "page" means that somebody must look now. "ticket" can wait for the next working day.
+groups:
+  - name: service
+    rules:
+      - alert: PartIsDown
+        expr: up{job=~"api|worker"} == 0
+        for: 2m
+        labels: { severity: page }
+        annotations: { summary: "The {{ $labels.job }} does not answer." }
+
+      - alert: PartCannotBeReached
+        expr: tillkeeper_reachable == 0
+        for: 5m
+        labels: { severity: page }
+        annotations: { summary: "The worker cannot reach the {{ $labels.what }}." }
+
+      - alert: ChecksFail
+        expr: |
+          sum(rate(tillkeeper_request_seconds_count{path="/v1/checks", status=~"5.."}[5m]))
+            / sum(rate(tillkeeper_request_seconds_count{path="/v1/checks"}[5m])) > 0.01
+        for: 5m
+        labels: { severity: page }
+        annotations: { summary: "{{ $value | humanizePercentage }} of the checks fail." }
+
+      - alert: ChecksAreSlow
+        expr: |
+          histogram_quantile(0.99, sum by (le)
+            (rate(tillkeeper_request_seconds_bucket{path="/v1/checks"}[5m]))) > 0.25
+        for: 10m
+        labels: { severity: ticket }
+        annotations: { summary: "1 of 100 checks takes longer than {{ $value | humanizeDuration }}." }
+
+      - alert: JobStopped
+        expr: |
+          time() - tillkeeper_job_last_run_timestamp_seconds{work!~"warnings|reviews|sanctions|forecast_checks"} > 900
+            or time() - tillkeeper_job_last_run_timestamp_seconds{work=~"warnings|reviews|forecast_checks"} > 3 * 3600
+        for: 5m
+        labels: { severity: ticket }
+        annotations: { summary: "The job {{ $labels.work }} last worked {{ $value | humanizeDuration }} ago." }
+
+      - alert: WebhooksDoNotArrive
+        expr: tillkeeper_webhook_waiting_seconds > 3600
+        for: 10m
+        labels: { severity: ticket }
+        annotations: { summary: "A message has waited for {{ $value | humanizeDuration }}." }
+
+  - name: money
+    rules:
+      - alert: MoneyIsNotSettled
+        expr: tillkeeper_unsettled_seconds > 1800
+        for: 10m
+        labels: { severity: page }
+        annotations: { summary: "A payment should have been settled {{ $value | humanizeDuration }} ago." }
+
+      - alert: SanctionsListIsOld
+        expr: tillkeeper_sanctions_list_age_seconds > 2 * 86400
+        for: 30m
+        labels: { severity: page }
+        annotations: { summary: "The sanctions list is missing, or nobody has looked for a new one in 2 days." }
+
+      - alert: NobodyAnswers
+        expr: |
+          tillkeeper_questions_last_day{answer="unanswered"}
+            / ignoring (answer) sum without (answer) (tillkeeper_questions_last_day) > 0.5
+            and ignoring (answer) sum without (answer) (tillkeeper_questions_last_day) >= 5
+        for: 1h
+        labels: { severity: ticket }
+        annotations: { summary: "{{ $value | humanizePercentage }} of the questions got no answer in time." }
+
+      - alert: ForecastsAreOff
+        expr: tillkeeper_forecast_inside < 0.6 and tillkeeper_forecasts >= 30
+        for: 6h
+        labels: { severity: ticket }
+        annotations: { summary: "Only {{ $value | humanizePercentage }} of the days were inside the forecast." }
+
+  - name: model
+    rules:
+      - alert: ModelFails
+        expr: sum(increase(tillkeeper_model_failures_total[10m])) > 0
+        labels: { severity: page }
+        annotations: { summary: "The risk model failed {{ $value | humanize }} times. Only the rules decide." }
+
+      - alert: ModelStopsMore
+        expr: |
+          sum(rate(tillkeeper_checks_total{answer!="allow"}[1h])) / sum(rate(tillkeeper_checks_total[1h]))
+            > 3 * sum(rate(tillkeeper_checks_total{answer!="allow"}[7d])) / sum(rate(tillkeeper_checks_total[7d]))
+            and sum(increase(tillkeeper_checks_total{answer!="allow"}[1h])) > 20
+        for: 30m
+        labels: { severity: page }
+        annotations: { summary: "{{ $value | humanizePercentage }} of the payments are stopped. That is over 3 times the usual share." }
+
+      - alert: PaymentsLookDifferent
+        expr: tillkeeper_drift > 0.25
+        for: 6h
+        labels: { severity: ticket }
+        annotations: { summary: "The number {{ $labels.number }} has changed (PSI {{ $value | humanize }})." }
+
+      - alert: WrongPaymentsGetThrough
+        expr: tillkeeper_wrong_share > 0.02 and on () sum(tillkeeper_reviews) >= 20
+        for: 1h
+        labels: { severity: ticket }
+        annotations: { summary: "People say that about {{ $value | humanizePercentage }} of the paid payments were wrong." }

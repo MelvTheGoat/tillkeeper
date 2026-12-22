@@ -6,6 +6,8 @@ Every technical term in this project, in one short line each. Terms are in alpha
 
 **Agent** — software that uses an AI model to choose and carry out its own steps, including payments.
 
+**Alert** — a message that a number has left its normal range, so that somebody looks.
+
 **Allowance** — a signed note that lets the signer pay a few known payees a little while Tillkeeper cannot be reached.
 
 **AP2** — Agent Payments Protocol, a way for a person to sign what an agent may buy.
@@ -32,7 +34,11 @@ Every technical term in this project, in one short line each. Terms are in alpha
 
 **Contract** — a program that runs on a blockchain. USDC is one: it keeps the list of who owns how much.
 
+**Dashboard** — a page with charts that shows how a system is doing right now.
+
 **Decision tree** — a list of yes-or-no questions that ends in a number.
+
+**Drift** — a slow change in what payments look like, so that a model knows less and less about them.
 
 **Dry run** — to ask what would happen, without doing it.
 
@@ -60,6 +66,8 @@ Every technical term in this project, in one short line each. Terms are in alpha
 
 **Gradient-boosted trees** — many small decision trees, each trained to fix the mistakes of the ones before it.
 
+**Grafana** — an open program that draws dashboards.
+
 **Hash** — a short fingerprint of some data. You cannot get the data back from it.
 
 **Hold** — the payment waits until a person approves it. No answer means no payment.
@@ -69,6 +77,8 @@ Every technical term in this project, in one short line each. Terms are in alpha
 **JSON Schema** — a standard way to describe what a JSON message must look like.
 
 **JWT** — the most common format for signed tokens on the web. Tillkeeper does not use it.
+
+**Label** — what we know about a payment afterwards: it was fine, or it was wrong.
 
 **Lock** — a way to make two pieces of work take turns, so that they cannot both change the same thing at once.
 
@@ -82,15 +92,27 @@ Every technical term in this project, in one short line each. Terms are in alpha
 
 **Node** — a computer that keeps a copy of a blockchain and answers questions about it.
 
+**Open model** — an AI model that anybody can download and run on their own machine.
+
+**Outcome** — what became of a payment, such as a delivery, a refund or a complaint.
+
 **p99** — the time that 99 of 100 requests beat.
+
+**Parameters** — the numbers that an AI model has learned. More of them usually make it more able, and slower.
 
 **Payee** — whoever receives the money.
 
 **Policy** — the file where the owner writes what agents may spend.
 
+**Prometheus** — an open program that collects numbers from other programs and works out alerts.
+
 **Prompt injection** — text on a page or in a tool result that tricks an agent into doing what an attacker wants.
 
 **Proxy** — a program that passes requests on for another program and can check them first.
+
+**PSI** — population stability index, a measure of how much the spread of a number has changed. 0 means no change.
+
+**Quote** — the price that an agent expects to pay, before the bill comes.
 
 **Replay** — sending the same signed payment again.
 
@@ -98,9 +120,13 @@ Every technical term in this project, in one short line each. Terms are in alpha
 
 **Retry key** — an ID for one payment, so that sending it twice pays only once.
 
+**Rollback** — going back to the version before.
+
 **Rolling window** — a limit over the last 24 hours, say, instead of one that resets at midnight.
 
 **Rule** — an exact check, such as "this payee is on the blocked list".
+
+**Runbook** — a page that says what to do when an alert comes.
 
 **Sanctions list** — a government's list of people and companies that nobody may do business with.
 
@@ -111,6 +137,8 @@ Every technical term in this project, in one short line each. Terms are in alpha
 **Signer** — the service that holds the wallet key and signs payments.
 
 **Signer mode** — the default mode. The agent never holds the key, so it cannot pay without the check.
+
+**Silent run** — a new model judges real payments next to the live one, but its answers change nothing.
 
 **Simulator** — a program that makes up realistic data. Ours makes up agents, sellers, payments and attacks.
 

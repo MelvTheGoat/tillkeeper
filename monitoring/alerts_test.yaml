@@ -1,0 +1,108 @@
+# Tests for the alerts. Run them with `make alerts`.
+rule_files: [alerts.yaml]
+evaluation_interval: 1m
+
+tests:
+  - name: a part that is down
+    interval: 1m
+    input_series:
+      - { series: 'up{job="api"}', values: "1 1 0 0 0 0 0" }
+      - { series: 'up{job="worker"}', values: "1x6" }
+    alert_rule_test:
+      - { eval_time: 1m, alertname: PartIsDown }
+      - eval_time: 5m
+        alertname: PartIsDown
+        exp_alerts:
+          - exp_labels: { severity: page, job: api }
+            exp_annotations: { summary: "The api does not answer." }
+
+  - name: two checks of a hundred fail
+    interval: 1m
+    input_series:
+      - { series: 'tillkeeper_request_seconds_count{path="/v1/checks",status="200"}', values: "0+98x30" }
+      - { series: 'tillkeeper_request_seconds_count{path="/v1/checks",status="503"}', values: "0+2x30" }
+      - { series: 'tillkeeper_request_seconds_count{path="/v1/budget",status="200"}', values: "0+900x30" }
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: ChecksFail
+        exp_alerts:
+          - exp_labels: { severity: page }
+            exp_annotations: { summary: "2% of the checks fail." }
+
+  - name: slow checks
+    interval: 1m
+    input_series:
+      - { series: 'tillkeeper_request_seconds_bucket{path="/v1/checks",status="200",le="0.25"}', values: "0+90x30" }
+      - { series: 'tillkeeper_request_seconds_bucket{path="/v1/checks",status="200",le="0.5"}', values: "0+100x30" }
+      - { series: 'tillkeeper_request_seconds_bucket{path="/v1/checks",status="200",le="+Inf"}', values: "0+100x30" }
+    alert_rule_test:
+      - { eval_time: 5m, alertname: ChecksAreSlow }
+      - eval_time: 20m
+        alertname: ChecksAreSlow
+        exp_alerts:
+          - exp_labels: { severity: ticket }
+            exp_annotations: { summary: "1 of 100 checks takes longer than 475ms." }
+
+  - name: a job that stopped, and one that only runs once an hour
+    interval: 1m
+    input_series:
+      - { series: 'tillkeeper_job_last_run_timestamp_seconds{job="worker",work="settle"}', values: "0x60" }
+      - { series: 'tillkeeper_job_last_run_timestamp_seconds{job="worker",work="warnings"}', values: "0x60" }
+    alert_rule_test:
+      - { eval_time: 10m, alertname: JobStopped }
+      - eval_time: 60m
+        alertname: JobStopped
+        exp_alerts:
+          - exp_labels: { severity: ticket, job: worker, work: settle }
+            exp_annotations: { summary: "The job settle last worked 1h 0m 0s ago." }
+
+  - name: no sanctions list
+    interval: 1m
+    input_series:
+      - { series: tillkeeper_sanctions_list_age_seconds, values: "+Inf+0x60" }
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: SanctionsListIsOld
+        exp_alerts:
+          - exp_labels: { severity: page }
+            exp_annotations: { summary: "The sanctions list is missing, or nobody has looked for a new one in 2 days." }
+
+  - name: nobody answers
+    interval: 1m
+    input_series:
+      - { series: 'tillkeeper_questions_last_day{answer="approved"}', values: "2x90" }
+      - { series: 'tillkeeper_questions_last_day{answer="refused"}', values: "0x90" }
+      - { series: 'tillkeeper_questions_last_day{answer="unanswered"}', values: "6x90" }
+    alert_rule_test:
+      - eval_time: 80m
+        alertname: NobodyAnswers
+        exp_alerts:
+          - exp_labels: { severity: ticket }
+            exp_annotations: { summary: "75% of the questions got no answer in time." }
+
+  - name: the model stops far more than usual
+    interval: 5m
+    input_series:
+      - { series: 'tillkeeper_checks_total{answer="allow",scored_by="model"}', values: "0+100x1000 100000+50x24" }
+      - { series: 'tillkeeper_checks_total{answer="hold",scored_by="model"}', values: "0+1x1000 1000+50x24" }
+    alert_rule_test:
+      - { eval_time: 5000m, alertname: ModelStopsMore }
+      - eval_time: 5110m
+        alertname: ModelStopsMore
+        exp_alerts:
+          - exp_labels: { severity: page }
+            exp_annotations: { summary: "50% of the payments are stopped. That is over 3 times the usual share." }
+
+  - name: people find wrong payments, but too few people answered at first
+    interval: 1m
+    input_series:
+      - { series: tillkeeper_wrong_share, values: "0.05x300" }
+      - { series: 'tillkeeper_reviews{answer="fine"}', values: "10x120 40x180" }
+      - { series: 'tillkeeper_reviews{answer="wrong"}', values: "2x300" }
+    alert_rule_test:
+      - { eval_time: 2h, alertname: WrongPaymentsGetThrough }
+      - eval_time: 4h
+        alertname: WrongPaymentsGetThrough
+        exp_alerts:
+          - exp_labels: { severity: ticket }
+            exp_annotations: { summary: "People say that about 5% of the paid payments were wrong." }

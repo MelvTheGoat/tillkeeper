@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup lint types test check audit secrets generate services up down owner key smoke load demo testnet demo-services typescript data results model trainer models promote rollback
+.PHONY: help setup lint types test check audit secrets generate services up down owner key smoke load demo testnet demo-services typescript data results model monitoring alerts trainer models promote rollback
 
 help: ## Show the commands
 	@grep -hE '^[a-z]+:.*##' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/' | expand -t 12
@@ -47,8 +47,9 @@ results: ## Work out every published number again
 model: ## Train the risk model again. Takes about ten minutes
 	uv run python scripts/train_model.py $(VERSION)
 
-generate: ## Rebuild the schemas and the token examples
+generate: ## Rebuild the schemas, the dashboards and the token examples
 	uv run python scripts/write_schemas.py
+	uv run python scripts/write_dashboards.py
 	uv run python scripts/write_token_examples.py
 
 services: ## Start the database and Redis that the tests use
@@ -59,7 +60,7 @@ up: ## Start everything on this machine
 	docker compose up --detach --wait --build
 
 down: ## Stop everything
-	docker compose --profile demo --profile learning down
+	docker compose --profile demo --profile monitoring --profile learning down
 
 owner: ## Add an owner called "me" with the example policy
 	@printf "Password for ada, at least 12 characters: "; stty -echo; read -r password; stty echo; echo; \
@@ -80,6 +81,13 @@ promote: ## Let a new risk model decide. For example: make promote MODEL=2027-01
 
 rollback: ## Go back to the risk model before. For example: make rollback NAME=ada
 	@docker compose exec -T api python -m tillkeeper.service roll-back "$(NAME)"
+
+monitoring: ## Show dashboards on http://localhost:3000
+	docker compose --profile monitoring up --detach --quiet-pull prometheus grafana
+
+alerts: ## Test the alerts
+	docker run --rm --volume "$(CURDIR)/monitoring:/monitoring:ro" --workdir /monitoring --entrypoint promtool \
+	  "$$(docker compose --profile monitoring config --images | grep prometheus)" test rules alerts_test.yaml
 
 smoke: ## Try to pay without a check, on the running service
 	uv run python scripts/smoke.py

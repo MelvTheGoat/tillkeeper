@@ -12,7 +12,7 @@ This makes new keys in `.local`, then starts five parts:
 |---|---|---|
 | API | Checks payments and keeps the budgets | `127.0.0.1:8400` |
 | Signer | Holds the wallet key and signs approved payments | `127.0.0.1:8401` |
-| Worker | Gives back money for payments that never happened, closes holds that nobody answered, loads the [sanctions list](decisions/0013-sanctions-list.md), [warns the owner](forecast.md) about budgets and slow drains, and sends [webhooks](holds.md#webhooks) | none |
+| Worker | Gives back money for payments that never happened, closes holds that nobody answered, picks payments for [a second look](learning.md#look-at-a-few-payments-by-chance), tests new models in silence, loads the [sanctions list](decisions/0013-sanctions-list.md), [warns the owner](forecast.md) about budgets and slow drains, and sends [webhooks](holds.md#webhooks) | none |
 | Postgres | The database | `127.0.0.1:55432` |
 | Redis | Counts requests for the rate limits | `127.0.0.1:56379` |
 
@@ -77,6 +77,18 @@ act = false
 **What the service remembers about an agent:** its usual amounts, times and pauses, its payees, and the sites and prices it bought from. Of a web address it keeps the site's name and a fingerprint of the rest. Of an internet address it keeps only a fingerprint of the wider network. Other owners never see any of this. In an installation with at least 30 owners, the model also uses how many of them paid a payee. It uses their middle price for an offer if at least 3 of them bought it.
 
 `http://127.0.0.1:8400/health` shows the date of the sanctions list in use. The first download starts with the worker and takes up to a minute.
+
+## Watch it
+
+```bash
+make monitoring
+```
+
+This starts two more parts, and shows three dashboards on `http://localhost:3000`: the service, the money and the risk model. [The runbook](runbook.md) says what each alert means and what to do. To see what 1,000 checks cost, say what your machines cost in an hour with `TILLKEEPER_USD_PER_HOUR`.
+
+The API and the worker serve their numbers on port 9400, if `TILLKEEPER_METRICS_PORT` says so. That port is for your own network only.
+
+[This page](learning.md) explains how the risk model learns from what became of payments.
 
 ## How fast it is
 

@@ -9,6 +9,8 @@ x-core: &core
     TILLKEEPER_SIGNER_URL: http://signer:8401
     TILLKEEPER_SIGNER_SECRET: local-core-secret
     TILLKEEPER_BASE_SEPOLIA_NODE: ${TILLKEEPER_BASE_SEPOLIA_NODE:-https://sepolia.base.org}
+    TILLKEEPER_METRICS_PORT: 9400
+    TILLKEEPER_USD_PER_HOUR: ${TILLKEEPER_USD_PER_HOUR:-}
   secrets: [token_key, webhook_key]
   depends_on:
     postgres: { condition: service_healthy }
@@ -126,6 +128,35 @@ services:
       test: ["CMD", "curl", "-sf", "http://127.0.0.1:8080/health"]
       <<: *often-at-first
 
+  # Dashboards and alerts. They start only with `make monitoring`.
+  prometheus:
+    profiles: [monitoring]
+    image: quay.io/prometheus/prometheus@sha256:6f3b8b7ead4fb2d146b89503b5d244ee51dfa58316badee0fabbbca78c141438
+    command: ["--config.file=/etc/tillkeeper/prometheus.yaml", "--storage.tsdb.retention.time=30d"]
+    ports: ["127.0.0.1:9090:9090"]
+    volumes: ["./monitoring:/etc/tillkeeper:ro", "prometheus:/prometheus"]
+
+  grafana:
+    profiles: [monitoring]
+    image: docker.io/grafana/grafana@sha256:5733544633c2af3000acf7cb689848aaa9a87f8562d15e3f27b3f0f1341263a7
+    environment:
+      # Anybody on this machine may look. Nobody can log in and change something.
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_AUTH_BASIC_ENABLED: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /dashboards/service.json
+    ports: ["127.0.0.1:3000:3000"]
+    volumes:
+      - ./monitoring/grafana/sources.yaml:/etc/grafana/provisioning/datasources/tillkeeper.yaml:ro
+      - ./monitoring/grafana/boards.yaml:/etc/grafana/provisioning/dashboards/tillkeeper.yaml:ro
+      - ./monitoring/dashboards:/dashboards:ro
+    depends_on: [prometheus]
+
 secrets:
   token_key: { file: .local/token.key }
   token_pub: { file: .local/token.pub }
@@ -136,5 +167,6 @@ secrets:
 
 volumes:
   postgres:
+  prometheus:
   signer:
   trainer:
