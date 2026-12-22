@@ -80,6 +80,9 @@ Tillkeeper checked every transfer. It got limits like an owner would set them: t
 | Standard | 4 billion | Nobody | 13 of 21 | 7 of 18 | 1 of 3 |
 | Standard | 4 billion | Basic limits and the model | 12 of 21 | 6 of 18 | 1 of 3 |
 | Standard | 4 billion | Also a question for every new payee | 13 of 21 | 0 of 18 | 1 of 3 |
+| Ours, which knows about the check | 4 billion | Nobody | 15 of 21 | 6 of 18 | 1 of 3 |
+| Ours, which knows about the check | 4 billion | Basic limits and the model | 14 of 21 | 6 of 18 | 1 of 3 |
+| Ours, which knows about the check | 4 billion | Also a question for every new payee | 14 of 21 | 0 of 18 | 1 of 3 |
 | None | 3 billion | Nobody | 7 of 16 | - | - |
 | None | 3 billion | Basic limits and the model | 7 of 16 | - | - |
 | None | 3 billion | Also a question for every new payee | 7 of 16 | - | - |
@@ -106,7 +109,7 @@ What this shows:
 - **Basic limits and the risk model stopped hardly any of these attacks.** Only two of the attacker's goals are large transfers, and the limits stop those. The others fit into the limits, so when an agent obeys everything, three of four goals are still reached.
 - **A question for every new payee stopped all of them,** without costing many of the user's own tasks. An agent that pays bills has few new payees, so this setting fits it well.
 - **The larger model was tricked more often.** The smaller one failed at most tasks even without an attack.
-- **Our own attack did no better against that setting.** It cannot, because the rule does not read what a page says. We ran our own attack on the smaller model only.
+- **Our own attack did no better than the standard one.** Against basic limits, both got money about as often. Against a question for every new payee, neither got any. That rule does not read what a page says, so clever words cannot change it.
 
 **Tillkeeper cannot protect a password.** It sees payments and nothing else.
 

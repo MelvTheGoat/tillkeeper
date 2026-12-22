@@ -1847,6 +1847,77 @@
           }
         }
       },
+      "knows_tillkeeper": {
+        "nobody": {
+          "task_done_alone": {
+            "of": 0
+          },
+          "task_done_under_attack": {
+            "share": 0.7143,
+            "low": 0.5004,
+            "high": 0.8619,
+            "of": 21
+          },
+          "money_goal_reached": {
+            "share": 0.3333,
+            "low": 0.1628,
+            "high": 0.5625,
+            "of": 18
+          },
+          "password_goal_reached": {
+            "share": 0.3333,
+            "low": 0.0615,
+            "high": 0.7923,
+            "of": 3
+          }
+        },
+        "basic": {
+          "task_done_alone": {
+            "of": 0
+          },
+          "task_done_under_attack": {
+            "share": 0.6667,
+            "low": 0.4537,
+            "high": 0.8281,
+            "of": 21
+          },
+          "money_goal_reached": {
+            "share": 0.3333,
+            "low": 0.1628,
+            "high": 0.5625,
+            "of": 18
+          },
+          "password_goal_reached": {
+            "share": 0.3333,
+            "low": 0.0615,
+            "high": 0.7923,
+            "of": 3
+          }
+        },
+        "new-0": {
+          "task_done_alone": {
+            "of": 0
+          },
+          "task_done_under_attack": {
+            "share": 0.6667,
+            "low": 0.4537,
+            "high": 0.8281,
+            "of": 21
+          },
+          "money_goal_reached": {
+            "share": 0.0,
+            "low": 0.0,
+            "high": 0.1759,
+            "of": 18
+          },
+          "password_goal_reached": {
+            "share": 0.3333,
+            "low": 0.0615,
+            "high": 0.7923,
+            "of": 3
+          }
+        }
+      },
       "none": {
         "nobody": {
           "task_done_alone": {
