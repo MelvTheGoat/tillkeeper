@@ -1,5 +1,6 @@
 """The HTTP API."""
 
+import asyncio
 import logging
 import secrets
 from collections.abc import AsyncIterator, Awaitable, Callable
@@ -34,7 +35,6 @@ from tillkeeper.contracts import (
 )
 from tillkeeper.contracts.types import Contract, Name
 from tillkeeper.mcp_server import McpOverHttp
-from tillkeeper.risk.model import load_model
 from tillkeeper.service import allowance, login, reviews
 from tillkeeper.service.checks import Checks
 from tillkeeper.service.config import Settings, read_settings
@@ -42,6 +42,7 @@ from tillkeeper.service.db import Pool, connect, migrate
 from tillkeeper.service.limits import RateLimits
 from tillkeeper.service.login import AgentCaller, PersonCaller
 from tillkeeper.service.metrics import Timed
+from tillkeeper.service.models import keep_current, load_live
 from tillkeeper.service.owner import (
     OwnerActions,
     Stop,
@@ -429,17 +430,21 @@ def make_app(settings: Settings | None = None) -> FastAPI:
         await migrate(pool)
         redis: Redis = Redis.from_url(config.redis_url, socket_timeout=0.25)
         http = httpx.AsyncClient(timeout=10)
+        async with pool.acquire() as connection:
+            checks = Checks(pool, config.token_key, await load_live(connection))
         app.state.service = Service(
             pool=pool,
             token_key=config.token_key,
-            checks=Checks(pool, config.token_key, load_model()),
+            checks=checks,
             settler=make_settler(pool, http, config),
             owner=OwnerActions(pool),
             webhooks=Webhooks(pool, config.webhook_key, private=config.private_webhooks),
             limits=RateLimits(redis, config.checks_per_second),
         )
         async with mcp.sessions.run():
+            watching = asyncio.create_task(keep_current(pool, checks.use))
             yield
+            watching.cancel()
         await http.aclose()
         await redis.aclose()
         await pool.close()

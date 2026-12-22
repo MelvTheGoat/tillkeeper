@@ -198,6 +198,10 @@ class Checks:
         self._token_key = token_key
         self._model = model
 
+    def use(self, model: RiskModel) -> None:
+        """Let another model decide from now on."""
+        self._model = model
+
     async def check(self, agent: AgentCaller, request: PaymentRequest) -> Decision:
         """Answer one payment request. The same retry key always gets the same answer."""
         request_hash = hashlib.sha256(request.model_dump_json().encode()).digest()

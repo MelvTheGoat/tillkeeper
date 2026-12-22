@@ -1,8 +1,8 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup lint types test check audit secrets generate services up down owner key smoke load demo testnet demo-services typescript data results model
+.PHONY: help setup lint types test check audit secrets generate services up down owner key smoke load demo testnet demo-services typescript data results model models promote rollback
 
 help: ## Show the commands
-	@grep -hE '^[a-z]+:.*##' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/' | expand -t 10
+	@grep -hE '^[a-z]+:.*##' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/' | expand -t 12
 
 setup: ## Install everything needed to work on the code
 	uv sync --all-packages
@@ -68,6 +68,15 @@ owner: ## Add an owner called "me" with the example policy
 
 key: ## Make a key for the agent "research-bot" of the owner "me"
 	@docker compose exec -T api python -m tillkeeper.service create-key me ada research-bot
+
+models: ## List the risk models, and say if the new one is ready
+	@docker compose exec -T api python -m tillkeeper.service models
+
+promote: ## Let a new risk model decide. For example: make promote MODEL=2027-01-04.0300 NAME=ada
+	@docker compose exec -T api python -m tillkeeper.service promote "$(MODEL)" "$(NAME)"
+
+rollback: ## Go back to the risk model before. For example: make rollback NAME=ada
+	@docker compose exec -T api python -m tillkeeper.service roll-back "$(NAME)"
 
 smoke: ## Try to pay without a check, on the running service
 	uv run python scripts/smoke.py

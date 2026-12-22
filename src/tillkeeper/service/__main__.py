@@ -20,6 +20,14 @@ from tillkeeper.service.config import Settings, read_settings
 from tillkeeper.service.db import Pool, connect, migrate
 from tillkeeper.service.login import PersonCaller
 from tillkeeper.service.metrics import ran, serve, share_between_processes
+from tillkeeper.service.models import (
+    NotReady,
+    keep_current,
+    keep_scoring,
+    list_models,
+    promote,
+    roll_back,
+)
 from tillkeeper.service.owner import OwnerActions, create_owner
 from tillkeeper.service.payees import load_facts
 from tillkeeper.service.refunds import keep_checking
@@ -64,10 +72,13 @@ async def work() -> None:
     settings = read_settings()
     pool = await connect(settings.database_url, size=4)
     await migrate(pool)
+    checks = Checks(pool, settings.token_key, load_model())
     if settings.metrics_port:
         serve(settings.metrics_port)
     async with asyncio.TaskGroup() as jobs:
-        jobs.create_task(settle_and_close(settings, pool))
+        jobs.create_task(keep_current(pool, checks.use))
+        jobs.create_task(keep_scoring(pool))
+        jobs.create_task(settle_and_close(settings, pool, checks))
         jobs.create_task(ask_the_signer(settings, pool))
         jobs.create_task(keep_fresh(pool))
         jobs.create_task(keep_watching(pool))
@@ -76,11 +87,10 @@ async def work() -> None:
         jobs.create_task(hooks.keep_sending())
 
 
-async def settle_and_close(settings: Settings, pool: Pool) -> None:
+async def settle_and_close(settings: Settings, pool: Pool, checks: Checks) -> None:
     """Settle old payments and close late holds, again and again."""
     async with httpx.AsyncClient(timeout=10) as http:
         settler = make_settler(pool, http, settings)
-        checks = Checks(pool, settings.token_key, load_model())
         while True:
             try:
                 settled, closed = await settler.run_once(), await checks.close_late_holds()
@@ -134,6 +144,26 @@ async def load_payees(path: Path) -> None:
     print(f"Loaded facts about {count} payees.")
 
 
+async def change_model(args: argparse.Namespace) -> None:
+    """List the risk models, let a new one take over, or go back to the one before."""
+    pool = await connect(read_settings().database_url, size=1)
+    await migrate(pool)
+    try:
+        if args.command == "promote":
+            for gate in await promote(pool, args.version, f"person:{args.name}"):
+                print(f"passed: {gate.name}. {gate.says}")
+        elif args.command == "roll-back":
+            print(f"The live risk model is {await roll_back(pool, f'person:{args.name}')} again.")
+        else:
+            async with pool.acquire() as connection:
+                for entry in await list_models(connection):
+                    print(f"{'live' if entry.live else '    '}  {entry.version:20} {entry.state}")
+    except NotReady as error:
+        sys.exit(f"Nothing was changed.\n{error}")
+    finally:
+        await pool.close()
+
+
 def main() -> None:
     """Read the command and run it."""
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -157,6 +187,12 @@ def main() -> None:
     key.add_argument("agent")
     payees = commands.add_parser("load-payees", help="load public facts about payees from a file")
     payees.add_argument("file", type=Path)
+    commands.add_parser("models", help="list the risk models")
+    new = commands.add_parser("promote", help="let a silent risk model take over")
+    new.add_argument("version")
+    new.add_argument("name", help="the person who asks for it, for the log")
+    old = commands.add_parser("roll-back", help="bring back the risk model from before")
+    old.add_argument("name", help="the person who asks for it, for the log")
     args = parser.parse_args()
     if args.command == "api":
         if port := read_settings().metrics_port:
@@ -169,9 +205,9 @@ def main() -> None:
             host=args.host,
             port=args.port,
             workers=args.workers,
+            access_log=False,
             # A process needs some seconds to start. On a busy machine, 5 are not enough.
             timeout_worker_healthcheck=60,
-            access_log=False,
         )
     elif args.command == "worker":
         asyncio.run(work())
@@ -179,6 +215,8 @@ def main() -> None:
         new_keys(args.folder)
     elif args.command == "create-key":
         asyncio.run(add_key(args.owner, args.name, args.agent))
+    elif args.command in ("models", "promote", "roll-back"):
+        asyncio.run(change_model(args))
     elif args.command == "load-payees":
         asyncio.run(load_payees(args.file))
     else:
