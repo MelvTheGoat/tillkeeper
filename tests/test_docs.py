@@ -59,6 +59,15 @@ def test_doc_is_plain_and_links_work(doc: Path) -> None:
     assert broken_links(doc) == []
 
 
+def test_the_website_uses_plain_words() -> None:
+    pages = [*(ROOT / "web/app").rglob("*.tsx"), *(ROOT / "web/components").rglob("*.tsx")]
+    assert len(pages) >= 5
+    for page in pages:
+        text = page.read_text()
+        assert [match.group() for match in HYPE.finditer(text)] == [], page.name
+        assert EMOJI.findall(text) == [], page.name
+
+
 def test_link_check_finds_bad_links(tmp_path: Path) -> None:
     doc = tmp_path / "a.md"
     doc.write_text("# My title\n[ok](#my-title) [ok](a.md) [bad](b.md) [bad](a.md#nope)")

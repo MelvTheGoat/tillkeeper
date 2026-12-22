@@ -1,0 +1,7 @@
+.next/
+next-env.d.ts
+public/docs/
+public/schemas/
+public/llms.txt
+public/example-payments.csv
+*.tsbuildinfo

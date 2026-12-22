@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup lint types test check audit secrets generate services up down owner key smoke load demo testnet demo-services typescript data results model monitoring alerts trainer models promote rollback
+.PHONY: help setup lint types test check audit secrets generate services up down owner key smoke load demo testnet demo-services typescript website data results model monitoring alerts trainer models promote rollback
 
 help: ## Show the commands
 	@grep -hE '^[a-z]+:.*##' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/' | expand -t 12
@@ -7,6 +7,7 @@ help: ## Show the commands
 setup: ## Install everything needed to work on the code
 	uv sync --all-packages
 	cd clients/typescript && npm ci --silent
+	cd web && npm ci --silent
 
 lint: ## Check style and formatting
 	uv run ruff check .
@@ -19,13 +20,14 @@ test: services ## Run the tests
 	uv run pytest -q -n auto
 
 check: ## Run lint, types and tests side by side
-	@$(MAKE) --no-print-directory -j4 lint types test typescript
+	@$(MAKE) --no-print-directory -j4 lint types test typescript website
 
 # The one hole we leave out needs a harmful model file, and we never open one. See decision 0016.
 audit: ## Look for known security holes in the packages we use
 	uv export --quiet --all-packages --no-emit-workspace --format requirements-txt | uv run pip-audit --strict --disable-pip --require-hashes -r /dev/stdin \
 	  --ignore-vuln CVE-2026-92786
 	cd clients/typescript && npm audit
+	cd web && npm audit
 
 secrets: ## Look for leaked secrets in the whole history
 	docker run --rm -v "$(CURDIR):/repo:ro" ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f git /repo --redact --no-banner --config /repo/.gitleaks.toml
@@ -112,3 +114,6 @@ demo-services:
 
 typescript: ## Check and test the TypeScript client
 	cd clients/typescript && npm run --silent check && npm run --silent test
+
+website: ## Check, build and test the website. It needs Chrome, or CHROMIUM_PATH
+	cd web && npm run --silent check && npm run --silent build && npm run --silent test

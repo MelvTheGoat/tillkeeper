@@ -28,6 +28,7 @@ jobs:
       - run: make lint
       - run: make types
       - run: make typescript
+      - run: make website
       - run: make test
 
   audit:
