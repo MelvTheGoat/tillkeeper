@@ -122,7 +122,7 @@ async def test_people_get_text(env: dict[str, str], monkeypatch: pytest.MonkeyPa
 
     _, text, code = await asyncio.to_thread(show, "check", *PAY, "--amount", "9000000")
     assert code == 20
-    assert text.startswith("block: 9 USDC\n")
+    assert text.startswith("block: 9.00 USDC\n")
     _, text, _ = await asyncio.to_thread(show, "budget")
     assert "24 h, owner: 10 of 10 USD left" in text
 

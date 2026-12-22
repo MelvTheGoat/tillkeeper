@@ -75,7 +75,9 @@ def test_a_bank_payment_keeps_its_letters(payment: dict[str, Any]) -> None:
 
 def test_amounts_use_our_own_table_of_decimals() -> None:
     usdc = ASSETS[0]
-    assert usdc.show(12500) == "0.0125 USDC"
+    assert usdc.show(12_500) == "0.0125 USDC"
+    assert usdc.show(800_000) == "0.80 USDC"
+    assert usdc.show(5_000_000) == "5.00 USDC"
     yen = find_asset("card", "JPY")
     assert yen is not None
     assert yen.show(500) == "500 JPY"

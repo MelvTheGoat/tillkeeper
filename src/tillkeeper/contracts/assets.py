@@ -26,8 +26,10 @@ class Asset:
         return Decimal(units).scaleb(-self.decimals)
 
     def show(self, units: int) -> str:
-        """Write an amount the way a person would, such as "0.0125 USDC"."""
-        return f"{show_money(self.amount(units))} {self.symbol}"
+        """Write an amount the way a person would, such as "0.0125 USDC" or "0.80 USDC"."""
+        whole, _, part = show_money(self.amount(units)).partition(".")
+        cents = part.ljust(min(self.decimals, 2), "0")
+        return f"{whole}.{cents} {self.symbol}" if cents else f"{whole} {self.symbol}"
 
 
 BASE_SEPOLIA = "eip155:84532"
