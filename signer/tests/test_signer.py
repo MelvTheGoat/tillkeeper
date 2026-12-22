@@ -62,6 +62,10 @@ def token(key: Ed25519PrivateKey = TOKEN_KEY, **changes: Any) -> str:
     return f"{signed}.{b64(key.sign(signed.encode()))}"
 
 
+def changed(**changes: Any) -> Payment:
+    return Payment(**{**vars(PAYMENT), **changes})
+
+
 @pytest.fixture
 def signer(tmp_path: Path) -> Iterator[Signer]:
     with closing(UsedTokens(tmp_path / "tokens.db")) as used:
@@ -158,6 +162,19 @@ def test_a_signature_never_lives_longer_than_the_core_service_expects(signer: Si
     slow = Payment(**{**vars(PAYMENT), "max_timeout_seconds": 10**9})
     message = signer.sign(token(), slow)["authorization"]
     assert int(message["validBefore"]) == NOW + 1 + LONGEST_SIGNATURE
+
+
+def test_the_price_may_go_down_but_not_up(signer: Signer) -> None:
+    """A seller can lower the price while a person thinks about it."""
+    with pytest.raises(Refused, match="token_mismatch"):
+        signer.sign(token(), changed(amount="12501"))
+    assert signer.sign(token(), changed(amount="12000"))["authorization"]["value"] == "12000"
+
+
+@pytest.mark.parametrize("amount", ["0", "-1", "012500", "1e3", "12500 ", "+5", "١٢", ""])
+def test_an_odd_amount_is_refused(signer: Signer, amount: str) -> None:
+    with pytest.raises(Refused, match="token_mismatch"):
+        signer.sign(token(), changed(amount=amount))
 
 
 def test_it_refuses_to_run_on_a_network_with_real_money(tmp_path: Path) -> None:

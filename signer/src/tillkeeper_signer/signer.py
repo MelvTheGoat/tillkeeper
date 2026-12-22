@@ -5,6 +5,7 @@ our wallet to this payee, once, until a set time. x402 uses these notes on EVM b
 """
 
 import hashlib
+import re
 import secrets
 import sqlite3
 import threading
@@ -111,12 +112,17 @@ class UsedTokens:
 
 
 def _matches(token: Token, payment: Payment) -> bool:
+    """Say if this is the payment that was approved. It may cost less, but not more.
+
+    A seller can lower the price while a person thinks about it.
+    """
     resource_hash = hashlib.sha256((payment.resource or "").encode()).hexdigest()
-    return (
+    return bool(
         token.network == payment.network
         and token.asset == payment.asset.lower()
         and token.payee == payment.payee.lower()
-        and token.amount == payment.amount
+        and re.fullmatch(r"[1-9][0-9]{0,30}", payment.amount)
+        and int(payment.amount) <= int(token.amount)
         and token.resource_hash == resource_hash
     )
 
@@ -166,11 +172,10 @@ class Signer:
         valid_before = int(now) + life
         if not self._used.use(token, self.address, nonce, valid_before):
             raise Refused("token_used")
-        # The signature uses what the token says, not what the caller sent.
         message = {
             "from": self.address,
             "to": to_checksum_address(token.payee),  # Some x402 services accept only this form.
-            "value": token.amount,
+            "value": payment.amount,
             "validAfter": str(int(now) - CLOCK_SLACK),
             "validBefore": str(valid_before),
             "nonce": nonce,
@@ -185,7 +190,7 @@ class Signer:
             message_types={"TransferWithAuthorization": _TRANSFER},
             message_data={
                 **message,
-                "value": int(token.amount),
+                "value": int(payment.amount),
                 "validAfter": int(now) - CLOCK_SLACK,
                 "validBefore": valid_before,
                 "nonce": bytes.fromhex(nonce[2:]),
