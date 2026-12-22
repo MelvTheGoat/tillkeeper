@@ -1,13 +1,16 @@
 """The numbers for the dashboards: right, and without a name of anybody."""
 
 from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from prometheus_client import REGISTRY, generate_latest
 
-from tests.service.conftest import AGENT, HELPER, SHOP, Api
+from tests.service.conftest import AGENT, HELPER, SHOP, Api, spent
 from tillkeeper.contracts import PaymentRequest
 from tillkeeper.service.checks import Checks
+from tillkeeper.service.db import Pool
+from tillkeeper.service.forecast_checks import compare, make
 
 pytestmark = pytest.mark.anyio
 type Pay = Callable[..., PaymentRequest]
@@ -37,6 +40,22 @@ async def test_requests_and_answers_are_counted(api: Api, pay: Pay) -> None:
     await api.http.get("/wp-admin.php")
     after = [new - old for new, old in zip(seen(), before, strict=True)]
     assert after == [3, 1, 1, 1, 1, 1], "a retry is a request, but not a new check"
+
+
+async def test_a_forecast_is_compared_with_what_was_spent(pool: Pool) -> None:
+    for days_ago in range(1, 20):
+        await spent(pool, days_ago + 0.5, 1.0)
+        await spent(pool, days_ago + 0.5, 0.5, "search-helper", "research-bot")
+    assert await make(pool) == 2
+    assert await make(pool) == 0, "one a day is enough"
+    assert await compare(pool) == 0, "the day is not over"
+    await pool.execute("UPDATE forecast_checks SET made_at = made_at - interval '25 hours'")
+    await spent(pool, 0.5, 1.25)
+    await spent(pool, 0.4, 0.25, "search-helper", "research-bot")
+    assert await compare(pool) == 2
+    rows = await pool.fetch("SELECT agent, spent FROM forecast_checks ORDER BY agent")
+    assert [tuple(row) for row in rows] == [("research-bot", 1.5), ("search-helper", 0.25)]
+    assert await compare(pool, now=datetime.now(UTC) + timedelta(days=9)) == 0
 
 
 async def test_no_number_names_anybody(model_checks: Checks, pay: Pay) -> None:

@@ -18,6 +18,7 @@ from tillkeeper.service.allowance import keep_collecting
 from tillkeeper.service.checks import Checks
 from tillkeeper.service.config import Settings, read_settings
 from tillkeeper.service.db import Pool, connect, migrate
+from tillkeeper.service.forecast_checks import keep_comparing
 from tillkeeper.service.login import PersonCaller
 from tillkeeper.service.metrics import ran, serve, share_between_processes
 from tillkeeper.service.models import (
@@ -76,6 +77,7 @@ async def work() -> None:
     if settings.metrics_port:
         serve(settings.metrics_port)
     async with asyncio.TaskGroup() as jobs:
+        jobs.create_task(keep_comparing(pool))
         jobs.create_task(keep_current(pool, checks.use))
         jobs.create_task(keep_scoring(pool))
         jobs.create_task(settle_and_close(settings, pool, checks))
