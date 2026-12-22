@@ -1,0 +1,73 @@
+{
+  "date": "2026-12-22",
+  "machine": {
+    "cores": 4,
+    "processor": "AMD EPYC 7763 64-Core Processor"
+  },
+  "agents": 50,
+  "owners": 10,
+  "seconds": 20,
+  "steps": [
+    {
+      "asked_per_second": 50,
+      "answers": 1001,
+      "wrong": 0,
+      "half_ms": 7.274216,
+      "p95_ms": 8.623798,
+      "p99_ms": 10.913957,
+      "max_ms": 19.859742
+    },
+    {
+      "asked_per_second": 100,
+      "answers": 2001,
+      "wrong": 0,
+      "half_ms": 7.836821,
+      "p95_ms": 10.035111,
+      "p99_ms": 26.902169,
+      "max_ms": 153.335224
+    },
+    {
+      "asked_per_second": 200,
+      "answers": 3994,
+      "wrong": 0,
+      "half_ms": 12.767468000000001,
+      "p95_ms": 92.63738494999994,
+      "p99_ms": 298.4392135700007,
+      "max_ms": 884.39238
+    },
+    {
+      "asked_per_second": 300,
+      "answers": 5062,
+      "wrong": 0,
+      "half_ms": 623.1793455,
+      "p95_ms": 1294.604375,
+      "p99_ms": 1665.11720044,
+      "max_ms": 2560.631154
+    },
+    {
+      "asked_per_second": 400,
+      "answers": 4635,
+      "wrong": 0,
+      "half_ms": 851.948092,
+      "p95_ms": 1338.2455273,
+      "p99_ms": 1643.69274138,
+      "max_ms": 3701.541331
+    },
+    {
+      "asked_per_second": 500,
+      "answers": 4204,
+      "wrong": 0,
+      "half_ms": 937.984795,
+      "p95_ms": 1489.2164341,
+      "p99_ms": 1793.55131652,
+      "max_ms": 2465.054773
+    }
+  ],
+  "processor_ms_each": {
+    "api": 6.5,
+    "postgres": 7.05,
+    "redis": 0.09,
+    "worker": 0.57
+  },
+  "disk_bytes_each": 8204
+}

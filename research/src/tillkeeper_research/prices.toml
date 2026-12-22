@@ -1,0 +1,20 @@
+# What computers cost, for the page about costs. Prices change, so each has a source and a date.
+
+[machine]
+name = "c7i.xlarge in the region us-east-1 of AWS, on demand"
+cores = 4
+usd_per_hour = 0.1785
+source = "https://instances.vantage.sh/aws/ec2/c7i.xlarge"
+seen = 2026-12-22
+
+[disk]
+name = "gp3 storage of AWS"
+usd_per_gb_month = 0.08
+source = "https://aws.amazon.com/ebs/general-purpose/"
+seen = 2026-12-22
+
+[assumptions]
+# How long decisions and events are kept.
+months_kept = 12
+# How many machines run, so that one can break: two for the API, two for the database.
+machines_for_safety = 4

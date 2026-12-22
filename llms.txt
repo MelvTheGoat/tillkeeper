@@ -31,6 +31,7 @@ Rules for an agent: ask before every payment. Pay only after "allow". After "hol
 - [The risk model](docs/models.md): what it learned from, what it sees, how honest its chances are and where it is weak
 - [Live AI agents](docs/live-agents.md): real AI models that buy in a demo market and get attacked, AgentDojo's bank, and a thief who controls the agent
 - [How the model learns](docs/learning.md): what became of payments, training, silent runs, tests and going back
+- [What it costs](docs/cost.md): machines, and the time of people
 - [On a server](docs/operations.md): settings, keys, backups, new versions, and what to do when it gets full
 - [Runbook](docs/runbook.md): every alert, what it means and what to do
 - [Attacks on Tillkeeper itself](docs/threat-model.md): who could try what, what stops them and what is left

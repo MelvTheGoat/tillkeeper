@@ -35,7 +35,7 @@ Both use the same settings, as environment variables.
 | `TILLKEEPER_SANCTIONS_DAYS` | Pay nothing if the [sanctions list](decisions/0013-sanctions-list.md) is missing or nobody has looked for a newer one for this many days. Use `2`. If you leave it out, payments go on |
 | `TILLKEEPER_CHECKS_PER_SECOND` | How many requests a key may make each second. 50 if you leave it out |
 | `TILLKEEPER_METRICS_PORT` | Where [Prometheus](runbook.md) reads the numbers. Keep it inside your network |
-| `TILLKEEPER_USD_PER_HOUR` | What all your machines cost in an hour, to show the cost of 1,000 checks on the dashboard |
+| `TILLKEEPER_USD_PER_HOUR` | What all your machines cost in an hour, to show [the cost of 1,000 checks](cost.md) on the dashboard |
 | `TILLKEEPER_PRIVATE_WEBHOOKS` | `yes` lets webhooks call addresses inside your network. Only if you trust all owners |
 | `TILLKEEPER_PAID_CHECKS_WALLET`, `TILLKEEPER_PAID_CHECKS_FACILITATOR`, `TILLKEEPER_PAID_CHECKS_PRICE` | To [sell single checks](x402.md) to agents without an account. The first two are needed for that. The price is 0.001 USDC if you leave it out |
 | `FORWARDED_ALLOW_IPS` | The address of the server in front that ends HTTPS. Without it, all agents seem to come from the same place, and the model cannot see if one moves |
@@ -129,7 +129,7 @@ To go back, start the old version again. The tables of the new one do no harm.
 
 ## When one database is not enough
 
-All budgets are in one Postgres. We chose that because one place makes it simple to never spend twice. One 2026 study counted about 2 x402 payments a second on Base and Solana together ([source](https://en.coinotag.com/ai-agents-x402-payments-6-4-million)), and [our own test](service.md#how-fast-it-is) reached some hundred checks a second on one shared machine.
+All budgets are in one Postgres. We chose that because one place makes it simple to never spend twice. One 2026 study counted about 2 x402 payments a second on Base and Solana together ([source](https://en.coinotag.com/ai-agents-x402-payments-6-4-million)), and [our own test](service.md#how-fast-it-is) answered about 250 checks a second on one machine with 4 cores.
 
 We would change something in this order, each time only if the load test shows that this part is the full one:
 

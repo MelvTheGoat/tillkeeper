@@ -102,18 +102,42 @@ The API and the worker serve their numbers on port 9400, if `TILLKEEPER_METRICS_
 make load
 ```
 
-This prints how many checks per second your machine can answer. The target is 500 per second, with 99 of 100 answers in under 50 milliseconds, on one machine with 4 processor cores. **We have not reached it yet.** Results so far, on a shared cloud machine with 4 cores (x86_64):
+This sends checks at one speed after another, and prints how long the answers took. It needs [k6](https://k6.io), an open tool for load tests, and downloads it as a container.
 
-| Date | What ran | Checks per second | Half under | 99% under |
-|---|---|---|---|---|
-| 21 December 2026 | Exact rules only, one run | 413 | 37 ms | 91 ms |
-| 22 December 2026 | Exact rules and the risk model, six runs | 344 to 416 | 36 to 45 ms | 77 to 108 ms |
-| 22 December 2026, later | The same version again, six runs | 217 to 257 | 59 to 70 ms | 125 to 204 ms |
-| 22 December 2026, later | With questions and expected costs, six runs | 193 to 246 | 62 to 80 ms | 147 to 190 ms |
+The goal is 500 checks per second, with 99 of 100 answers in under 50 milliseconds, on one machine with 4 processor cores. **We have not reached it yet.** This is the last result from one of [GitHub's machines with 4 cores](../.github/workflows/speed.yml), where everybody can see and repeat it:
 
-The shared machine had less power later that day, so compare only the last two rows with each other. They ran in turns. The new version answered about 5% fewer checks on average.
+<!-- table: speed-steps -->
 
-The program that sends the checks ran on the same machine and used some of its power. This test is harder than normal use: each agent pays about 25 times per second, so its memory is always full.
+| Checks sent each second | Answered | Half under | 95% under | 99% under |
+| --- | ---: | ---: | ---: | ---: |
+| 50 | 100.0% | 7 ms | 9 ms | 11 ms |
+| 100 | 100.0% | 8 ms | 10 ms | 27 ms |
+| 200 | 99.8% | 13 ms | 93 ms | 298 ms |
+| 300 | 84.4% | 623 ms | 1,295 ms | 1,665 ms |
+| 400 | 57.9% | 852 ms | 1,338 ms | 1,644 ms |
+| 500 | 42.0% | 938 ms | 1,489 ms | 1,794 ms |
+
+<!-- end -->
+
+**Up to 100 checks per second, we keep the 50 milliseconds.** At 200, most answers are still quick, but the slowest are not. Between 200 and 300, the machine is full. From there on, a check waits longer than it works.
+
+Everything ran on the same machine: the service, the database, and the program that sends the checks and uses some of the power itself. The test is harder than normal use, because every agent pays many times a second, so its memory is always full. This is where the time goes:
+
+<!-- table: speed-parts -->
+
+| Part | Processor time for one check |
+| --- | ---: |
+| API | 6.5 ms |
+| Postgres | 7.0 ms |
+| Redis | 0.1 ms |
+| Worker | 0.6 ms |
+| Together | 14.2 ms |
+
+<!-- end -->
+
+No single part is slow. But a check asks the database more than ten questions, one after another, and each one costs both sides some time. Asking them in fewer trips is what we would change next.
+
+[This page](cost.md) says what a check costs, and [this one](operations.md#when-one-database-is-not-enough) what to do when one machine is not enough.
 
 ## What is missing
 

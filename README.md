@@ -113,6 +113,7 @@ make check
 - [Holds, costs and webhooks](docs/holds.md)
 - [How the model learns](docs/learning.md)
 - [Live AI agents and attacks on them](docs/live-agents.md)
+- [What it costs](docs/cost.md)
 - [Settings, keys and backups on a server](docs/operations.md)
 - [Dashboards, alerts and what to do](docs/runbook.md)
 - [Attacks on Tillkeeper itself](docs/threat-model.md)

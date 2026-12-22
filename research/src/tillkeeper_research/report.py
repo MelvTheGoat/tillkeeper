@@ -9,6 +9,14 @@ from pathlib import Path
 from typing import Any
 
 from tillkeeper_research.acb import KINDS, PAPER, PAPER_HONEST, PAPER_LOSS
+from tillkeeper_research.speed import (
+    GOAL_MS,
+    SPEEDS,
+    cost_of_1000,
+    fastest,
+    prices,
+    read_speed,
+)
 
 type Table = str
 PAGES = (
@@ -20,6 +28,8 @@ PAGES = (
     "docs/forecast.md",
     "docs/holds.md",
     "docs/live-agents.md",
+    "docs/service.md",
+    "docs/cost.md",
 )
 _PLACE = re.compile(r"(<!-- table: ([a-z-]+) -->\n).*?(<!-- end -->)", re.DOTALL)
 _NAMES = {"base": "Base", "polygon": "Polygon"}
@@ -801,6 +811,74 @@ def _money(folder: Path) -> dict[str, Table]:
     }  # fmt: skip
 
 
+def _speed(folder: Path) -> dict[str, Table]:
+    found = read_speed(folder)
+    each, disk = found["processor_ms_each"], found["disk_bytes_each"]
+    good = fastest(found["steps"], found["seconds"], under_ms=GOAL_MS)
+    price = prices()
+    safe = price["assumptions"]["machines_for_safety"]
+    costs = {
+        (speed, machines): cost_of_1000(speed, machines, disk)
+        for speed in (*SPEEDS, *([good] if good else []))
+        for machines in (1, safe)
+    }
+    return {
+        "speed-steps": table(
+            ("Checks sent each second", "Answered", "Half under", "95% under", "99% under"),
+            (
+                (
+                    count(step["asked_per_second"]),
+                    percent(min(1, step["answers"] / step["asked_per_second"] / found["seconds"])),
+                    *(
+                        f"{count(step[name])} ms" if name in step else "-"
+                        for name in ("half_ms", "p95_ms", "p99_ms")
+                    ),
+                )
+                for step in found["steps"]
+            ),
+        ),
+        "speed-parts": table(
+            ("Part", "Processor time for one check"),
+            [
+                *((_PROGRAMS[name], f"{ms:.1f} ms") for name, ms in each.items()),
+                ("Together", f"{sum(each.values()):.1f} ms"),
+            ],
+        ),
+        "cost-checks": table(
+            (
+                "Checks each second, all day",
+                "Checks in a month",
+                "One machine",
+                f"{safe} machines, so that one can break",
+            ),
+            (
+                (
+                    number(speed) + (" (the most within our goal)" if speed == good else ""),
+                    count(costs[speed, 1]["month"]),
+                    *(
+                        dollars(costs[speed, n]["machines"] + costs[speed, n]["disk"])
+                        for n in (1, safe)
+                    ),
+                )
+                for speed in sorted({speed for speed, _ in costs})
+            ),
+        ),
+        "cost-disk": table(
+            ("What", "How much"),
+            [
+                ("Disk for one check", f"{disk / 1000:.1f} KB"),
+                (
+                    f"Disk for 1,000 checks, kept for {price['assumptions']['months_kept']} months",
+                    dollars(cost_of_1000(1, 1, disk)["disk"]),
+                ),
+            ],
+        ),
+    }
+
+
+_PROGRAMS = {"api": "API", "postgres": "Postgres", "redis": "Redis", "worker": "Worker"}
+
+
 def write_tables(folder: Path) -> dict[str, Table]:
     """Make every table from the result files."""
     payments = json.loads((folder / "payments.json").read_text())
@@ -812,6 +890,7 @@ def write_tables(folder: Path) -> dict[str, Table]:
         | _forecast(folder)
         | _money(folder)
         | _live(folder)
+        | _speed(folder)
         | {
             "base-steps": _steps(payments, "base"),
             "polygon-steps": _steps(payments, "polygon"),
