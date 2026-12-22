@@ -72,6 +72,8 @@ Clients differ a little in how they write this down. Check your client's own gui
 | `get_decision` | Read a decision again, for example after a hold |
 | `report_outcome` | Say what happened after a payment |
 | `get_budget` | See what the agent may still spend |
+| `forecast_spend` | See [what the agent will probably spend](forecast.md), and how likely a budget is to run out |
+| `look_up_payee` | See [what is known about a payee](forecast.md#how-much-a-payee-can-be-trusted). A high score is not a permission to pay |
 
 No tool can change a limit or approve a payment. The answers never repeat what a seller wrote.
 
@@ -122,11 +124,13 @@ case $? in
 esac
 ```
 
-See the budget, or the exact format of a request:
+See the budget, the forecast, what is known about a payee, or the exact format of a request:
 
 <!-- test: 0 -->
 ```bash
 tillkeeper budget
+tillkeeper forecast
+tillkeeper payee 0xabababababababababababababababababababab
 tillkeeper schema payment-request
 ```
 
@@ -170,7 +174,6 @@ An error has a fixed `code`, a `message`, a `next_step`, and `retry`, which says
 
 ## What is missing
 
-- The tools `forecast_spend` and `look_up_payee`, and the commands `forecast` and `payee`. They need payment data and a forecast, which do not exist yet.
 - The commands `replay`, `simulate`, `attack` and `bench`. They come with the simulator and the benchmarks.
 - `tillkeeper` is not on PyPI yet.
 

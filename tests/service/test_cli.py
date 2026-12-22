@@ -58,6 +58,15 @@ async def test_a_dry_run_changes_nothing(api: Api, env: dict[str, str]) -> None:
     assert (await api.http.get("/v1/holds", headers=api.person)).json() == []
 
 
+async def test_a_forecast_and_a_payee(env: dict[str, str]) -> None:
+    code, forecast = await tillkeeper(env, "forecast")
+    assert (code, forecast["agent"], forecast["own_days"]) == (0, "research-bot", 0)
+    code, payee = await tillkeeper(env, "payee", "0x" + "AB" * 20)
+    assert (code, payee["payee"], payee["trust"]) == (0, "0x" + "ab" * 20, 33)
+    code, strange = await tillkeeper(env, "payee", "shop/../budget?x=1")
+    assert (code, strange["payee"]) == (0, "shop/../budget?x=1"), "it is only a name"
+
+
 async def test_a_payment_can_come_from_a_file(env: dict[str, str], payment: dict[str, Any]) -> None:
     text = json.dumps(payment)
     code, first = await tillkeeper(env, "check", "--file", "-", stdin=text)

@@ -1,4 +1,4 @@
-"""The MCP server: four tools that an agent can call.
+"""The MCP server: six tools that an agent can call.
 
 It is a thin layer over the API and works with the agent's own key. So it can do nothing that the
 agent could not do already. No tool can change a limit or approve a held payment.
@@ -11,7 +11,7 @@ import json
 from collections.abc import Awaitable, Callable
 from contextlib import AbstractAsyncContextManager, nullcontext
 from importlib.metadata import version
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 import httpx
 from mcp.server.lowlevel import Server
@@ -33,7 +33,15 @@ from starlette.datastructures import Headers
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from tillkeeper.contracts import Budget, Decision, ErrorCode, OutcomeBody, PaymentRequest
+from tillkeeper.contracts import (
+    Budget,
+    Decision,
+    ErrorCode,
+    OutcomeBody,
+    PayeeView,
+    PaymentRequest,
+    SpendForecast,
+)
 from tillkeeper.contracts.types import Contract
 from tillkeeper.remote import Refused, Remote
 
@@ -55,6 +63,14 @@ class DecisionId(Contract):
 
 class Outcome(DecisionId, OutcomeBody):
     """What happened after a payment."""
+
+
+class WhichPayee(Contract):
+    """Which payee."""
+
+    payee: Annotated[str, Field(min_length=1, max_length=256, pattern=r"^\S+$")] = Field(
+        description="The wallet address or account ID that would get the money."
+    )
 
 
 class Nothing(Contract):
@@ -87,6 +103,15 @@ async def _report_outcome(remote: Remote, arguments: dict[str, Any]) -> Recorded
 async def _get_budget(remote: Remote, arguments: dict[str, Any]) -> Budget:
     _read(Nothing, arguments)
     return await remote.budget()
+
+
+async def _forecast_spend(remote: Remote, arguments: dict[str, Any]) -> SpendForecast:
+    _read(Nothing, arguments)
+    return await remote.forecast()
+
+
+async def _look_up_payee(remote: Remote, arguments: dict[str, Any]) -> PayeeView:
+    return await remote.payee(_read(WhichPayee, arguments).payee)
 
 
 def _read[T: BaseModel](kind: type[T], arguments: dict[str, Any]) -> T:
@@ -178,6 +203,34 @@ TOOLS: dict[str, tuple[Tool, Work]] = {
                 annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False),
             ),
             _get_budget,
+        ),
+        (
+            Tool(
+                name="forecast_spend",
+                title="Forecast your spending",
+                description=(
+                    "See what you will probably spend in the next hour, day and 30 days, and how"
+                    " likely each budget is to run out. It is an estimate from your past."
+                ),
+                input_schema=_schema(Nothing),
+                output_schema=_schema(SpendForecast),
+                annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False),
+            ),
+            _forecast_spend,
+        ),
+        (
+            Tool(
+                name="look_up_payee",
+                title="Look up a payee",
+                description=(
+                    "See what is known about a payee, for example to choose between two sellers."
+                    " A high trust score is not a permission: still call check_payment."
+                ),
+                input_schema=_schema(WhichPayee),
+                output_schema=_schema(PayeeView),
+                annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False),
+            ),
+            _look_up_payee,
         ),
     )
 }

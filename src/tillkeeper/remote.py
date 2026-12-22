@@ -4,6 +4,7 @@ import os
 import re
 from collections.abc import Mapping
 from typing import Any, Self
+from urllib.parse import quote
 
 import httpx
 from pydantic import BaseModel, ValidationError
@@ -16,6 +17,8 @@ from tillkeeper.contracts import (
     ErrorResponse,
     Me,
     OutcomeKind,
+    PayeeView,
+    SpendForecast,
     TillkeeperError,
 )
 
@@ -76,6 +79,16 @@ class Remote:
     async def report(self, decision_id: str, outcome: OutcomeKind) -> None:
         """Say what happened after a payment."""
         await self._ask("POST", f"{_path(decision_id)}/outcome", {"outcome": outcome})
+
+    async def forecast(self) -> SpendForecast:
+        """See what this agent will probably spend."""
+        return self._read(SpendForecast, await self._ask("GET", "/v1/forecast"))
+
+    async def payee(self, payee: str) -> PayeeView:
+        """See what is known about a payee."""
+        return self._read(
+            PayeeView, await self._ask("GET", f"/v1/payees?payee={quote(payee, safe='')}")
+        )
 
     async def budget(self) -> Budget:
         """See what this agent may still spend."""

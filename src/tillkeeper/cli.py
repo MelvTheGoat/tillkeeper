@@ -24,8 +24,10 @@ from tillkeeper.contracts import (
     ErrorResponse,
     OutcomeKind,
     PayeeSource,
+    PayeeView,
     PaymentRequest,
     Policy,
+    SpendForecast,
     Verdict,
 )
 from tillkeeper.remote import LOCAL, Refused, Remote
@@ -93,6 +95,9 @@ def _parser() -> argparse.ArgumentParser:
     report.add_argument("outcome", choices=list(OutcomeKind))
     report.add_argument("--dry-run", action="store_true", help="check the ID, but save nothing")
     add("budget", "see what this agent may still spend")
+    add("forecast", "see what this agent will probably spend, and when a budget runs out")
+    payee = add("payee", "see what is known about a payee")
+    payee.add_argument("payee", help="a wallet address or an account ID")
     schema = add("schema", "print the format of a request or an answer, as JSON Schema")
     schema.add_argument("name", choices=list(SCHEMAS))
     add("mcp", "run the MCP server on standard input and output")
@@ -145,12 +150,51 @@ def _show_budget(budget: Budget) -> str:
     return "\n".join([*lines, f"  If it were hijacked now, it could lose {worst} {money} in 24 h"])
 
 
+def _show_forecast(forecast: SpendForecast) -> str:
+    money = forecast.currency
+    lines = [f"Forecast for {forecast.agent}, from {forecast.own_days} days of its own past"]
+    if forecast.borrowed_days:
+        lines[0] += f" and {forecast.borrowed_days} days of other agents"
+    ranges = (
+        ("Next hour", forecast.next_hour),
+        ("Next 24 hours", forecast.next_day),
+        ("Next 30 days", forecast.next_30_days),
+    )
+    for name, found in ranges:
+        if found is not None:
+            lines.append(f"  {name}: {found.low} to {found.high} {money}, middle {found.middle}")
+    if forecast.next_day is None:
+        lines.append("  Too little to go on. Ask again after a day of payments.")
+    for line in forecast.budgets:
+        whose = line.agent or "all agents"
+        likely = f", likely {line.likely_at:%Y-%m-%d %H:%M} UTC" if line.likely_at else ""
+        lines.append(
+            f"  Budget of {line.limit} {money} for {line.window_hours} h, {whose}:"
+            f" {line.chance_next_day:.0%} chance to run out in 24 hours{likely}"
+        )
+    return "\n".join(lines)
+
+
+def _show_payee(payee: PayeeView) -> str:
+    lines = [f"Trust {payee.trust} of 100 for {payee.payee}"]
+    lines += [f"  {text}" for text in payee.because]
+    if payee.blocked:
+        lines.append("  Payments to it are blocked.")
+    return "\n".join([*lines, f"  You paid it {payee.paid_by_you} times."])
+
+
 async def _ask(args: argparse.Namespace) -> tuple[Any, str, int]:
     """Talk to the API. Returns the data, the same as text for a person, and the exit code."""
     async with Remote.from_environment() as remote:
         if args.command == "budget":
             budget = await remote.budget()
             return budget.model_dump(mode="json"), _show_budget(budget), 0
+        if args.command == "forecast":
+            forecast = await remote.forecast()
+            return forecast.model_dump(mode="json"), _show_forecast(forecast), 0
+        if args.command == "payee":
+            payee = await remote.payee(args.payee)
+            return payee.model_dump(mode="json"), _show_payee(payee), 0
         if args.command == "report":
             if args.dry_run:
                 await remote.decision(args.decision_id)

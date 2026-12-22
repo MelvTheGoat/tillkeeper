@@ -86,10 +86,32 @@ async def test_a_payment_from_check_to_report(
         assert {line["left"] for line in budget["lines"]} == {"9.3875", "2.3875"}
 
 
+async def test_an_agent_can_look_ahead_and_look_up_a_payee(
+    env: dict[str, str], order: dict[str, Any]
+) -> None:
+    async with over_http(env) as client:
+        forecast = await ask(client, "forecast_spend")
+        assert (forecast["agent"], forecast["next_day"]) == ("research-bot", None)
+        await ask(client, "check_payment", **order)
+        payee = await ask(client, "look_up_payee", payee=order["payee"])
+        assert (payee["trust"], payee["paid_by_you"], payee["blocked"]) == (33, 1, False)
+        assert payee["because"] == ["We know nothing about it yet."]
+        for wrong in ("", "two words", "x" * 300):
+            error = await refused(client, "look_up_payee", payee=wrong)
+            assert (error["code"], error["fields"]) == ("invalid_request", ["payee"])
+
+
 async def test_no_tool_can_change_a_limit_or_say_yes(env: dict[str, str]) -> None:
     async with over_http(env) as client:
         tools = {tool.name: tool for tool in (await client.list_tools()).tools}
-    assert set(tools) == {"check_payment", "get_decision", "report_outcome", "get_budget"}
+    assert set(tools) == {
+        "check_payment",
+        "get_decision",
+        "report_outcome",
+        "get_budget",
+        "forecast_spend",
+        "look_up_payee",
+    }
     for tool in tools.values():
         assert tool.description
         assert tool.output_schema
