@@ -102,6 +102,7 @@ The owner writes the policy as a TOML file, a simple text format for settings. S
 - Limits cover any stretch of time, not calendar days. All limits hold at once, and the tightest one wins.
 - At least one time limit is required.
 - Limits for one agent can only tighten the owner's limits. An agent with a parent also uses up the parent's budget.
+- `approval_above` for one agent works the same way: a person must say yes above the lowest amount that applies.
 - If Tillkeeper is down, nothing is paid unless the owner sets a small allowance for known payees.
 
 ## Errors

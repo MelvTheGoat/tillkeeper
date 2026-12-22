@@ -33,6 +33,7 @@ allow_known_payees = false
 # Extra limits for one agent. They can only be tighter than the limits above.
 [agents.research-bot]
 limits = { per_payment = "0.25", windows = [{ hours = 24, amount = "3.00" }] }
+approval_above = "0.20"
 
 # This agent shares the budget of its parent.
 [agents.search-helper]

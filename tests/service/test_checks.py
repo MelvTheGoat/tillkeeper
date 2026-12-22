@@ -192,6 +192,18 @@ async def test_a_held_payment_waits_for_a_person(checks: Checks, pay: Pay, pool:
     assert await checks.get("acme", "research-bot", held.decision_id) == approved
 
 
+async def test_an_agent_can_have_a_lower_approval_limit(
+    checks: Checks, owner: OwnerActions, pay: Pay
+) -> None:
+    agent = "[agents.research-bot]"
+    await owner.set_policy(PERSON, POLICY.replace(agent, f"{agent}\napproval_above = '0.2'"))
+    assert (await checks.check(AGENT, pay(0.1))).decision is Verdict.ALLOW
+    held = await checks.check(AGENT, pay(0.3))
+    assert held.decision is Verdict.HOLD
+    helper = pay(0.3, agent="search-helper", parent_agent="research-bot")
+    assert (await checks.check(HELPER, helper)).decision is Verdict.HOLD, "its parent has the limit"
+
+
 async def test_a_refused_payment_stays_refused(checks: Checks, pay: Pay) -> None:
     held = await checks.check(AGENT, pay(0.8))
     refused = await checks.answer(PERSON, held.decision_id, approve=False)

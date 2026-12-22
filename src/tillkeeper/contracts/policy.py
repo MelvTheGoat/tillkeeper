@@ -94,6 +94,8 @@ class AgentPolicy(Contract):
 
     parent: Name | None = None
     limits: Limits = Limits()
+    approval_above: PositiveMoney | None = None
+    """A person must say yes above this amount."""
 
 
 class Policy(Contract):

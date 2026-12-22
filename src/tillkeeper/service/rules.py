@@ -143,6 +143,13 @@ def _secrets(request: PaymentRequest, facts: Facts) -> Iterator[Finding]:
         yield Finding(Verdict.HOLD, make_reason(ReasonCode.SECRET_IN_PAYMENT))
 
 
+def _approval_limit(facts: Facts) -> Decimal | None:
+    """Return the lowest approval limit of the owner, the agent and its parents."""
+    own = [facts.policy.agents.get(name) for name in facts.policy.family(facts.agent)]
+    limits = [facts.policy.approval.above, *(a.approval_above for a in own if a is not None)]
+    return min((limit for limit in limits if limit is not None), default=None)
+
+
 def _amount(request: PaymentRequest, facts: Facts) -> Iterator[Finding]:
     allowed = {(a.network, a.asset) for a in facts.policy.assets}
     amount = value_of(request, facts.policy)
@@ -163,7 +170,7 @@ def _amount(request: PaymentRequest, facts: Facts) -> Iterator[Finding]:
             make_reason(ReasonCode.OVER_BUDGET, limit=tight.limit, window=tight.window),
             fits=tight.left,
         )
-    above = facts.policy.approval.above
+    above = _approval_limit(facts)
     if above is not None and amount > above and not facts.approved:
         yield Finding(Verdict.HOLD, make_reason(ReasonCode.NEEDS_APPROVAL, limit=above))
 
