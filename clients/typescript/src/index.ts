@@ -1,6 +1,6 @@
 /** Check every x402 payment with Tillkeeper before it is signed. */
 
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
 import { type PaymentPolicy, x402Client } from "@x402/core/client";
 import type {
@@ -62,6 +62,16 @@ export class CannotPay extends Error {
   }
 }
 
+/** A person said yes, but it took a while. We ask the seller for the price again. */
+class PriceTooOld extends CannotPay {
+  readonly approved: Approved;
+
+  constructor(approved: Approved) {
+    super("A person said yes, but the price may be old. Ask the seller again.");
+    this.approved = approved;
+  }
+}
+
 /** Tillkeeper did not allow the payment. See `decision` for the reasons. */
 export class PaymentStopped extends CannotPay {
   override name = "PaymentStopped";
@@ -88,14 +98,38 @@ interface Answer {
   token: string | undefined;
 }
 
-interface Approved extends Answer {
+/** What we asked Tillkeeper about. */
+interface Asked {
+  payee: string;
+  amount: string;
+  asset: string;
+  network: string;
   resource: string | undefined;
+  task: string | undefined;
+  payee_source: PayeeSource;
+  note: string | undefined;
+}
+
+interface Approved {
+  payment: Asked;
+  retryKey: string;
+  answer: Answer;
 }
 
 /** What one request is about, and the first thing that went wrong in it. */
 interface Purchase extends About {
   address?: string;
   problem?: unknown;
+  /** We can get the price again. */
+  canAskAgain?: boolean;
+  /** A person said yes to this, and now we have a fresh price. */
+  late?: Approved;
+}
+
+/** Say if a new price is for the same order, and not higher. */
+function fits(now: Asked, before: Asked): boolean {
+  const order = (asked: Asked) => JSON.stringify({ ...asked, amount: "", note: "" });
+  return order(now) === order(before) && BigInt(now.amount) <= BigInt(before.amount);
 }
 
 /** Keep the offers that our signer can sign: exact amounts, paid with a signed transfer. */
@@ -129,7 +163,21 @@ export class Tillkeeper {
 
   /** Like the normal `fetch`, but it pays when a seller asks and Tillkeeper allows it. */
   async fetch(input: string | URL, init?: RequestInit, about: About = {}): Promise<Response> {
-    const purchase: Purchase = { ...about, address: new URL(input).href };
+    const first: Purchase = { ...about, canAskAgain: true };
+    try {
+      return await this.#pay(input, init, first);
+    } catch (error) {
+      if (!(error instanceof PriceTooOld)) throw error;
+      return await this.#pay(input, init, { ...about, late: error.approved });
+    }
+  }
+
+  async #pay(
+    input: string | URL,
+    init: RequestInit | undefined,
+    purchase: Purchase,
+  ): Promise<Response> {
+    purchase.address = new URL(input).href;
     const client = this.#attach(new x402Client(), purchase);
     // x402 has its own limit of 1 dollar for each payment. Here the owner's policy decides.
     client.setSpendControls(false);
@@ -192,7 +240,7 @@ export class Tillkeeper {
       }
     });
     client.onAfterPaymentCreation(async ({ selectedRequirements, paymentPayload }) => {
-      const id = approved.get(selectedRequirements)?.decision.decision_id;
+      const id = approved.get(selectedRequirements)?.answer.decision.decision_id;
       approved.delete(selectedRequirements);
       if (id !== undefined) unreported.set(paymentPayload, id);
     });
@@ -216,38 +264,40 @@ export class Tillkeeper {
     offer: PaymentRequirements,
     purchase: Purchase,
   ): Promise<Approved> {
-    const resource = purchase.address ?? required.resource?.url;
-    const payment = {
+    const payment: Asked = {
       payee: offer.payTo,
       amount: offer.amount,
       asset: offer.asset,
       network: offer.network,
-      resource,
+      resource: purchase.address ?? required.resource?.url,
       task: purchase.task?.slice(0, LONGEST_TEXT) || undefined,
       payee_source: purchase.payeeSource ?? "unknown",
       note: required.resource?.description?.slice(0, LONGEST_TEXT) || undefined,
     };
-    const same = createHash("sha256").update(JSON.stringify(payment)).digest("hex");
+    if (purchase.late && fits(payment, purchase.late.payment)) return purchase.late;
     const retryKey =
-      purchase.retryKey ?? this.#takeUnfinished(same) ?? randomBytes(16).toString("hex");
+      purchase.retryKey ?? this.#takeUnfinished(payment) ?? randomBytes(16).toString("hex");
+    let first: Answer;
     let answer: Answer;
     try {
       this.#me ??= await this.#call("GET", "/v1/me");
       const body = { ...this.#me, ...payment, retry_key: retryKey };
-      answer = readAnswer(await this.#call("POST", "/v1/checks", body));
-      answer = await this.#waitForPerson(answer);
+      first = readAnswer(await this.#call("POST", "/v1/checks", body));
+      answer = await this.#waitForPerson(first);
     } catch (error) {
-      this.#remember(same, retryKey);
+      this.#remember(payment, retryKey);
       throw error;
     }
     if (answer.decision.decision === "hold") {
-      this.#remember(same, retryKey);
+      this.#remember(payment, retryKey);
       throw new PaymentHeld(answer.decision);
     }
     if (answer.decision.decision !== "allow" || !answer.token) {
       throw new PaymentBlocked(answer.decision);
     }
-    return { ...answer, resource };
+    const approved = { payment, retryKey, answer };
+    if (first.decision.decision === "hold" && purchase.canAskAgain) throw new PriceTooOld(approved);
+    return approved;
   }
 
   async #waitForPerson(first: Answer): Promise<Answer> {
@@ -263,29 +313,30 @@ export class Tillkeeper {
     return answer;
   }
 
-  #remember(same: string, retryKey: string): void {
-    this.#unfinished.push({ same, retryKey });
+  #remember(payment: Asked, retryKey: string): void {
+    this.#unfinished.push({ same: JSON.stringify(payment), retryKey });
     this.#unfinished = this.#unfinished.slice(-REMEMBER);
   }
 
   /** Take the key of an earlier try. Two orders at the same time never get the same key. */
-  #takeUnfinished(same: string): string | undefined {
+  #takeUnfinished(payment: Asked): string | undefined {
+    const same = JSON.stringify(payment);
     const place = this.#unfinished.findIndex((entry) => entry.same === same);
     return place < 0 ? undefined : this.#unfinished.splice(place, 1)[0]?.retryKey;
   }
 
-  #sign(offer: PaymentRequirements, approval?: Approved): Promise<Record<string, unknown>> {
-    if (!approval) throw new CannotPay("This payment was not checked");
+  #sign(offer: PaymentRequirements, approved?: Approved): Promise<Record<string, unknown>> {
+    if (!approved) throw new CannotPay("This payment was not checked");
     const payment = {
       network: offer.network,
       asset: offer.asset,
       payee: offer.payTo,
       amount: offer.amount,
-      resource: approval.resource ?? null,
+      resource: approved.payment.resource ?? null,
       max_timeout_seconds: offer.maxTimeoutSeconds,
     };
     const url = `${this.#settings.signerUrl.replace(/\/$/, "")}/sign`;
-    return this.#send("The signer", url, "POST", {}, { token: approval.token, payment });
+    return this.#send("The signer", url, "POST", {}, { token: approved.answer.token, payment });
   }
 
   #call(method: string, path: string, body?: unknown): Promise<Record<string, unknown>> {
