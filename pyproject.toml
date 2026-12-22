@@ -38,16 +38,18 @@ dev = [
     "ruff>=0.17",
     "tillkeeper-client[gateway]",
     "tillkeeper-demo",
+    "tillkeeper-research",
     "tillkeeper-signer",
     "types-jsonschema>=4.26.0.20261220",
 ]
 
 [tool.uv.workspace]
-members = ["signer", "clients/python", "demo"]
+members = ["signer", "clients/python", "demo", "research"]
 
 [tool.uv.sources]
 tillkeeper-client = { workspace = true }
 tillkeeper-demo = { workspace = true }
+tillkeeper-research = { workspace = true }
 tillkeeper-signer = { workspace = true }
 
 [tool.ruff]
@@ -64,7 +66,7 @@ select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF", "PT", "C4", "RET"]
 strict = true
 plugins = ["pydantic.mypy"]
 explicit_package_bases = true
-mypy_path = ["src", "signer/src", "clients/python/src", "demo/src", "scripts"]
+mypy_path = ["src", "signer/src", "clients/python/src", "demo/src", "research/src", "scripts"]
 files = [
     "src",
     "scripts",
@@ -74,10 +76,11 @@ files = [
     "clients/python/src",
     "clients/python/tests",
     "demo",
+    "research",
 ]
 
 [tool.pytest.ini_options]
-testpaths = ["tests", "signer/tests", "clients/python/tests", "demo/tests"]
+testpaths = ["tests", "signer/tests", "clients/python/tests", "demo/tests", "research/tests"]
 addopts = ["--import-mode=importlib", "--strict-markers", "--strict-config"]
 pythonpath = ["."]
 xfail_strict = true

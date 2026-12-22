@@ -6,5 +6,7 @@
 !signer
 !clients/python
 !demo
+!research/pyproject.toml
+!research/README.md
 **/__pycache__
 **/tests

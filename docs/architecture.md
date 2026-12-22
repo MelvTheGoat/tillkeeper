@@ -26,6 +26,7 @@ This page describes the whole plan. [This guide](service.md) shows how to run wh
 | `signer` | The signer, kept separate on purpose ([decision 0001](decisions/0001-one-repo-separate-signer.md)) |
 | `clients` | The Python and TypeScript libraries, and the gateway |
 | `demo` | A demo shop, a facilitator and a local test chain |
+| `research` | Everything around data and models. The service does not need it. |
 | `tests` | Tests for the main package and the docs. The other folders have their own. |
 | `scripts` | Small programs that rebuild files, try to cheat the service and measure it |
 | `schemas` | The formats and the API as JSON files. Rebuild them with `make generate`. |

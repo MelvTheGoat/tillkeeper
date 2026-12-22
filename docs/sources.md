@@ -28,6 +28,8 @@ Each fact was checked on 21 December 2026 against the source named. Check again 
 |---|---|
 | Of $25.62 million in x402 payments left after screening, between 0.6% and 7.5% looks agent-made. | [TRM Labs](https://www.trmlabs.com/trm-tech-blog/whos-actually-paying-measuring-ai-agent-payments-onchain) |
 | One study counted 6.4 million x402 payments on Base and Solana in 35 days, worth $119,947. That is about 2 per second. | [Coinotag's report of the study](https://en.coinotag.com/ai-agents-x402-payments-6-4-million). The [first report](https://beincrypto.com/ai-agent-payments-spending-limit-risks/) refused our request, so we have not read it. |
+| Base makes a block every 0.2 seconds, and Polygon every 1.5 seconds. | We compared the times of blocks on 21 December 2026. |
+| Coinbase's public list of x402 sellers had 52,374 entries, and PayAI's had 24,043. Neither needs an account. | [Coinbase](https://api.cdp.coinbase.com/platform/v2/x402/discovery/resources), [PayAI](https://facilitator.payai.network/discovery/resources) |
 
 ## Benchmarks
 

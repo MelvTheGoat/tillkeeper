@@ -7,6 +7,7 @@ COPY pyproject.toml uv.lock README.md ./
 COPY signer/pyproject.toml signer/README.md signer/
 COPY clients/python/pyproject.toml clients/python/README.md clients/python/
 COPY demo/pyproject.toml demo/README.md demo/
+COPY research/pyproject.toml research/README.md research/
 
 FROM build AS build-core
 RUN uv sync --locked --no-dev --no-install-workspace
