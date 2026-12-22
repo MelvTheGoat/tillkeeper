@@ -23,7 +23,7 @@ CLAIMS = st.fixed_dictionaries(
     {},
     optional={
         "task": st.text(max_size=50),
-        "quoted_amount": UNITS,
+        "quoted_amount": st.just(0) | UNITS,
         "payee_name": st.text(max_size=50),
         "payee_source": st.sampled_from(PayeeSource),
         "note": st.text(max_size=50),

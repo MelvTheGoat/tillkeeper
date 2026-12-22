@@ -36,7 +36,7 @@ An agent sends this to ask "can I make this payment?" The same format covers x40
 | Identity | `owner`, `agent`, `parent_agent`, `retry_key`, `version` | Checked against the login. |
 | Subject | `payee`, `resource`, `amount`, `asset`, `network`, `expires_at` | What would be paid. The approval token is tied to it. |
 | Proof | `mandate` | Counts only after its signature is checked. |
-| Claim | `task`, `quoted_amount`, `payee_name`, `payee_source`, `note` | What the agent says. |
+| Claim | `task`, `quoted_amount`, `payee_name`, `payee_source`, `note` | What the agent says. A quote of `"0"` means that the agent expected it to be free. |
 
 ## The trust rule
 

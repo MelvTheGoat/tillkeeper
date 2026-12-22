@@ -25,7 +25,7 @@ CLAIMS = st.fixed_dictionaries(
         "resource": st.sampled_from(
             ["https://shop.example/maps", "https://shpp.example/maps", "https://new.example/x"]
         ),
-        "quoted_amount": st.integers(1, 10**7),
+        "quoted_amount": st.integers(0, 10**7),
         "payee_name": st.sampled_from(["Shop", "Maps"]),
         "payee_source": st.sampled_from(PayeeSource),
         "note": st.text(max_size=20),
@@ -61,7 +61,8 @@ def test_a_higher_price_than_the_quote_never_helps(
         trained.score(ask(units, quoted_amount=max(1, round(units / r))), regular(), around())
         for r in (ratio, ratio * more)
     ]
-    assert scores[1] >= scores[0]
+    free = trained.score(ask(units, quoted_amount=0), regular(), around())
+    assert free >= scores[1] >= scores[0]
 
 
 def test_the_model_in_the_package_is_small_and_fits_the_features(trained: RiskModel) -> None:

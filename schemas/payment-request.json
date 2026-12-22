@@ -155,7 +155,7 @@
     "quoted_amount": {
       "anyOf": [
         {
-          "pattern": "^[1-9][0-9]{0,30}$",
+          "pattern": "^(0|[1-9][0-9]{0,30})$",
           "type": "string"
         },
         {
@@ -163,7 +163,7 @@
         }
       ],
       "default": null,
-      "description": "The price the seller first gave, in the smallest unit.",
+      "description": "The price the seller first gave, in the smallest unit. \"0\" means that the agent expected it to be free.",
       "title": "Quoted Amount",
       "trust": "claim"
     },

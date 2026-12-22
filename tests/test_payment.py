@@ -41,6 +41,10 @@ def test_it_reads_and_writes_the_same_thing(payment: dict[str, Any]) -> None:
         ("parent_agent", "research-bot"),
         ("expires_at", "2026-12-21T12:00:00"),
         ("payee_source", "my friend"),
+        ("quoted_amount", "-1"),
+        ("quoted_amount", "00"),
+        ("quoted_amount", 0.0),
+        ("quoted_amount", False),
         ("task", "x" * 4001),
         ("decimals", 18),
         ("approved", True),
@@ -49,6 +53,13 @@ def test_it_reads_and_writes_the_same_thing(payment: dict[str, Any]) -> None:
 def test_wrong_values_are_refused(payment: dict[str, Any], field: str, value: Any) -> None:
     with pytest.raises(ValidationError):
         PaymentRequest.model_validate(payment | {field: value})
+
+
+def test_an_agent_may_expect_something_to_be_free(payment: dict[str, Any]) -> None:
+    for quote in ("0", 0):
+        request = PaymentRequest.model_validate(payment | {"quoted_amount": quote})
+        assert request.quoted_amount == 0
+        assert '"quoted_amount":"0"' in request.model_dump_json()
 
 
 def test_the_same_address_always_matches(payment: dict[str, Any]) -> None:

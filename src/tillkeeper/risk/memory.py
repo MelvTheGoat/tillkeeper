@@ -30,9 +30,9 @@ COMPLAINTS = frozenset({"not_delivered", "worse_than_agreed", "refunded"})
 
 def over_quote(request: PaymentRequest) -> float | None:
     """Return the logarithm of the price divided by the quote."""
-    if not request.quoted_amount or not request.amount:
+    if request.quoted_amount is None or not request.amount:
         return None
-    return math.log(request.amount / request.quoted_amount)
+    return math.log(request.amount / max(request.quoted_amount, 1))
 
 
 def offer_of(resource: str | None) -> tuple[str | None, str | None]:

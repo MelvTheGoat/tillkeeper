@@ -167,7 +167,15 @@ CAUSES = (
     _Cause(
         ReasonCode.PRICE_ABOVE_QUOTE,
         ("over_quote", "quote_distance"),
-        lambda s: _if(s.times("over_quote") > 1.005, ratio=s.times("over_quote")),
+        lambda s: _if(
+            s.request.quoted_amount != 0 and s.times("over_quote") > 1.005,
+            ratio=s.times("over_quote"),
+        ),
+    ),
+    _Cause(
+        ReasonCode.EXPECTED_FREE,
+        ("over_quote", "quote_distance"),
+        lambda s: _if(s.request.quoted_amount == 0),
     ),
     _Cause(
         ReasonCode.PRICE_ABOVE_USUAL,

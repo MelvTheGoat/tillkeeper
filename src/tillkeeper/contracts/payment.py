@@ -6,7 +6,7 @@ from typing import Annotated, Literal, Self
 
 from pydantic import Field, JsonValue, StringConstraints, model_validator
 
-from tillkeeper.contracts.types import VERSION, Contract, Name, Time, Units
+from tillkeeper.contracts.types import VERSION, Contract, Name, Quote, Time, Units
 
 _EVM_ADDRESS = re.compile(r"0x[0-9a-fA-F]{40}")
 
@@ -95,9 +95,10 @@ class PaymentRequest(Contract):
     task: Text | None = Field(
         None, description="What the human asked for.", json_schema_extra=_CLAIM
     )
-    quoted_amount: Units | None = Field(
+    quoted_amount: Quote | None = Field(
         None,
-        description="The price the seller first gave, in the smallest unit.",
+        description="The price the seller first gave, in the smallest unit."
+        ' "0" means that the agent expected it to be free.',
         json_schema_extra=_CLAIM,
     )
     payee_name: Text | None = Field(

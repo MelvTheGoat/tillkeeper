@@ -75,9 +75,17 @@ def test_reasons_are_true_sentences() -> None:
     assert true[ReasonCode.PAYEES_LINKED] == {"count": 4, "window": timedelta(days=7)}
     assert true[ReasonCode.PRICE_ABOVE_QUOTE] == {"ratio": pytest.approx(4)}
     assert true[ReasonCode.PRICE_ABOVE_USUAL] == {"ratio": pytest.approx(4)}
-    assert ReasonCode.PAYEE_LOOKALIKE not in true
+    assert not {ReasonCode.PAYEE_LOOKALIKE, ReasonCode.EXPECTED_FREE} & set(true)
     assert ReasonCode.PAYMENT_LOOP not in true
     assert ReasonCode.NEVER_PAID not in true  # The age of the payee says more.
+
+
+def test_a_payment_that_the_agent_thought_was_free_says_so() -> None:
+    memory, facts, request = regular(), around(0.04), ask(40_000, quoted_amount=0)
+    seen = Seen(request, memory, facts, read_features(request, memory, facts))
+    true = {c.code for c in CAUSES if c.values(seen) is not None}
+    assert ReasonCode.EXPECTED_FREE in true
+    assert ReasonCode.PRICE_ABOVE_QUOTE not in true
 
 
 def test_every_cause_names_real_numbers_and_makes_a_sentence() -> None:

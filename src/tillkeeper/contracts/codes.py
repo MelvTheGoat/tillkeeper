@@ -48,6 +48,7 @@ class ReasonCode(StrEnum):
     PAYEE_FEW_PAYERS = "payee_few_payers"
     PAYEES_LINKED = "payees_linked"
     PRICE_ABOVE_QUOTE = "price_above_quote"
+    EXPECTED_FREE = "expected_free"
     PRICE_ABOVE_USUAL = "price_above_usual"
     PRICE_CREEPING = "price_creeping"
     UNUSUAL_AMOUNT = "unusual_amount"
@@ -108,6 +109,7 @@ SENTENCES: dict[ReasonCode, str] = {
     ReasonCode.PAYEE_FEW_PAYERS: "Only {count} different payers have used this payee.",
     ReasonCode.PAYEES_LINKED: "{count} new payees in {window} seem to belong together.",
     ReasonCode.PRICE_ABOVE_QUOTE: "Price is {ratio} times the quote.",
+    ReasonCode.EXPECTED_FREE: "The agent expected this to be free.",
     ReasonCode.PRICE_ABOVE_USUAL: "Price is {ratio} times the usual price.",
     ReasonCode.PRICE_CREEPING: "The price has gone up in small steps, by {percent}% in total.",
     ReasonCode.UNUSUAL_AMOUNT: "The amount is {ratio} times what this agent usually pays.",

@@ -47,6 +47,12 @@ def show_money(value: Decimal) -> str:
     return text.rstrip("0").rstrip(".") if "." in text else text
 
 
+def _read_quote(value: Any) -> int:
+    """Read an amount that may also be zero."""
+    is_zero = value == "0" or (type(value) is int and value == 0)
+    return 0 if is_zero else _read_units(value)
+
+
 Units = Annotated[
     int,
     BeforeValidator(_read_units),
@@ -54,6 +60,14 @@ Units = Annotated[
     WithJsonSchema({"type": "string", "pattern": f"^{_UNITS.pattern}$"}),
 ]
 """An amount in the smallest unit of a currency or token, sent as text."""
+
+Quote = Annotated[
+    int,
+    BeforeValidator(_read_quote),
+    PlainSerializer(str, return_type=str),
+    WithJsonSchema({"type": "string", "pattern": f"^(0|{_UNITS.pattern})$"}),
+]
+"""A price that somebody expected, in the smallest unit. "0" means it was thought to be free."""
 
 Money = Annotated[
     Decimal,
