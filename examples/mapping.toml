@@ -1,0 +1,24 @@
+# Says which column of your file holds what. This one fits examples/payments.csv.
+#
+#   tillkeeper replay examples/payments.csv --mapping examples/mapping.toml
+
+[columns]
+at = "date"
+payee = "merchant"
+amount = "amount"
+currency = "currency"
+agent = "agent"
+bad = "disputed"
+# You can also add these, if your file has them:
+# resource, task, quoted_amount, payee_name, note, retry_key, settled
+
+# For what is the same in every row and has no column:
+# [same]
+# currency = "USD"
+# agent = "shopping-bot"
+
+# How the values are written. These are the defaults:
+[written]
+amount = "normal" # or "smallest": 1250 means 12.50
+time = "text"     # or "seconds" or "milliseconds", counted from 1970
+bad = ["yes"]     # the words that mean fraud or a mistake

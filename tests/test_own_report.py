@@ -2,6 +2,7 @@
 
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -9,7 +10,7 @@ import pytest
 from tests.test_own_data import GOOD
 from tillkeeper.adapters import CannotRead
 from tillkeeper.contracts import Policy
-from tillkeeper.own_data import read_own_data
+from tillkeeper.own_data import read_layout, read_own_data, rows_of
 from tillkeeper.own_report import OwnReport, report_on
 from tillkeeper.risk.model import load_model
 
@@ -106,6 +107,18 @@ def test_a_retry_is_not_a_second_payment() -> None:
     rows = shop_days(retry_key="same")
     found = report([rows[0], rows[0]], "own")
     assert (found.payments, found.repeated) == (1, 1)
+
+
+ROOT = Path(__file__).parent.parent
+
+
+def test_the_example_files_fit_together() -> None:
+    layout = read_layout((ROOT / "examples/mapping.toml").read_text())
+    data = read_own_data(rows_of((ROOT / "examples/payments.csv").read_bytes(), "csv"), layout)
+    found = report_on(data, load_model())
+    assert (found.skipped, found.payments + found.learned_from) == (0, 974)
+    assert found.money is not None
+    assert 0 < found.money.kept < found.money.bad.amount, "it catches much, but not everything"
 
 
 def test_a_no_by_a_person_is_not_worth_more_than_the_person() -> None:
