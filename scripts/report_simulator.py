@@ -4,10 +4,10 @@ It takes about half a minute. The same seeds always give the same numbers.
 """
 
 import json
-from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import polars as pl
+from tillkeeper_research.helpers import helpers
 from tillkeeper_research.report import write_pages
 from tillkeeper_research.sim import check
 from tillkeeper_research.sim.run import simulate
@@ -27,7 +27,7 @@ def run(seed: int) -> pl.DataFrame:
 
 
 def main() -> None:
-    with ProcessPoolExecutor(2) as pool:
+    with helpers() as pool:
         payments = pl.concat(pool.map(run, SEEDS))
     results = {
         "worlds": len(SEEDS),

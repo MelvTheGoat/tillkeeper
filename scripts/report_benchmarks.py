@@ -4,12 +4,12 @@ Run scripts/download_benchmarks.py first. It takes about a minute.
 """
 
 import json
-from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from typing import Any
 
 import polars as pl
 from tillkeeper_research import acb, bench
+from tillkeeper_research.helpers import helpers
 from tillkeeper_research.report import write_pages
 from tillkeeper_research.sim import judge
 from tillkeeper_research.sim.run import simulate
@@ -47,7 +47,7 @@ def one_world(seed: int) -> tuple[pl.DataFrame, dict[str, pl.Series]]:
 
 def on_simulator() -> dict[str, Any]:
     """Judge payments from worlds that no model has seen."""
-    with ProcessPoolExecutor(3) as pool:
+    with helpers() as pool:
         worlds = list(pool.map(one_world, SEEDS))
     payments = pl.concat(p for p, _ in worlds)
     steps = {n: judge.summary(payments, pl.concat(v[n] for _, v in worlds)) for n in STEPS}
