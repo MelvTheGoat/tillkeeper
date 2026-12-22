@@ -23,7 +23,7 @@ Both use the same settings, as environment variables.
 
 | Setting | What it is |
 |---|---|
-| `TILLKEEPER_DATABASE_URL` | The address of Postgres, with user and password. Needed. If it is on another machine, add `?sslmode=verify-full` at the end, so that nobody in between can read along |
+| `TILLKEEPER_DATABASE_URL` | The address of Postgres, with user and password. Needed. If it is on another machine, add `?sslmode=verify-full` at the end, so that nobody in between can read along. Then `PGSSLROOTCERT` must name the file with the certificate of your provider |
 | `TILLKEEPER_REDIS_URL` | The address of Redis. Needed. If it is on another machine, start it with `rediss://`, with two s |
 | `TILLKEEPER_TOKEN_KEY_FILE` | The file with the key that signs approval tokens. Needed |
 | `TILLKEEPER_WEBHOOK_KEY_FILE` | The file with the key for [webhooks](holds.md#webhooks). Without it there are none |
