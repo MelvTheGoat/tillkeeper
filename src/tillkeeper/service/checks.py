@@ -47,6 +47,7 @@ from tillkeeper.service.leaks import hide
 from tillkeeper.service.login import AgentCaller, PersonCaller
 from tillkeeper.service.rules import Facts, Outcome, Stops, apply_rules, value_of
 from tillkeeper.service.sanctions import same_form
+from tillkeeper.service.webhooks import announce
 
 CHECK_AGAIN = timedelta(seconds=15)
 MILLIONTH = Decimal("0.000001")
@@ -226,6 +227,8 @@ class Checks:
                 decision_id=decision.decision_id,
                 data={"request": stored, "answer": answer},
             )
+            if asked is not None:
+                await self._announce(connection, agent, stored, answer, asked, now)
             if decision.decision is not Verdict.ALLOW:
                 return decision
             return await self._grant(
@@ -385,6 +388,29 @@ class Checks:
         )
         return _Waiting(question_id, until, covers)
 
+    @staticmethod
+    async def _announce(
+        connection: Connection,
+        agent: AgentCaller,
+        request: dict[str, Any],
+        answer: dict[str, Any],
+        asked: _Waiting,
+        now: datetime,
+    ) -> None:
+        """Tell the owner's systems that a person must look at something new."""
+        if asked.new is None:
+            return
+        held = {
+            "question_id": asked.question_id,
+            "decision": answer,
+            "agent": agent.agent,
+            "request": request,
+            "answer_by": asked.answer_by,
+            "covers": asked.new,
+        }
+        data = questions.show(held).model_dump(mode="json")
+        await announce(connection, agent.owner, "hold.opened", data, now)
+
     def _decide(
         self,
         request: PaymentRequest,
@@ -518,7 +544,7 @@ class Checks:
             refused = make_reason(ReasonCode.REFUSED_BY_PERSON)
             return await self._close(connection, row, refused, f"person:{said[1]}", now)
         if row["answer_by"] <= now:
-            await questions.give_up(connection, question_id)
+            await questions.give_up(connection, question_id, now)
             why = ReasonCode.NOT_COLLECTED if said else ReasonCode.NO_ANSWER
             return await self._close(connection, row, make_reason(why), "clock", now)
         if said is not None:
@@ -547,6 +573,7 @@ class Checks:
                 asked.question_id,
                 asked.answer_by,
             )
+            await self._announce(connection, caller, row["request"], answer, asked, now)
             return decision
         await self._save(connection, decision, actor, now)
         if decision.decision is Verdict.BLOCK:

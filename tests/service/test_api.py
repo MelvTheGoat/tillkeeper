@@ -31,6 +31,9 @@ PERSON_ONLY: list[tuple[str, str, Any]] = [
     ("POST", "/v1/stops/remove", {"kind": "all"}),
     ("POST", "/v1/keys", {"agent": "x"}),
     ("DELETE", "/v1/keys/abc", None),
+    ("GET", "/v1/webhooks", None),
+    ("POST", "/v1/webhooks", {"url": "https://owner.example"}),
+    ("DELETE", "/v1/webhooks/abc", None),
 ]
 
 
@@ -82,10 +85,16 @@ async def test_every_path_for_people_is_in_the_list_above() -> None:
         for method, about in methods.items()
         if about["tags"] == ["people"] and path != "/v1/login"
     }
-    listed = {
-        (m, p.replace(NOBODY, "{decision_id}").replace("/abc", "/{key_id}"))
-        for m, p, _ in PERSON_ONLY
+    names = {
+        NOBODY: "{decision_id}",
+        "keys/abc": "keys/{key_id}",
+        "hooks/abc": "hooks/{webhook_id}",
     }
+    listed = set()
+    for method, path, _ in PERSON_ONLY:
+        for example, name in names.items():
+            path = path.replace(example, name)
+        listed.add((method, path))
     assert found == listed
 
 

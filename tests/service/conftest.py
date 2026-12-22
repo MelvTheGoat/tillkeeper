@@ -160,6 +160,7 @@ def time_passes(pool: Pool) -> TimeMachine:
         "decisions": ["decided_at", "answer_by"],
         "sessions": ["expires_at"],
         "questions": ["opened_at", "until"],
+        "webhook_messages": ["at", "next_try_at"],
     }
 
     async def move(by: timedelta) -> None:
@@ -183,7 +184,7 @@ class Api:
 @pytest.fixture
 async def api(database: str, token_key: Ed25519PrivateKey) -> AsyncIterator[Api]:
     """Run the whole API inside the test."""
-    settings = Settings(database, REDIS, token_key, checks_per_second=1000)
+    settings = Settings(database, REDIS, token_key, webhook_key=b"k" * 32, checks_per_second=1000)
     app = make_app(settings)
     transport = httpx.ASGITransport(app=app, raise_app_exceptions=False)
     async with (

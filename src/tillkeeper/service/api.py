@@ -51,6 +51,7 @@ from tillkeeper.service.sanctions import loaded_list
 from tillkeeper.service.settle import Settler, make_settler
 from tillkeeper.service.spending import forecast_spending
 from tillkeeper.service.watch import list_warnings
+from tillkeeper.service.webhooks import NewWebhook, Webhook, WebhookBody, Webhooks
 
 log = logging.getLogger("tillkeeper")
 ANSWERS_PER_CONNECTION = 100
@@ -65,6 +66,7 @@ class Service:
     checks: Checks
     settler: Settler
     owner: OwnerActions
+    webhooks: Webhooks
     limits: RateLimits
 
 
@@ -323,6 +325,24 @@ async def get_warnings(
     return await list_warnings(service.pool, person.owner, days)
 
 
+@people.get("/webhooks")
+async def list_webhooks(service: ServiceArg, person: Person) -> list[Webhook]:
+    """List the addresses that hear about held payments and warnings."""
+    return await service.webhooks.list(person)
+
+
+@people.post("/webhooks")
+async def add_webhook(service: ServiceArg, person: Person, body: WebhookBody) -> NewWebhook:
+    """Add an address. The reply shows the secret for its signatures, only this once."""
+    return await service.webhooks.add(person, body.url)
+
+
+@people.delete("/webhooks/{webhook_id}", status_code=204)
+async def remove_webhook(service: ServiceArg, person: Person, webhook_id: Name) -> None:
+    """Stop sending messages to an address."""
+    await service.webhooks.remove(person, webhook_id)
+
+
 @people.post("/keys")
 async def make_key(service: ServiceArg, person: Person, body: KeyBody) -> KeyReply:
     """Make a key for an agent."""
@@ -383,6 +403,7 @@ def make_app(settings: Settings | None = None) -> FastAPI:
             checks=Checks(pool, config.token_key, load_model()),
             settler=make_settler(pool, http, config),
             owner=OwnerActions(pool),
+            webhooks=Webhooks(pool, config.webhook_key, private=config.private_webhooks),
             limits=RateLimits(redis, config.checks_per_second),
         )
         async with mcp.sessions.run():

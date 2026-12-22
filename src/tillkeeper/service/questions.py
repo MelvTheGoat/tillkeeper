@@ -13,6 +13,7 @@ from tillkeeper.contracts.types import Contract, Name, Time
 from tillkeeper.risk.decide import ANSWER_COUNTS_FOR, Question, State
 from tillkeeper.risk.explain import Covers
 from tillkeeper.service.db import Connection, Pool
+from tillkeeper.service.webhooks import announce
 
 
 async def that_count(
@@ -98,6 +99,7 @@ async def answer(
     )
     if owner is None:
         return False
+    await _closed(connection, owner, question_id, state.value, name, now)
     await connection.execute(
         "UPDATE decisions SET answer_by = $2 WHERE question_id = $1 AND verdict = 'hold'",
         question_id,
@@ -106,12 +108,27 @@ async def answer(
     return True
 
 
-async def give_up(connection: Connection, question_id: str) -> None:
+async def give_up(connection: Connection, question_id: str, now: datetime) -> None:
     """Nobody answered in time."""
-    await connection.execute(
-        "UPDATE questions SET state = 'unanswered' WHERE question_id = $1 AND state = 'open'",
+    owner = await connection.fetchval(
+        "UPDATE questions SET state = 'unanswered' WHERE question_id = $1 AND state = 'open'"
+        " RETURNING owner",
         question_id,
     )
+    if owner is not None:
+        await _closed(connection, owner, question_id, "unanswered", None, now)
+
+
+async def _closed(
+    connection: Connection,
+    owner: str,
+    question_id: str,
+    state: str,
+    name: str | None,
+    now: datetime,
+) -> None:
+    data = {"question_id": question_id, "answer": state, "answered_by": name}
+    await announce(connection, owner, "hold.closed", data, now)
 
 
 async def closes_at(connection: Connection, question_id: str) -> datetime:

@@ -23,34 +23,40 @@ from tillkeeper.service.payees import load_facts
 from tillkeeper.service.sanctions import keep_fresh
 from tillkeeper.service.settle import make_settler
 from tillkeeper.service.watch import keep_watching
+from tillkeeper.service.webhooks import Webhooks
 
 log = logging.getLogger("tillkeeper")
 SECONDS_BETWEEN_RUNS = 10
 
 
 def new_keys(folder: Path) -> None:
-    """Make every key a new installation needs. Existing keys are never replaced.
+    """Make every key that an installation needs and does not have. None is ever replaced.
 
     Only the owner of the folder can open it. The files inside can be read, so that a container
     that runs as another user can use them.
     """
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     key = Ed25519PrivateKey.generate()
-    made = {
-        "token.key": base64.b64encode(key.private_bytes_raw()).decode(),
-        "token.pub": base64.b64encode(key.public_key().public_bytes_raw()).decode(),
-        "wallet.key": "0x" + secrets.token_hex(32),
-    }
-    if any((folder / name).exists() for name in made):
+    sets = (
+        {
+            "token.key": base64.b64encode(key.private_bytes_raw()).decode(),
+            "token.pub": base64.b64encode(key.public_key().public_bytes_raw()).decode(),
+        },
+        {"wallet.key": "0x" + secrets.token_hex(32)},
+        {"webhook.key": base64.b64encode(secrets.token_bytes(32)).decode()},
+    )
+    made = [one for one in sets if not any((folder / name).exists() for name in one)]
+    for name, text in ((name, text) for one in made for name, text in one.items()):
+        (folder / name).write_text(text + "\n")
+    names = [name for one in made for name in one]
+    if not names:
         print("Keys already exist. Nothing was changed.")
         return
-    for name, text in made.items():
-        (folder / name).write_text(text + "\n")
-    print(f"New keys are in {folder}. The wallet is for test money only.")
+    print(f"New keys are in {folder}: {', '.join(names)}. The wallet is for test money only.")
 
 
 async def work() -> None:
-    """Settle payments, close late holds, keep the sanctions list fresh and warn owners."""
+    """Settle payments, close late holds, warn owners and send webhooks."""
     settings = read_settings()
     pool = await connect(settings.database_url, size=4)
     await migrate(pool)
@@ -58,6 +64,8 @@ async def work() -> None:
         jobs.create_task(settle_and_close(settings, pool))
         jobs.create_task(keep_fresh(pool))
         jobs.create_task(keep_watching(pool))
+        hooks = Webhooks(pool, settings.webhook_key, private=settings.private_webhooks)
+        jobs.create_task(hooks.keep_sending())
 
 
 async def settle_and_close(settings: Settings, pool: Pool) -> None:

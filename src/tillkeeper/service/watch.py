@@ -21,6 +21,7 @@ from tillkeeper.service import budget
 from tillkeeper.service.checks import load_policy
 from tillkeeper.service.db import Connection, Pool, log_event
 from tillkeeper.service.spending import Past, days_for, make_view, read_past
+from tillkeeper.service.webhooks import announce
 
 log = logging.getLogger("tillkeeper")
 
@@ -200,6 +201,15 @@ async def _save(connection: Connection, owner: str, found: Found, now: datetime)
             return 0
         data = {"warning_id": warning_id, "kind": found.kind.value, "text": found.text}
         await log_event(connection, at=now, owner=owner, kind="warning", actor="clock", data=data)
+        warning = OwnerWarning(
+            warning_id=warning_id,
+            kind=found.kind,
+            agent=found.agent,
+            text=found.text,
+            data=found.data,
+            at=now,
+        )
+        await announce(connection, owner, "warning.added", warning.model_dump(mode="json"), now)
     return 1
 
 

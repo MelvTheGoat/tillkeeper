@@ -5,10 +5,11 @@ x-core: &core
     TILLKEEPER_DATABASE_URL: postgresql://postgres:local@postgres/postgres
     TILLKEEPER_REDIS_URL: redis://redis
     TILLKEEPER_TOKEN_KEY_FILE: /run/secrets/token_key
+    TILLKEEPER_WEBHOOK_KEY_FILE: /run/secrets/webhook_key
     TILLKEEPER_SIGNER_URL: http://signer:8401
     TILLKEEPER_SIGNER_SECRET: local-core-secret
     TILLKEEPER_BASE_SEPOLIA_NODE: ${TILLKEEPER_BASE_SEPOLIA_NODE:-https://sepolia.base.org}
-  secrets: [token_key]
+  secrets: [token_key, webhook_key]
   depends_on:
     postgres: { condition: service_healthy }
     redis: { condition: service_healthy }
@@ -111,6 +112,7 @@ services:
 secrets:
   token_key: { file: .local/token.key }
   token_pub: { file: .local/token.pub }
+  webhook_key: { file: .local/webhook.key }
   wallet_key: { file: .local/wallet.key }
   facilitator_key: { file: .local/facilitator.key }
   shop_wallet: { file: .local/shop.address }

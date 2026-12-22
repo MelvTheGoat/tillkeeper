@@ -36,6 +36,7 @@ dev = [
     "pytest>=9.2",
     "pytest-xdist>=3.8",
     "ruff>=0.17",
+    "standardwebhooks>=1.4.2",
     "tillkeeper-client[gateway]",
     "tillkeeper-demo",
     "tillkeeper-research",

@@ -36,6 +36,10 @@ class Settings:
     signer_secret: str | None = None
     nodes: Mapping[str, str] = field(default_factory=dict)
     """A blockchain node for each network."""
+    webhook_key: bytes | None = None
+    """The secrets of all webhooks are worked out from this one."""
+    private_webhooks: bool = False
+    """Webhooks may go to addresses inside our own network, and over plain HTTP."""
     checks_per_second: int = 50
     """How many requests one key may make each second."""
 
@@ -43,6 +47,15 @@ class Settings:
 def read_key(path: Path) -> Ed25519PrivateKey:
     """Read a key file: 32 random bytes in base64."""
     return Ed25519PrivateKey.from_private_bytes(base64.b64decode(path.read_text().strip()))
+
+
+def _read_secret(path: str | None) -> bytes | None:
+    if not path:
+        return None
+    secret = base64.b64decode(Path(path).read_text().strip(), validate=True)
+    if len(secret) < 32:
+        raise SystemExit("TILLKEEPER_WEBHOOK_KEY_FILE: it must hold at least 32 bytes")
+    return secret
 
 
 def read_settings(env: Mapping[str, str] = os.environ) -> Settings:
@@ -61,5 +74,7 @@ def read_settings(env: Mapping[str, str] = os.environ) -> Settings:
         signer_url=env.get("TILLKEEPER_SIGNER_URL"),
         signer_secret=env.get("TILLKEEPER_SIGNER_SECRET"),
         nodes=nodes,
+        webhook_key=_read_secret(env.get("TILLKEEPER_WEBHOOK_KEY_FILE")),
+        private_webhooks=env.get("TILLKEEPER_PRIVATE_WEBHOOKS", "") == "yes",
         checks_per_second=int(env.get("TILLKEEPER_CHECKS_PER_SECOND", "50")),
     )
