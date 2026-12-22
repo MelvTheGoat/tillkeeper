@@ -1,0 +1,72 @@
+# Puts the website online as plain files, on GitHub Pages, after CI has passed. It does nothing until
+# the owner has chosen "GitHub Actions" as the source, in the repository's settings under Pages.
+name: Website
+
+on:
+  workflow_run:
+    workflows: [CI]
+    branches: [main]
+    types: [completed]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  build:
+    if: >-
+      github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.conclusion == 'success'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: read
+    outputs:
+      pages: ${{ steps.pages.outputs.state }}
+    steps:
+      - name: Is GitHub Pages switched on?
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $GH_TOKEN" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/pages")
+          case $code in
+            200) echo "state=on" >> "$GITHUB_OUTPUT" ;;
+            404) echo "::notice::Not online: choose GitHub Actions as the source, in Settings, Pages." ;;
+            *) echo "GitHub answered $code"; exit 1 ;;
+          esac
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm ci --no-fund --no-audit && npm run plain
+        working-directory: web
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: web/out
+
+  publish:
+    needs: build
+    if: needs.build.outputs.pages == 'on'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency: website
+    permissions:
+      pages: write
+      id-token: write # To prove to GitHub Pages that this is our branch main.
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - id: publish
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      - name: Open the new website
+        env:
+          ADDRESS: ${{ steps.publish.outputs.page_url }}
+        run: |
+          curl -sSfL --retry 5 --retry-all-errors "$ADDRESS" |
+            grep -q "A check before your AI agent pays"

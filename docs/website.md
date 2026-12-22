@@ -4,6 +4,8 @@ The website shows what Tillkeeper does, and it is where people answer held payme
 
 ## Run it
 
+You need [Docker](https://docs.docker.com/get-started/get-docker/), which runs programs in closed boxes, and [uv](https://docs.astral.sh/uv/), which installs Python and our packages. Then, in the main folder:
+
 ```bash
 make playground
 ```
@@ -27,7 +29,15 @@ Then open http://127.0.0.1:3300. This starts the service, a test chain with made
 | Results | All results, weak spots included | Each chart has its label |
 | Docs | These pages. Add `.md` to an address for plain Markdown | |
 
+Break it, your data, approvals, forecast, budgets, and agents and keys need a server. [The public website](#as-plain-files) does not have them.
+
 The numbers come from the files in [`results/`](../results). Scripts write those files. Nobody types a number into a page.
+
+## As plain files
+
+`npm run plain` in `web/` builds the website without the pages that need a server. The result is a folder of plain files, `web/out`, that any host can serve. The addresses start with `/tillkeeper`, because that is where GitHub Pages puts them.
+
+A workflow, [`website.yml`](../.github/workflows/website.yml), publishes them on GitHub Pages after each tested change. In your own copy of the repository, switch it on under **Settings, Pages, Source: GitHub Actions**. [Why we do it like this](decisions/0025-website-without-a-server.md).
 
 ## For your own Tillkeeper
 
@@ -48,7 +58,7 @@ Agents, sellers and visitors write some of the text on these pages. So we treat 
 - **Text stays text.** No page turns it into HTML or a link. Signs that are invisible, or that turn text around, show up as a mark.
 - **Only our own scripts run.** On each page with such text, the browser runs only scripts that carry a random number, new for each visit.
 - **The session is out of reach.** It is in a cookie that no script can read and that other websites cannot send. The website's server talks to the API, never the browser.
-- **Nothing from others.** Fonts and scripts come from our own server. There is no tracking.
+- **Nothing from others.** Fonts and scripts come from the same place as the pages. There is no tracking. GitHub Pages [stores the internet addresses of visitors](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection), and we do not see them.
 
 [The tests](../web/test/browser.test.ts) check this in a real browser. They also look for pages that are too wide for a phone, and for problems for people who use a screen reader or who see less contrast.
 
