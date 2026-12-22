@@ -18,7 +18,7 @@ Then open http://127.0.0.1:3300. This starts the service, a test chain with made
 
 | Page | What it shows | Kind of numbers |
 |---|---|---|
-| Home | The problem, what we catch, and three ways to connect | From the results below, each with its label |
+| Home | [A recording of an attack](check-it-yourself.md#watch-a-recording), the problem, what we catch, and three ways to connect | From the results below, each with its label |
 | Live | Saved runs of real AI models. In our demo, also what our agents did just now | AI agents with test money |
 | Attack it | Each type of attack, payment by payment, in three sizes | Simulated |
 | Break it | Your own text against our agent. If it wants to pay you, also the same without a check | Visitors of the website |

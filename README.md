@@ -10,7 +10,9 @@ An agent is software that uses an AI model to choose its own steps. Agents now p
 
 It also forecasts what each agent will spend, and warns the owner before a budget runs out or when money leaks away slowly.
 
-**[See attacks, results and docs on the website](https://melvthegoat.github.io/tillkeeper/)**
+**[Watch it stop an attack, and see the results and docs, on the website](https://melvthegoat.github.io/tillkeeper/)**
+
+Does it really work? [Check it yourself](docs/check-it-yourself.md).
 
 ## Where it stands
 
@@ -117,6 +119,7 @@ make check
 - [Holds, costs and webhooks](docs/holds.md)
 - [How the model learns](docs/learning.md)
 - [Live AI agents and attacks on them](docs/live-agents.md)
+- [Check it yourself](docs/check-it-yourself.md)
 - [All results on one page](docs/results.md)
 - [What it costs](docs/cost.md)
 - [Settings, keys and backups on a server](docs/operations.md)

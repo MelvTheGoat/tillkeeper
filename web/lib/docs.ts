@@ -13,7 +13,15 @@ export const MENU: { title: string; pages: string[] }[] = [
   { title: "What it does", pages: ["holds", "forecast", "models", "learning"] },
   {
     title: "Does it work?",
-    pages: ["results", "bring-your-own-data", "benchmarks", "live-agents", "simulator", "data"],
+    pages: [
+      "check-it-yourself",
+      "results",
+      "bring-your-own-data",
+      "benchmarks",
+      "live-agents",
+      "simulator",
+      "data",
+    ],
   },
   {
     title: "Run it",

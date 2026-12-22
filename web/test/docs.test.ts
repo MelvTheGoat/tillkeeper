@@ -20,7 +20,9 @@ test("every link inside the docs works", () => {
     for (const [, link] of text.matchAll(/ href="([^"]+)"/g)) {
       const [path, part] = (link ?? "").split("#");
       if (path?.startsWith(SOURCE)) {
-        const file = decodeURI(path.slice(SOURCE.length)).replace(/^\/(blob|tree)\/main\//, "");
+        const file = decodeURI(path.slice(SOURCE.length))
+          .replace(/^\/(blob|tree)\/main\//, "")
+          .replace(/^\/actions\/workflows\//, ".github/workflows/");
         assert.ok(existsSync(join("..", file)), `${slug} links to ${file}`);
       } else if (path?.startsWith("/docs/") || path === "") {
         const to = path ? path.slice("/docs/".length) : slug;
