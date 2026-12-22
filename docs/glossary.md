@@ -42,6 +42,8 @@ Every technical term in this project, in one short line each. Terms are in alpha
 
 **Cookie** — a small note that a website leaves in your browser. Ours only says that you have logged in.
 
+**CSV** — a simple text file with one row on each line and commas between the columns.
+
 **Dashboard** — a page with charts that shows how a system is doing right now.
 
 **Decision tree** — a list of yes-or-no questions that ends in a number.
@@ -100,6 +102,8 @@ Every technical term in this project, in one short line each. Terms are in alpha
 
 **Mandate** — a signed document that says what an agent may buy.
 
+**Mapping file** — a small file that says which column of your data holds what.
+
 **MCP** — Model Context Protocol, a common way for agents to call tools.
 
 **Model** — a program that learned from examples how to give a score.
@@ -117,6 +121,8 @@ Every technical term in this project, in one short line each. Terms are in alpha
 **pain.001** — the ISO 20022 file with which a company asks its bank to pay many accounts.
 
 **Parameters** — the numbers that an AI model has learned. More of them usually make it more able, and slower.
+
+**Parquet** — a file format for large tables.
 
 **Payee** — whoever receives the money.
 

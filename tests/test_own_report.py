@@ -1,5 +1,6 @@
 """The report on past payments counts every payment once, and says what it assumes."""
 
+import json
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -119,6 +120,11 @@ def test_the_example_files_fit_together() -> None:
     assert (found.skipped, found.payments + found.learned_from) == (0, 974)
     assert found.money is not None
     assert 0 < found.money.kept < found.money.bad.amount, "it catches much, but not everything"
+
+
+def test_the_saved_report_of_the_website_looks_like_a_real_one() -> None:
+    saved = json.loads((ROOT / "web/test/report.json").read_text())
+    assert OwnReport.model_validate_json(json.dumps(saved)).model_dump(mode="json") == saved
 
 
 def test_a_no_by_a_person_is_not_worth_more_than_the_person() -> None:

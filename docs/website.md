@@ -18,6 +18,7 @@ Then open http://127.0.0.1:3300. This starts the service, a test chain with made
 |---|---|---|
 | Home | What Tillkeeper is | None |
 | Break it | Your own text against our agent | Visitors of the website |
+| Your data | [What Tillkeeper would have done](bring-your-own-data.md) with a file of your own past payments | Your own |
 | Approvals | Payments that wait for you | Your own |
 | Forecast | What each agent will probably spend | Your own |
 | Budgets, and agents and keys | Your limits, your agents, and the button that stops everything | Your own |

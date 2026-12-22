@@ -134,6 +134,11 @@ tillkeeper payee 0xabababababababababababababababababababab
 tillkeeper schema payment-request
 ```
 
+Some commands need no service:
+
+- `replay` shows what Tillkeeper would have done with [your own past payments](bring-your-own-data.md).
+- `simulate`, `attack` and `bench` [make up data and test with it](bring-your-own-data.md#make-up-data). They work only from a copy of this repo.
+
 `check` can also read [a file of bank payments or the message of an x402 seller](other-payments.md) with `--format`. The other commands are `decision`, `report`, `cards`, `mcp` and `serve`. `tillkeeper --help` lists them all.
 
 In a terminal, the tool prints a few plain lines. Anywhere else, or with `--json`, it prints one JSON object. It never asks a question. The exit code is always one of these:
@@ -176,7 +181,6 @@ An error has a fixed `code`, a `message`, a `next_step`, and `retry`, which says
 
 ## What is missing
 
-- The commands `replay`, `simulate`, `attack` and `bench`. They come with the simulator and the benchmarks.
 - `tillkeeper` is not on PyPI yet.
 
 Tests run every command on this page that asks the service something, on every push.

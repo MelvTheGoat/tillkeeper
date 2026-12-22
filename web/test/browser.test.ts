@@ -11,7 +11,7 @@ import { type Browser, type BrowserContext, chromium, type Page } from "playwrig
 import { addressOf, type Call, fakeKeeper, fakePlayground, NASTY, SESSION } from "./fakes.ts";
 
 const axe = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
-const OPEN_PAGES = ["/", "/docs", "/docs/service", "/login"];
+const OPEN_PAGES = ["/", "/your-data", "/docs", "/docs/service", "/login"];
 const OWNER_PAGES = ["/approvals", "/forecast", "/budgets", "/agents"];
 
 let keeper: { server: Server; calls: Call[] };
@@ -222,15 +222,71 @@ test("a visitor tries to trick the agent, and the text stays text", async () => 
   });
 });
 
+test("a visitor's own file is read here, and the names in it never leave the browser", async () => {
+  const file = `when;Shop;Total;Bot;Chargeback
+2026-05-01T10:00:00Z;"${NASTY}";12.50;nightly bot;no
+2026-05-02T10:00:00Z;Second shop;"3";nightly bot;yes
+`;
+  await visit({}, async (page) => {
+    await page.goto(`${SITE}/your-data`);
+    playground.calls.length = 0;
+    await page.getByLabel(/one payment in each row/).setInputFiles({
+      name: "mine.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from(file),
+    });
+    await page.getByLabel("Who got the money").selectOption("Shop");
+    assert.equal(await page.getByLabel(/^When/).inputValue(), "when");
+    assert.equal(await page.getByLabel("The word for a bad payment").inputValue(), "yes");
+    await page.getByLabel("Currency of all payments").selectOption("EUR");
+    await page.getByRole("button", { name: "Write the report" }).click();
+    await page.getByRole("heading", { name: "What Tillkeeper would have done" }).waitFor();
+
+    const [sent] = playground.calls.filter(({ path }) => path === "/reports");
+    assert.ok(sent);
+    const { rows, smallest } = sent.body as { rows: Record<string, string>[]; smallest: boolean };
+    assert.equal(smallest, false);
+    assert.deepEqual(
+      rows.map(({ payee, agent, ...others }) => others),
+      [
+        { at: "2026-05-01T10:00:00Z", amount: "12.50", currency: "EUR", bad: "no" },
+        { at: "2026-05-02T10:00:00Z", amount: "3", currency: "EUR", bad: "yes" },
+      ],
+    );
+    assert.match(rows[0]?.payee ?? "", /^id-[0-9a-f]{24}$/);
+    assert.notEqual(rows[0]?.payee, rows[1]?.payee);
+    assert.equal(rows[0]?.agent, rows[1]?.agent);
+    assert.doesNotMatch(JSON.stringify(sent.body), /shop|bot|script/i);
+    assert.equal(await page.getByText(NASTY).count(), 1, "the report shows the real name");
+    assert.equal(await page.getByText("Your own data").count(), 1);
+  });
+});
+
+test("the example is not somebody's own data", async () => {
+  await visit({}, async (page) => {
+    await page.goto(`${SITE}/your-data`);
+    await page.getByRole("button", { name: "Use our example" }).click();
+    await page.getByRole("button", { name: "Write the report" }).click();
+    await page.getByRole("heading", { name: "What Tillkeeper would have done" }).waitFor();
+    assert.equal(await page.getByText("Simulated", { exact: true }).count(), 1);
+    assert.equal(await page.getByText("Your own data").count(), 0);
+  });
+});
+
+test("other websites cannot use our visitors to write reports", async () => {
+  const reply = await fetch(`${SITE}/api/reports`, { method: "POST", body: '{"rows":[]}' });
+  assert.equal(reply.status, 415);
+});
+
 test("only scripts of our own can run next to somebody else's text", async () => {
   const seen = new Set<string>();
-  for (const path of ["/login", "/break"]) {
+  for (const path of ["/login", "/break", "/your-data"]) {
     const policy = (await fetch(SITE + path)).headers.get("content-security-policy") ?? "";
     const scripts = /script-src ([^;]+)/.exec(policy)?.[1] ?? "";
     assert.doesNotMatch(scripts, /unsafe/);
     seen.add(/'nonce-([^']+)'/.exec(scripts)?.[1] ?? "");
   }
-  assert.equal(seen.size, 2, "a new number for each visit");
+  assert.equal(seen.size, 3, "a new number for each visit");
   assert.ok(!seen.has(""));
 });
 
@@ -248,7 +304,12 @@ test("other websites cannot press our buttons", async () => {
 });
 
 test("docs are there as Markdown too", async () => {
-  for (const path of ["/docs/service.md", "/llms.txt", "/schemas/decision.json"]) {
+  for (const path of [
+    "/docs/service.md",
+    "/llms.txt",
+    "/schemas/decision.json",
+    "/example-payments.csv",
+  ]) {
     const reply = await fetch(SITE + path);
     assert.equal(reply.status, 200, path);
   }

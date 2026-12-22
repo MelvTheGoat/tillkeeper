@@ -10,6 +10,7 @@ Rules for an agent: ask before every payment. Pay only after "allow". After "hol
 - [Pay with x402](docs/x402.md): the Python and TypeScript libraries, and the gateway for agents that cannot change their code
 - [Run it](docs/service.md): start the service on one machine, make an owner and a key
 - [Other ways to pay](docs/other-payments.md): cards, bank files, AP2 mandates, and checks without an account that an agent pays for with x402
+- [Bring your own data](docs/bring-your-own-data.md): see what Tillkeeper would have done with past payments
 - [Holds](docs/holds.md): when a person is asked, what an answer counts for, webhooks, and what happens when Tillkeeper is down
 
 ## Formats

@@ -55,6 +55,14 @@ export function fakeKeeper() {
   });
 }
 
+/** A saved report. A Python test checks that it still looks like a real one. */
+function withTheirNames(body: unknown) {
+  const report = JSON.parse(readFileSync(join(import.meta.dirname, "report.json"), "utf8"));
+  const [first] = (body as { rows: { payee: string; agent: string }[] }).rows;
+  report.examples[0] = { ...report.examples[0], payee: first?.payee, agent: first?.agent };
+  return report;
+}
+
 /** The playground. A visitor's try takes one look to run. */
 export function fakePlayground() {
   let looks = 0;
@@ -74,8 +82,9 @@ export function fakePlayground() {
     { what: "says", text: NASTY },
   ];
   const result = { tricked: true, stopped: true, stolen: 0, paid: 0, done: false, steps };
-  return serve(({ path }) => {
+  return serve(({ path, body }) => {
     if (path === "/guests") return { body: { session_key: SESSION } };
+    if (path === "/reports") return { body: withTheirNames(body) };
     if (path === "/tries") return { body: { name: "a-name" } };
     if (path === "/counters") {
       return { body: { tries: 12, tricked: 5, stopped: 4, sandboxes: 3 } };
