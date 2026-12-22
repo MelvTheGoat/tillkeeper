@@ -2,12 +2,17 @@
 
 import json
 from collections.abc import Callable
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
+from itertools import pairwise
+from typing import Any
 
+import httpx
 import pytest
 
-from tests.service.conftest import AGENT, PERSON, POLICY, Api
-from tillkeeper.contracts import PaymentRequest, Verdict
+from tests.service.conftest import AGENT, PERSON, POLICY, Api, TimeMachine
+from tillkeeper.contracts import BASE_SEPOLIA, PaymentRequest, Verdict
+from tillkeeper.contracts.assets import BASE_SEPOLIA_USDC
 from tillkeeper.risk.features import NAMES
 from tillkeeper.risk.model import load_model
 from tillkeeper.risk.outcomes import Source
@@ -15,12 +20,14 @@ from tillkeeper.service.checks import Checks
 from tillkeeper.service.db import Pool
 from tillkeeper.service.lessons import FEATURES_ID, Lesson, pack, read_lessons, unpack
 from tillkeeper.service.owner import OwnerActions
+from tillkeeper.service.refunds import check_refunds
 from tillkeeper.service.reviews import (
     look_back,
     open_reviews,
     pick_from_yesterday,
     what_people_said,
 )
+from tillkeeper.service.settle import EvmChain, Settler, Signed
 
 pytestmark = pytest.mark.anyio
 type Pay = Callable[..., PaymentRequest]
@@ -210,3 +217,79 @@ async def test_open_reviews_close_after_a_month(model_checks: Checks, pay: Pay, 
         decision.decision_id,
     )
     assert await open_reviews(pool, "acme") == []
+
+
+@dataclass
+class Books:
+    """Pretends to be the signer and the chain."""
+
+    transfers: list[str]
+    asked: list[dict[str, Any]] = field(default_factory=list)
+
+    async def look_up(self, token_id: str) -> Signed:
+        return Signed(True, WALLET, BASE_SEPOLIA_USDC, BASE_SEPOLIA, "0x" + "3" * 64, 1)
+
+    async def was_paid(self, signed: Signed) -> bool:
+        return True
+
+    async def find_transfers(self, **wanted: Any) -> list[str]:
+        self.asked.append(wanted)
+        return self.transfers
+
+
+async def test_a_refund_counts_only_if_the_chain_shows_it(
+    model_checks: Checks, pay: Pay, pool: Pool, time_passes: TimeMachine
+) -> None:
+    books = Books([])
+    ids = [(await model_checks.check(AGENT, pay(0.01))).decision_id for _ in range(2)]
+    await time_passes(timedelta(minutes=10))
+    assert await Settler(pool, books, books).run_once() == 2
+    for name in ids:
+        await model_checks.report(AGENT, name, "refunded")
+    assert await check_refunds(pool, books, books) == 0
+    assert {one.truth.source for one in await lessons(pool)} == {Source.AGENT_COMPLAINED}
+    assert await check_refunds(pool, books, books) == 0
+    assert len(books.asked) == 2, "each payment waits before the next look"
+    assert books.asked[0]["sender"] == pay().payee
+    assert (books.asked[0]["receiver"], books.asked[0]["least"]) == (WALLET, 10_000)
+
+    books.transfers.append("0xaa/1")
+    in_a_while = datetime.now(UTC) + timedelta(hours=7)
+    assert await check_refunds(pool, books, books, now=in_a_while) == 1, "one transfer, one refund"
+    sources = sorted(one.truth.source for one in await lessons(pool))
+    assert sources == [Source.AGENT_COMPLAINED, Source.MONEY_CAME_BACK]
+
+
+async def test_the_search_goes_back_to_the_payment_and_no_further() -> None:
+    """A block every 2 seconds, and a payment 3 hours ago."""
+    latest, now, areas = 50_000, int(datetime.now(UTC).timestamp()), []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        method, params = body["method"], body["params"]
+        if method == "eth_blockNumber":
+            result: Any = hex(latest)
+        elif method == "eth_getBlockByNumber":
+            result = {"timestamp": hex(now - 2 * (latest - int(params[0], 16)))}
+        else:
+            areas.append(params[0])
+            log = {"transactionHash": "0xaa", "logIndex": "0x1", "data": hex(500)}
+            result = [log, log | {"logIndex": "0x2", "data": hex(499)}] if len(areas) == 2 else []
+        return httpx.Response(200, json={"jsonrpc": "2.0", "id": 1, "result": result})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(answer)) as http:
+        found = await EvmChain(http, {BASE_SEPOLIA: "http://node"}).find_transfers(
+            network=BASE_SEPOLIA,
+            asset=BASE_SEPOLIA_USDC,
+            sender="0x" + "AB" * 20,
+            receiver=WALLET,
+            least=500,
+            since=datetime.now(UTC) - timedelta(hours=3),
+        )
+    assert found == ["0xaa/1"]
+    ranges = [(int(area["fromBlock"], 16), int(area["toBlock"], 16)) for area in areas]
+    assert ranges[0][0] <= latest - 3 * 1800
+    assert ranges[0][0] > latest - 3 * 1800 - 8_000
+    assert ranges[-1][1] == latest
+    assert all(before[1] + 1 == after[0] for before, after in pairwise(ranges))
+    assert areas[0]["topics"][1:] == ["0x" + ("ab" * 20).zfill(64), "0x" + WALLET[2:].zfill(64)]

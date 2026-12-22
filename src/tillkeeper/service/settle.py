@@ -31,6 +31,10 @@ LOOK_NOW_LIMIT = 3
 """The most seconds that an agent waits for this when it reports a failed payment."""
 # The first 4 bytes of the hash of "authorizationState(address,bytes32)", from EIP-3009.
 _AUTHORIZATION_STATE = "0xe94a0102"
+# The hash of "Transfer(address,address,uint256)", which marks each transfer of a token.
+_TRANSFER = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
+BLOCKS_AT_ONCE = 2_000
+"""How many blocks we ask about in one question. Many nodes refuse to search more."""
 
 
 @dataclass(frozen=True)
@@ -112,6 +116,40 @@ class EvmChain:
         if int(block["timestamp"], 16) <= signed.valid_before:
             raise ValueError("the node is behind")
         return False
+
+    async def find_transfers(
+        self,
+        *,
+        network: str,
+        asset: str,
+        sender: str,
+        receiver: str,
+        least: int,
+        since: datetime,
+    ) -> list[str]:
+        """Return an ID for each transfer of at least this much since then, oldest first."""
+        node = self._nodes[network]
+        last = int(await self._ask(node, "eth_blockNumber"), 16)
+        first, step = last, BLOCKS_AT_ONCE
+        while first > 0:
+            block = await self._ask(node, "eth_getBlockByNumber", hex(first), False)
+            if int(block["timestamp"], 16) <= since.timestamp():
+                break
+            first, step = max(0, first - step), step * 2
+        topics = [_TRANSFER, *("0x" + a[2:].lower().zfill(64) for a in (sender, receiver))]
+        found = []
+        for start in range(first, last + 1, BLOCKS_AT_ONCE):
+            end = min(last, start + BLOCKS_AT_ONCE - 1)
+            area = {
+                "address": asset,
+                "topics": topics,
+                "fromBlock": hex(start),
+                "toBlock": hex(end),
+            }
+            for entry in await self._ask(node, "eth_getLogs", area):
+                if int(entry["data"], 16) >= least and not entry.get("removed"):
+                    found.append(f"{entry['transactionHash']}/{int(entry['logIndex'], 16)}")
+        return found
 
     async def _ask(self, node: str, method: str, *params: object) -> Any:
         body = {"jsonrpc": "2.0", "id": 1, "method": method, "params": params}

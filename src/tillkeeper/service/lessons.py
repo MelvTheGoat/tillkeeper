@@ -62,10 +62,11 @@ _LESSONS = """
 SELECT d.decision_id, d.owner, s.at, s.numbers, s.amount, s.could_lose, s.model, s.chance,
        d.answer -> 'reasons' -> 0 ->> 'code' AS reason, d.reported,
        coalesce(l.state = 'spent', false) AS paid,
-       r.fine, r.chance AS picked_with
+       r.fine, r.chance AS picked_with, f.transfer IS NOT NULL AS money_came_back
 FROM seen s JOIN decisions d USING (decision_id)
 LEFT JOIN ledger l USING (decision_id)
 LEFT JOIN reviews r USING (decision_id)
+LEFT JOIN refunds f USING (decision_id)
 WHERE s.features = $1 AND s.at > $2
     AND (r.fine IS NOT NULL OR d.reported IS NOT NULL
          OR d.answer -> 'reasons' -> 0 ->> 'code' = ANY ($3))
@@ -83,6 +84,7 @@ async def read_lessons(connection: Connection, since: datetime) -> list[Lesson]:
             CameBack(
                 looked_back=row["fine"],
                 answered=ANSWERS.get(row["reason"]),
+                money_came_back=row["money_came_back"],
                 reported=row["reported"],
                 paid=row["paid"],
             )
