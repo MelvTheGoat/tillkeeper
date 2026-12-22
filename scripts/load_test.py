@@ -1,25 +1,36 @@
-"""Measure how fast the service started by `make up` answers.
+"""Measure how fast the service started by `make up` answers, and how much power a check takes.
 
-Sends checks from many agents and owners at once, for a set time. The result depends on the machine,
-so the script prints the machine too.
+Sends checks from many agents at fixed speeds, one speed after another. A fixed speed shows what
+callers feel: if the service falls behind, they wait. The result depends on the machine, so it goes
+into the file too.
 
 Every payment goes to one of 50 sellers and is scored by the risk model. The model may not stop
 anything here, because an agent that pays this fast looks like one that went wrong.
+
+With --publish, the result goes to results/speed.json and into the docs.
 """
 
 import argparse
-import asyncio
+import json
 import os
-import platform
+import re
 import secrets
-import statistics
 import subprocess
-import time
+import tempfile
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
 
 import httpx
-from stack import CORE, Headers, new_key, new_owner, payment
+from stack import CORE, new_key, new_owner, payment
+from tillkeeper_research.report import write_pages
 
+ROOT = Path(__file__).parent.parent
+K6 = "grafana/k6@sha256:3d8e5c7f1d53ec59408c2ffbd9943602a0985ffcbd4a2430ec00f3ffca89796e"
 PARTS = ("api", "postgres", "redis", "worker")
+RATES = (50, 100, 200, 300, 400, 500)
+AT_ONCE = 200
+"""The most checks that wait for an answer at the same time."""
 POLICY = """
 version = 1
 currency = "USD"
@@ -30,24 +41,10 @@ assets = [{ network = "eip155:84532", asset = "0x036CbD53842c5426634e7929541eC23
 """
 
 
-async def send(
-    http: httpx.AsyncClient, owner: str, agent: str, key: Headers, until: float
-) -> tuple[list[float], int]:
-    """Send checks one after another until the time is up."""
-    times, refused = [], 0
-    while time.perf_counter() < until:
-        shop = secrets.randbelow(50) + 1
-        address = {"payee": f"0x{shop:040x}", "resource": f"https://shop-{shop}.example/report"}
-        start = time.perf_counter()
-        reply = await http.post("/v1/checks", json=payment(owner, agent, 1, **address), headers=key)
-        if reply.status_code == 429:
-            refused += 1
-            await asyncio.sleep(0.05)
-            continue
-        if reply.raise_for_status().json()["decision"] != "allow":
-            raise SystemExit("a check was not allowed, so the test would measure the wrong thing")
-        times.append((time.perf_counter() - start) * 1000)
-    return times, refused
+def processor() -> str:
+    """Return the name of the processor, as Linux knows it."""
+    found = re.search(r"^model name\s*: (.+)$", Path("/proc/cpuinfo").read_text(), re.MULTILINE)
+    return found[1] if found else "unknown"
 
 
 def processor_time() -> dict[str, float]:
@@ -69,37 +66,64 @@ def database_size() -> int:
     return int(done.stdout)
 
 
-async def main(owners: int, agents: int, seconds: int) -> None:
-    """Run the test and print the result."""
+def send(callers: list[dict[str, Any]], rates: list[int], seconds: int) -> dict[str, Any]:
+    """Let k6 send the checks. It runs in a container and uses the network of this machine."""
+    plan = {
+        "core": CORE,
+        "callers": callers,
+        "rates": rates,
+        "seconds": seconds,
+        "at_once": AT_ONCE,
+        "run": secrets.token_hex(4),
+    }
+    with tempfile.TemporaryDirectory() as folder:
+        file = Path(folder) / "plan.json"
+        file.write_text(json.dumps(plan))
+        script = ROOT / "scripts/load.js"
+        mounts = ["-v", f"{script}:/load.js:ro", "-v", f"{file}:/plan.json:ro"]
+        command = ["docker", "run", "--rm", "--network", "host", *mounts, K6, "run", "--quiet"]
+        done = subprocess.run([*command, "/load.js"], stdout=subprocess.PIPE, text=True, check=True)  # noqa: S603 - every word is ours
+    found: dict[str, Any] = json.loads(done.stdout)
+    return found
+
+
+def measure(owners: int, agents: int, rates: list[int], seconds: int) -> dict[str, Any]:
+    """Run the test and return everything that we publish."""
     callers = []
     for _ in range(owners):
         owner, person = new_owner(POLICY)
-        callers += [(owner, f"bot-{i}", new_key(person, f"bot-{i}")) for i in range(agents)]
-    async with httpx.AsyncClient(
-        base_url=CORE, timeout=30, limits=httpx.Limits(max_connections=None)
-    ) as http:
-        await asyncio.gather(*(send(http, *c, until=time.perf_counter() + 1) for c in callers))
-        used, size = processor_time(), database_size()
-        until = time.perf_counter() + seconds
-        results = await asyncio.gather(*(send(http, *c, until=until) for c in callers))
-    times = [t for part, _ in results for t in part]
-    cuts = statistics.quantiles(times, n=100)
-    print(f"machine: {os.cpu_count()} cores, {platform.machine()}, everything on one machine")
-    print(f"callers: {len(callers)} at once, from {owners} owners, for {seconds} seconds")
-    print(f"answers: {len(times)} ({len(times) / seconds:.0f} per second)")
-    print(f"slowed down by the rate limit: {sum(refused for _, refused in results)}")
-    half, most, nearly_all = cuts[49], cuts[94], cuts[98]
-    print(f"half under {half:.0f} ms, 95% under {most:.0f} ms, 99% under {nearly_all:.0f} ms")
-    each = {part: (now - used[part]) / len(times) * 1000 for part, now in processor_time().items()}
-    parts = ", ".join(f"{part} {ms:.1f}" for part, ms in each.items())
-    print(f"processor time for each check: {sum(each.values()):.1f} ms ({parts})")
-    print(f"disk for each check: {(database_size() - size) / len(times) / 1000:.1f} KB")
+        for agent in (f"bot-{n}" for n in range(agents)):
+            callers.append({"headers": new_key(person, agent), "payment": payment(owner, agent, 1)})
+    used, size = processor_time(), database_size()
+    found = send(callers, rates, seconds)
+    each = {part: (now - used[part]) / found["all"] for part, now in processor_time().items()}
+    return {
+        "date": datetime.now(UTC).date().isoformat(),
+        "machine": {"cores": os.cpu_count(), "processor": processor()},
+        "agents": len(callers),
+        "owners": owners,
+        "seconds": seconds,
+        "steps": found["steps"],
+        "processor_ms_each": {part: round(seconds * 1000, 2) for part, seconds in each.items()},
+        "disk_bytes_each": round((database_size() - size) / found["all"]),
+    }
+
+
+def main() -> None:
+    """Run the test and print the result."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--owners", type=int, default=10)
+    parser.add_argument("--agents", type=int, default=5, help="for each owner")
+    parser.add_argument("--rates", type=int, nargs="+", default=RATES, help="checks per second")
+    parser.add_argument("--seconds", type=int, default=20, help="for each speed")
+    parser.add_argument("--publish", action="store_true", help="write the result into the docs")
+    args = parser.parse_args()
+    result = measure(args.owners, args.agents, list(args.rates), args.seconds)
+    print(json.dumps(result, indent=2))
+    if args.publish:
+        (ROOT / "results/speed.json").write_text(json.dumps(result, indent=2) + "\n")
+        write_pages(ROOT)
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--owners", type=int, default=8)
-    parser.add_argument("--agents", type=int, default=2, help="for each owner")
-    parser.add_argument("--seconds", type=int, default=10)
-    args = parser.parse_args()
-    asyncio.run(main(args.owners, args.agents, args.seconds))
+    main()
