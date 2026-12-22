@@ -114,6 +114,7 @@ class _About:
     task: str | None = None
     payee_source: str = "unknown"
     retry_key: str | None = None
+    quoted_amount: int | None = None
 
 
 @dataclass(frozen=True, eq=False)
@@ -289,14 +290,17 @@ class Tillkeeper:
         task: str | None = None,
         payee_source: str = "unknown",
         retry_key: str | None = None,
+        quoted_amount: int | None = None,
     ) -> Iterator[None]:
         """Say what the payments inside this block are for.
 
         `task` is what the human asked for. `payee_source` is `user`, `known_list`, `tool_result`,
         `web_page` or `unknown`. With your own `retry_key`, one payment is made at most once, even
-        if your program restarts.
+        if your program restarts. `quoted_amount` is the price that the agent expects, in the
+        smallest unit of the token. If the owner's policy has a limit for it, a much higher price
+        waits for a person.
         """
-        mark = self._about.set(_About(task, payee_source, retry_key))
+        mark = self._about.set(_About(task, payee_source, retry_key, quoted_amount))
         try:
             yield
         finally:
@@ -412,6 +416,7 @@ class Tillkeeper:
             "resource": resource,
             "task": about.task[:LONGEST_TEXT] if about.task else None,
             "payee_source": about.payee_source,
+            "quoted_amount": None if about.quoted_amount is None else str(about.quoted_amount),
             "note": note[:LONGEST_TEXT] if note else None,
         }
         late = self._late.get()

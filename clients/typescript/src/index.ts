@@ -43,6 +43,11 @@ export interface About {
   payeeSource?: PayeeSource;
   /** With your own key, one payment is made at most once, even if your program restarts. */
   retryKey?: string;
+  /**
+   * The price that the agent expects, in the smallest unit of the token. If the owner's policy has
+   * a limit for it, a much higher price waits for a person.
+   */
+  quotedAmount?: string;
 }
 
 export interface Settings {
@@ -116,6 +121,7 @@ interface Asked {
   resource: string | undefined;
   task: string | undefined;
   payee_source: PayeeSource;
+  quoted_amount: string | undefined;
   note: string | undefined;
 }
 
@@ -286,6 +292,7 @@ export class Tillkeeper {
       resource: purchase.address ?? required.resource?.url,
       task: purchase.task?.slice(0, LONGEST_TEXT) || undefined,
       payee_source: purchase.payeeSource ?? "unknown",
+      quoted_amount: purchase.quotedAmount,
       note: required.resource?.description?.slice(0, LONGEST_TEXT) || undefined,
     };
     if (purchase.late && fits(payment, purchase.late.payment)) return purchase.late;

@@ -271,13 +271,14 @@ async def test_offers_we_cannot_sign_are_skipped(world: World, http: httpx.Async
 async def test_what_the_program_says_about_a_payment(
     world: World, keeper: Tillkeeper, http: httpx.AsyncClient
 ) -> None:
-    with keeper.about(task="Buy the report", payee_source="web_page", retry_key="order-7"):
+    about = {"task": "Buy the report", "payee_source": "web_page", "retry_key": "order-7"}
+    with keeper.about(**about, quoted_amount=9000):
         await http.get(URL)
     await http.get(URL)
     first, second = world.checks
     assert (first["task"], first["payee_source"]) == ("Buy the report", "web_page")
-    assert first["retry_key"] == "order-7"
-    assert "task" not in second
+    assert (first["retry_key"], first["quoted_amount"]) == ("order-7", "9000")
+    assert not {"task", "quoted_amount"} & set(second)
     assert second["retry_key"] != "order-7"
 
 

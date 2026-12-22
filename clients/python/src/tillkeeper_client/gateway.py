@@ -35,8 +35,8 @@ NOT_PASSED_ON = {
     "accept-encoding",
     # The gateway makes the payment. The agent does not.
     *("payment-signature", "x-payment"),
-    # These are for us. The seller must not learn the task.
-    *("tillkeeper-task", "tillkeeper-retry-key"),
+    # These are for us. The seller must not learn the task, or how much the agent expects to pay.
+    *("tillkeeper-task", "tillkeeper-retry-key", "tillkeeper-quote"),
 }
 
 
@@ -93,6 +93,9 @@ def make_app(
             return _refuse(413, "The request is too large.")
         task = request.headers.get("tillkeeper-task")
         retry_key = request.headers.get("tillkeeper-retry-key")
+        quote = request.headers.get("tillkeeper-quote", "")
+        if quote and not (quote.isascii() and quote.isdigit()):
+            return _refuse(400, "Tillkeeper-Quote must be a whole number, in the smallest unit.")
         call = read_call(body) if request.method == "POST" else None
 
         async def send(content: bytes) -> httpx.Response:
@@ -100,7 +103,8 @@ def make_app(
             return await paying.request(request.method, address, headers=headers, content=content)
 
         try:
-            with keeper.about(task=task, retry_key=retry_key):
+            expected = int(quote) if quote else None
+            with keeper.about(task=task, retry_key=retry_key, quoted_amount=expected):
                 reply = await send(body)
                 if call is not None:
                     reply = await pay_if_asked(keeper, str(address), call, reply, send)

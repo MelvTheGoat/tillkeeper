@@ -128,11 +128,13 @@ class World {
 
 test("an allowed payment is signed and sent", async () => {
   const world = new World();
-  const reply = await world.keeper.fetch(URL_TO_BUY, {}, { task: "Buy it" });
+  const about = { task: "Buy it", quotedAmount: "9000" };
+  const reply = await world.keeper.fetch(URL_TO_BUY, {}, about);
   assert.deepEqual(await reply.json(), { content: "the goods" });
   const [check] = world.checks;
   assert.equal(check?.owner, "acme");
   assert.equal(check?.task, "Buy it");
+  assert.equal(check?.quoted_amount, "9000");
   assert.equal(check?.resource, URL_TO_BUY, "the real address, not the one the seller claims");
   assert.equal(world.signed[0]?.token, `token-${check?.retry_key}`);
   assert.equal(world.signed[0]?.payment.resource, URL_TO_BUY);

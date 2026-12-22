@@ -27,6 +27,7 @@ async def agent(world: World) -> AsyncIterator[httpx.AsyncClient]:
 async def test_it_pays_and_passes_the_goods_on(world: World, agent: httpx.AsyncClient) -> None:
     headers = {
         "Tillkeeper-Task": "Buy a report",
+        "Tillkeeper-Quote": "9000",
         "X-Extra": "1",
         "Payment-Signature": "mine",
     }
@@ -38,8 +39,16 @@ async def test_it_pays_and_passes_the_goods_on(world: World, agent: httpx.AsyncC
     assert (paid.headers["x-extra"], paid.headers["host"]) == ("1", "shop.example")
     assert "payment-signature" not in unpaid.headers, "only the gateway makes payments"
     ours = [name for sent in (unpaid, paid) for name in sent.headers if "tillkeeper" in name]
-    assert not ours, "the seller must not learn the task"
-    assert world.checks[0]["task"] == "Buy a report"
+    assert not ours, "the seller must not learn the task or the expected price"
+    assert (world.checks[0]["task"], world.checks[0]["quoted_amount"]) == ("Buy a report", "9000")
+
+
+async def test_a_quote_must_be_a_number(world: World, agent: httpx.AsyncClient) -> None:
+    for quote in (b"$0.05", b"-5", "\u0663".encode()):
+        reply = await agent.get("/shop/report", headers={b"Tillkeeper-Quote": quote})
+        assert reply.status_code == 400
+        assert "whole number" in reply.text
+    assert not world.shop_requests
 
 
 async def test_cookies_go_through_and_are_not_kept(world: World, agent: httpx.AsyncClient) -> None:
