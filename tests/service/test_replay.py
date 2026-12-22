@@ -1,0 +1,131 @@
+"""Past payments get the answers that the live service would give."""
+
+import random
+from collections.abc import Callable
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta
+
+import pytest
+
+from tests.service.conftest import AGENT, HELPER, POLICY
+from tillkeeper.contracts import (
+    ErrorCode,
+    PaymentRequest,
+    ReasonCode,
+    TillkeeperError,
+    Verdict,
+    read_policy,
+)
+from tillkeeper.replay import Answer, Past, Replay
+from tillkeeper.service import budget
+from tillkeeper.service.checks import Checks
+from tillkeeper.service.db import Pool
+from tillkeeper.service.rules import LIMITS, RULES
+
+type Pay = Callable[..., PaymentRequest]
+NOON = datetime(2026, 12, 1, 12, tzinfo=UTC)
+SHOPS = ("0x" + "c1" * 20, "0x" + "c2" * 20, "0x000000000000000000000000000000000000dead")
+
+
+def make(*, person: bool = True, limits_only: bool = False) -> Replay:
+    return Replay(
+        "acme",
+        read_policy(POLICY),
+        person=lambda _: person,
+        rules=LIMITS if limits_only else RULES,
+    )
+
+
+def test_money_comes_back_when_the_window_has_passed(pay: Pay) -> None:
+    keeper = make()
+    for n in range(8):
+        assert keeper.ask(_past(pay(0.4), minutes=n)).verdict is (
+            Verdict.ALLOW if n < 7 else Verdict.BLOCK
+        )
+    assert keeper.ask(_past(pay(0.4), minutes=80)).verdict is Verdict.ALLOW
+
+
+def test_a_failed_payment_frees_its_money_sooner(pay: Pay) -> None:
+    keeper = make()
+    for n in range(7):
+        keeper.ask(replace(_past(pay(0.4), minutes=n), settled=False))
+    assert keeper.ask(_past(pay(0.4), minutes=7)).verdict is Verdict.BLOCK
+    assert keeper.ask(_past(pay(0.4), minutes=20)).verdict is Verdict.ALLOW
+
+
+def test_a_refused_payment_uses_no_budget(pay: Pay) -> None:
+    keeper = make(person=False)
+    assert all(keeper.ask(_past(pay(0.8))).verdict is Verdict.HOLD for _ in range(20))
+    keeper = make(person=True)
+    assert [keeper.ask(_past(pay(0.8))).verdict for _ in range(4)][-1] is Verdict.BLOCK
+
+
+def test_nobody_pays_twice_for_a_payment_that_seemed_to_fail(pay: Pay) -> None:
+    keeper, soon = make(), NOON + timedelta(minutes=1)
+    keeper.ask(replace(_past(pay()), reported="payment_failed", reported_at=soon))
+    assert keeper.ask(_past(pay())).verdict is Verdict.ALLOW, "not reported yet"
+    again = keeper.ask(_past(pay(), minutes=2))
+    assert [r.code for r in again.reasons] == [ReasonCode.DUPLICATE_PAYMENT]
+    assert keeper.ask(_past(pay(), minutes=10)).verdict is Verdict.ALLOW
+
+
+def test_a_payment_that_really_failed_can_be_tried_again(pay: Pay) -> None:
+    keeper = make()
+    failed = replace(_past(pay()), settled=False, reported="payment_failed", reported_at=NOON)
+    keeper.ask(failed)
+    assert keeper.ask(_past(pay(), minutes=2)).verdict is Verdict.ALLOW
+
+
+def test_limits_alone_do_not_look_at_who_asks(pay: Pay) -> None:
+    other = _past(pay(agent="another"))
+    assert make().ask(other).verdict is Verdict.BLOCK
+    assert make(limits_only=True).ask(other).verdict is Verdict.ALLOW
+
+
+def _past(request: PaymentRequest, minutes: float = 0) -> Past:
+    return Past(NOON + timedelta(minutes=minutes), "research-bot", request)
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("seed", range(4))
+async def test_the_live_service_gives_the_same_answers(
+    checks: Checks, pay: Pay, pool: Pool, seed: int
+) -> None:
+    rng = random.Random(seed)  # noqa: S311 - only picks test payments
+    keeper = make(person=False)
+    made: list[tuple[Past, str]] = []
+    for n in range(60):
+        caller = rng.choice((AGENT, HELPER))
+        parent = {"parent_agent": "research-bot"} if caller is HELPER else {}
+        request = pay(
+            rng.choice((0.01, 0.02, 0.2, 0.45, 0.7, 1.2)),
+            agent=caller.agent,
+            payee=rng.choices(SHOPS, (5, 5, 1))[0],
+            note=rng.choice((None, None, None, "write to ada@example.com")),
+            **parent,
+        )
+        if made and rng.random() < 0.1:
+            request = rng.choice(made)[0].request
+        elif made and rng.random() < 0.1:
+            request = pay(0.03, agent=caller.agent, retry_key=rng.choice(made)[0].request.retry_key)
+        past = Past(NOON + timedelta(milliseconds=n), request.agent, request)
+        login = AGENT if request.agent == AGENT.agent else HELPER
+        try:
+            live = await checks.check(login, request)
+        except TillkeeperError as error:
+            codes = (keeper.ask(past).error, error.code)
+            assert set(codes) == {ErrorCode.RETRY_KEY_REUSED}
+            continue
+        report = rng.choice((None, None, "payment_failed", "delivered"))
+        if report and live.decision is Verdict.ALLOW:
+            await checks.report(login, live.decision_id, report)
+            settled = rng.random() < 0.5
+            if settled:
+                async with pool.acquire() as connection:
+                    await budget.mark_spent(connection, live.decision_id)
+            past = replace(past, settled=settled, reported=report, reported_at=past.at)
+        # Nobody has answered the held payments, so they use no budget on either side.
+        answer: Answer = keeper.ask(past)
+        assert answer.verdict is live.decision, (n, request, live.reasons, answer.reasons)
+        assert answer.known or answer.reasons[:3] == live.reasons or not answer.reasons
+        made.append((past, live.decision_id))

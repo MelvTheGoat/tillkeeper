@@ -1,6 +1,6 @@
 """Exact rules. Each looks at facts and gives a reason to hold or block, or nothing."""
 
-from collections.abc import Collection, Iterator
+from collections.abc import Callable, Collection, Iterable, Iterator
 from dataclasses import dataclass, field
 from datetime import datetime
 from decimal import Decimal
@@ -175,9 +175,14 @@ def _amount(request: PaymentRequest, facts: Facts) -> Iterator[Finding]:
         yield Finding(Verdict.HOLD, make_reason(ReasonCode.NEEDS_APPROVAL, limit=above))
 
 
-RULES = (_identity, _stops, _payee, _offer, _repeats, _secrets, _amount)
+type Rule = Callable[[PaymentRequest, Facts], Iterator[Finding]]
+RULES: tuple[Rule, ...] = (_identity, _stops, _payee, _offer, _repeats, _secrets, _amount)
 
 
-def apply_rules(request: PaymentRequest, facts: Facts) -> Outcome:
+LIMITS: tuple[Rule, ...] = (_amount,)
+"""Only what an owner sets as a number: a limit for one payment, budgets and approvals."""
+
+
+def apply_rules(request: PaymentRequest, facts: Facts, rules: Iterable[Rule] = RULES) -> Outcome:
     """Run every rule. All of them run, so the owner sees every problem at once."""
-    return Outcome(tuple(finding for rule in RULES for finding in rule(request, facts)))
+    return Outcome(tuple(finding for rule in rules for finding in rule(request, facts)))
