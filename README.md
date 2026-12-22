@@ -12,7 +12,7 @@ It will also forecast what each agent will spend, and warn the owner before a bu
 
 ## Where it stands
 
-**It checks and makes payments on your own machine, with test money only.** It has exact rules and budgets, but no risk model yet. The project started on 21 December 2026. This table shows what works.
+**It checks and makes payments on your own machine, with test money only.** It has exact rules, budgets and a first risk model. The project started on 21 December 2026. This table shows what works.
 
 | Part | State |
 |---|---|
@@ -25,7 +25,7 @@ It will also forecast what each agent will spend, and warn the owner before a bu
 | [Real payment data](docs/data.md) | Collected and cleaned, as totals |
 | [Simulator with 12 attacks](docs/simulator.md) | Works. Its results are always labelled as simulated |
 | [Benchmarks](docs/benchmarks.md) | Work for limits, exact rules and the risk model |
-| [Risk model](docs/models.md) | Trained on simulated payments. Not in the live service yet |
+| [Risk model](docs/models.md) | Works. It learned only from simulated payments |
 | Forecast and slow-drain detector | Planned |
 | Website | Planned |
 

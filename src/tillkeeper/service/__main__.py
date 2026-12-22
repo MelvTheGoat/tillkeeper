@@ -13,6 +13,7 @@ import uvicorn
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from tillkeeper.contracts import TillkeeperError
+from tillkeeper.risk.model import load_model
 from tillkeeper.service.checks import Checks
 from tillkeeper.service.config import Settings, read_settings
 from tillkeeper.service.db import Pool, connect, migrate
@@ -60,7 +61,7 @@ async def settle_and_close(settings: Settings, pool: Pool) -> None:
     """Settle old payments and close late holds, again and again."""
     async with httpx.AsyncClient(timeout=10) as http:
         settler = make_settler(pool, http, settings)
-        checks = Checks(pool, settings.token_key)
+        checks = Checks(pool, settings.token_key, load_model())
         while True:
             try:
                 settled, closed = await settler.run_once(), await checks.close_late_holds()

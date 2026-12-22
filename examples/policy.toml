@@ -26,6 +26,10 @@ only_allowed = false
 network = "eip155:84532"
 asset = "0x036CbD53842c5426634e7929541eC2318f3dCF7e"
 
+# The risk model may hold or block a payment. With false, it only shows its score.
+[risk]
+act = true
+
 # If Tillkeeper cannot be reached, nothing is paid, unless you turn this on.
 [when_down]
 allow_known_payees = false

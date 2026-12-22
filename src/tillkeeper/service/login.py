@@ -28,6 +28,8 @@ class AgentCaller:
     key_id: str
     owner: str
     agent: str
+    place: str | None = None
+    """A fingerprint of the network that the request came from."""
 
 
 @dataclass(frozen=True)

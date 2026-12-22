@@ -59,10 +59,20 @@ A login lasts 12 hours. A key is shown once. We store only a hash of it, which i
 
 1. The same retry key as before gets the same answer as before.
 2. Exact rules run: who is asking, stop switches, the payee, the US sanctions list, the asset, the end time of the offer, a [repeat of a payment that did go through](decisions/0015-benchmarks-and-repeats.md), secrets or personal data in the text, and every limit.
-3. If a rule blocks the payment, the answer is `block`. If the payment is above the approval limit, the answer is `hold`, and a person must say yes. The rules run again after the yes.
-4. If all is fine, the money is set aside and the answer is `allow`, with a token that works once and for 60 seconds.
+3. The [risk model](models.md) compares the payment with everything this agent did before, and gives it a chance of loss.
+4. If a rule or a very high risk blocks the payment, the answer is `block`. If the payment is above the approval limit, or its risk is high, the answer is `hold`, and a person must say yes. Everything runs again after the yes. A person can say yes to a high risk, but not to a broken rule.
+5. If all is fine, the money is set aside and the answer is `allow`, with a token that works once and for 60 seconds.
 
-There is no risk model yet. Every decision says `"scored_by": "rules"` and has no risk score.
+A decision with `"scored_by": "model"` has a `risk_score` from 0 to 1, and an `expected_loss`: that chance times the amount. `"scored_by": "rules"` means that the model could not be used, and only the exact rules decided.
+
+To see the scores without letting the model stop anything, add this to the policy:
+
+```toml
+[risk]
+act = false
+```
+
+**What the service remembers about an agent:** its usual amounts, times and pauses, its payees, and the sites and prices it bought from. Of a web address it keeps the site's name and a fingerprint of the rest. Of an internet address it keeps only a fingerprint of the wider network. Other owners never see any of this. In an installation with at least 30 owners, the model also uses how many of them paid a payee. It uses their middle price for an offer if at least 3 of them bought it.
 
 `http://127.0.0.1:8400/health` shows the date of the sanctions list in use. The first download starts with the worker and takes up to a minute.
 
@@ -72,13 +82,14 @@ There is no risk model yet. Every decision says `"scored_by": "rules"` and has n
 make load
 ```
 
-This prints how many checks per second your machine can answer. The target is 500 per second, with 99 of 100 answers in under 50 milliseconds, on one machine with 4 processor cores. **We have not reached it yet.** Results so far, with the exact rules only:
+This prints how many checks per second your machine can answer. The target is 500 per second, with 99 of 100 answers in under 50 milliseconds, on one machine with 4 processor cores. **We have not reached it yet.** Results so far, on a shared cloud machine with 4 cores (x86_64):
 
-| Date | Machine | Checks per second | Half under | 99% under |
+| Date | What ran | Checks per second | Half under | 99% under |
 |---|---|---|---|---|
-| 21 December 2026 | 4 cores, x86_64, shared cloud machine | 413 | 37 ms | 91 ms |
+| 21 December 2026 | Exact rules only, one run | 413 | 37 ms | 91 ms |
+| 22 December 2026 | Exact rules and the risk model, six runs | 344 to 416 | 36 to 45 ms | 77 to 108 ms |
 
-The program that sends the checks ran on the same machine and used some of its power.
+The program that sends the checks ran on the same machine and used some of its power. This test is harder than normal use: each agent pays about 25 times per second, so its memory is always full.
 
 ## What is missing
 

@@ -150,6 +150,19 @@
       "title": "Payees",
       "type": "object"
     },
+    "RiskSettings": {
+      "additionalProperties": false,
+      "description": "What the risk model may do.",
+      "properties": {
+        "act": {
+          "default": true,
+          "title": "Act",
+          "type": "boolean"
+        }
+      },
+      "title": "RiskSettings",
+      "type": "object"
+    },
     "WhenDown": {
       "additionalProperties": false,
       "description": "A small allowance for known payees when Tillkeeper cannot be reached. Off by default.",
@@ -242,6 +255,12 @@
         "allowed": [],
         "blocked": [],
         "only_allowed": false
+      }
+    },
+    "risk": {
+      "$ref": "#/$defs/RiskSettings",
+      "default": {
+        "act": true
       }
     },
     "assets": {

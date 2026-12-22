@@ -1,13 +1,17 @@
 """Measure how fast the service started by `make up` answers.
 
 Sends checks from many agents and owners at once, for a set time. The result depends on the machine,
-so the script prints the machine too. It measures the exact rules only, without a risk model.
+so the script prints the machine too.
+
+Every payment goes to one of 50 sellers and is scored by the risk model. The model may not stop
+anything here, because an agent that pays this fast looks like one that went wrong.
 """
 
 import argparse
 import asyncio
 import os
 import platform
+import secrets
 import statistics
 import time
 
@@ -19,6 +23,7 @@ version = 1
 currency = "USD"
 limits = { windows = [{ hours = 1, amount = "1000000" }, { hours = 24, amount = "2000000" }] }
 approval = { above = "1000" }
+risk = { act = false }
 assets = [{ network = "eip155:84532", asset = "0x036CbD53842c5426634e7929541eC2318f3dCF7e" }]
 """
 
@@ -29,8 +34,10 @@ async def send(
     """Send checks one after another until the time is up."""
     times, refused = [], 0
     while time.perf_counter() < until:
+        shop = secrets.randbelow(50) + 1
+        address = {"payee": f"0x{shop:040x}", "resource": f"https://shop-{shop}.example/report"}
         start = time.perf_counter()
-        reply = await http.post("/v1/checks", json=payment(owner, agent, 1), headers=key)
+        reply = await http.post("/v1/checks", json=payment(owner, agent, 1, **address), headers=key)
         if reply.status_code == 429:
             refused += 1
             await asyncio.sleep(0.05)

@@ -4,7 +4,7 @@ import logging
 import secrets
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Annotated
 
 import httpx
@@ -29,6 +29,7 @@ from tillkeeper.contracts import (
 )
 from tillkeeper.contracts.types import Contract, Name
 from tillkeeper.mcp_server import McpOverHttp
+from tillkeeper.risk.model import load_model
 from tillkeeper.service import login
 from tillkeeper.service.checks import Checks
 from tillkeeper.service.config import Settings, read_settings
@@ -41,6 +42,7 @@ from tillkeeper.service.owner import (
     Stop,
     read_budget,
 )
+from tillkeeper.service.risk import place_of
 from tillkeeper.service.sanctions import loaded_list
 from tillkeeper.service.settle import Settler, make_settler
 
@@ -79,7 +81,7 @@ async def agent_only(request: Request) -> AgentCaller:
     async with service.pool.acquire() as connection:
         agent = await login.read_agent(connection, _key(request))
     await service.limits.for_agent(agent.key_id)
-    return agent
+    return replace(agent, place=place_of(request.client.host if request.client else None))
 
 
 async def person_only(request: Request) -> PersonCaller:
@@ -341,7 +343,7 @@ def make_app(settings: Settings | None = None) -> FastAPI:
         http = httpx.AsyncClient(timeout=10)
         app.state.service = Service(
             pool=pool,
-            checks=Checks(pool, config.token_key),
+            checks=Checks(pool, config.token_key, load_model()),
             settler=make_settler(pool, http, config),
             owner=OwnerActions(pool),
             limits=RateLimits(redis, config.checks_per_second),

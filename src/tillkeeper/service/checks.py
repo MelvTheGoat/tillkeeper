@@ -31,7 +31,9 @@ from tillkeeper.contracts import (
     token_for,
 )
 from tillkeeper.contracts.token import hash_resource
-from tillkeeper.service import budget
+from tillkeeper.risk.memory import Asked
+from tillkeeper.risk.model import Risk, RiskModel
+from tillkeeper.service import budget, risk
 from tillkeeper.service.config import (
     REPEAT_WINDOW,
     SIGNATURE_LIFE,
@@ -45,6 +47,7 @@ from tillkeeper.service.rules import Facts, Outcome, Stops, apply_rules, value_o
 from tillkeeper.service.sanctions import same_form
 
 CHECK_AGAIN = timedelta(seconds=15)
+MILLIONTH = Decimal("0.000001")
 DRY_RUN = "dry_run"
 """The decision ID of a dry run. No real decision has it."""
 _STOP = NextStep(action=NextAction.STOP)
@@ -124,12 +127,20 @@ def _next_step(request: PaymentRequest, policy: Policy, outcome: Outcome) -> Nex
     return NextStep(action=NextAction.ASK_LOWER_PRICE, max_amount=units)
 
 
+def _expected_loss(found: Risk, request: PaymentRequest, policy: Policy) -> Decimal:
+    amount = value_of(request, policy) or Decimal(0)
+    return (amount * Decimal(repr(round(found.chance, 6)))).quantize(MILLIONTH)
+
+
 @dataclass(frozen=True)
 class Judged:
-    """What the rules think of one request."""
+    """What the rules and the model think of one request."""
 
     request: PaymentRequest
     outcome: Outcome
+    risk: Risk | None
+    asked: Asked | None
+    """What the model saw, so that it can be remembered if the payment is let through."""
     lines: tuple[budget.Line, ...]
     """How much of each limit was used before this payment."""
 
@@ -143,9 +154,13 @@ def _left_after(judged: Judged, policy: Policy) -> tuple[BudgetLeft, ...]:
 class Checks:
     """Everything that can happen to a payment request."""
 
-    def __init__(self, pool: Pool, token_key: Ed25519PrivateKey) -> None:
+    def __init__(
+        self, pool: Pool, token_key: Ed25519PrivateKey, model: RiskModel | None = None
+    ) -> None:
+        """Set up the checks. Without a model, only the exact rules decide."""
         self._pool = pool
         self._token_key = token_key
+        self._model = model
 
     async def check(self, agent: AgentCaller, request: PaymentRequest) -> Decision:
         """Answer one payment request. The same retry key always gets the same answer."""
@@ -172,8 +187,8 @@ class Checks:
             stored, resource_hash = _hidden(request), hash_resource(request.resource)
             await connection.execute(
                 "INSERT INTO decisions (decision_id, owner, agent, retry_key, request_hash,"
-                " request, resource_hash, answer, verdict, decided_at, answer_by)"
-                " VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)",
+                " request, resource_hash, answer, verdict, decided_at, answer_by, place)"
+                " VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)",
                 decision.decision_id,
                 agent.owner,
                 agent.agent,
@@ -185,6 +200,7 @@ class Checks:
                 decision.decision.value,
                 now,
                 answer_by,
+                agent.place,
             )
             await log_event(
                 connection,
@@ -230,7 +246,7 @@ class Checks:
                 refused = make_reason(ReasonCode.REFUSED_BY_PERSON)
                 return await self._close(connection, row, refused, actor, now)
             request = PaymentRequest.model_validate(row["request"])
-            caller = AgentCaller("", row["owner"], row["agent"])
+            caller = AgentCaller("", row["owner"], row["agent"], row["place"])
             policy = await load_policy(connection, person.owner)
             judged = await self._judge(connection, caller, request, policy, now, approved=True)
             decision = self._decide(
@@ -264,7 +280,10 @@ class Checks:
                 decision_id=decision_id,
                 data={"outcome": outcome},
             )
-        return bool(row["reported"] != outcome)
+            is_news = bool(row["reported"] != outcome)
+            if is_news and self._model is not None:
+                await risk.hear(connection, PaymentRequest.model_validate(row["request"]), outcome)
+        return is_news
 
     async def close_late_holds(self) -> int:
         """Block every held payment that nobody answered in time."""
@@ -291,6 +310,10 @@ class Checks:
     ) -> Judged:
         lines = await budget.read_lines(connection, agent.owner, agent.agent, policy, now)
         stops, sanctioned = await load_stops(connection, agent.owner, request.payee)
+        asked = found = None
+        if self._model is not None:
+            asked = await risk.look(connection, request, policy, now, agent.place)
+            found = risk.judge(self._model, asked) if asked else None
         facts = Facts(
             now=now,
             owner=agent.owner,
@@ -299,10 +322,11 @@ class Checks:
             stops=stops,
             payee_sanctioned=sanctioned,
             paid_before_at=await find_first_payment(connection, request, now),
+            risk=found if policy.risk.act else None,
             lines=tuple(lines),
             approved=approved,
         )
-        return Judged(request, apply_rules(request, facts), facts.lines)
+        return Judged(request, apply_rules(request, facts), found, asked, facts.lines)
 
     def _decide(
         self,
@@ -314,7 +338,7 @@ class Checks:
         decision_id: str | None = None,
         approved: bool = False,
     ) -> Decision:
-        outcome = judged.outcome
+        outcome, found = judged.outcome, judged.risk
         if outcome.verdict is Verdict.HOLD:
             next_step = NextStep(action=NextAction.WAIT, check_again_at=now + CHECK_AGAIN)
         elif outcome.verdict is Verdict.BLOCK:
@@ -330,8 +354,10 @@ class Checks:
             amount_shown=asset.show(request.amount) if asset else f"{request.amount} units",
             reasons=outcome.reasons[:3] or (make_reason(fine),),
             next_step=next_step,
-            scored_by=ScoredBy.RULES,
+            scored_by=ScoredBy.RULES if found is None else ScoredBy.MODEL,
             budget_left=_left_after(judged, policy) if outcome.verdict is Verdict.ALLOW else (),
+            risk_score=None if found is None else round(found.chance, 6),
+            expected_loss=None if found is None else _expected_loss(found, request, policy),
             decided_at=now,
         )
 
@@ -345,7 +371,7 @@ class Checks:
         now: datetime,
         life: timedelta,
     ) -> Decision:
-        """Set the money aside and return the decision with its token."""
+        """Set the money aside, remember the payment, and return the decision with its token."""
         request, token_id = judged.request, f"tok_{secrets.token_hex(12)}"
         amount = value_of(request, policy)
         if amount is None:
@@ -362,6 +388,8 @@ class Checks:
             token_expires_at=now + life,
             settle_by=now + life + SIGNATURE_LIFE,
         )
+        if judged.asked is not None:
+            await risk.learn(connection, judged.asked)
         return self._with_token(decision, request, resource_hash, token_id, now, now + life)
 
     def _with_token(

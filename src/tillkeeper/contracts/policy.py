@@ -89,6 +89,13 @@ class WhenDown(Contract):
         return self
 
 
+class RiskSettings(Contract):
+    """What the risk model may do."""
+
+    act: bool = True
+    """Let it hold and block payments. If not, it only shows its score."""
+
+
 class AgentPolicy(Contract):
     """Extra limits for one agent. They can only tighten the owner's limits."""
 
@@ -106,6 +113,7 @@ class Policy(Contract):
     limits: Limits
     approval: Approval = Approval()
     payees: Payees = Payees()
+    risk: RiskSettings = RiskSettings()
     assets: Annotated[tuple[AssetAllowed, ...], Field(min_length=1)]
     rates: dict[Currency, PositiveMoney] = Field(default_factory=dict)
     """What one unit of another currency is worth in the owner's currency."""
