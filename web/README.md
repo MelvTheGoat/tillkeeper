@@ -7,6 +7,7 @@ npm ci
 npm run dev     # Shows your changes at once, on http://localhost:3000
 npm run check   # Style and types
 npm run build   # The real website. The tests need it
+npm run plain   # The same as plain files, without the pages that need a server. The tests need it too
 npm test        # Set CHROMIUM_PATH if you do not have Chrome
 ```
 

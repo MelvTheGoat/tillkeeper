@@ -4,6 +4,7 @@ import { Kind } from "../../components/Kind.tsx";
 import { LiveFeed } from "../../components/LiveFeed.tsx";
 import { Steps } from "../../components/Steps.tsx";
 import { dollars } from "../../lib/format.ts";
+import { HAS_SERVER } from "../../lib/plain.ts";
 import { readStories } from "../../lib/results.ts";
 import { type Story, words } from "../../lib/runs.ts";
 
@@ -29,7 +30,7 @@ export default function Live() {
           person. <Link href="/docs/live-agents">All settings and results</Link>
         </p>
       </section>
-      <LiveFeed />
+      {HAS_SERVER && <LiveFeed />}
       <Stories title="Attacks" stories={stories.filter((story) => story.attack)} />
       <Stories title="Honest shops" stories={stories.filter((story) => !story.attack)} />
     </div>

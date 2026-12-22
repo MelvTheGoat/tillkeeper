@@ -8,6 +8,7 @@
 !web
 **/node_modules
 web/.next
+web/out
 web/public/docs
 web/public/example-payments.csv
 web/public/schemas

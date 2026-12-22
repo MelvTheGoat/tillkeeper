@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Marked, type Tokens } from "marked";
 import { SOURCE } from "./links.ts";
+import { BASE } from "./plain.ts";
 
 const ROOT = join(process.cwd(), "..");
 const DOCS = join(ROOT, "docs");
@@ -52,7 +53,7 @@ export function render(text: string, slug: string): string {
         return `<h${depth} id="${anchor(words, seen)}">${words}</h${depth}>\n`;
       },
       link({ href, tokens }: Tokens.Link): string {
-        return `<a href="${escaped(target(href, slug))}">${this.parser.parseInline(tokens)}</a>`;
+        return `<a href="${escaped(inFolder(target(href, slug)))}">${this.parser.parseInline(tokens)}</a>`;
       },
       html: () => "", // Only our own notes to the scripts, such as `<!-- table: summary -->`.
     },
@@ -88,6 +89,11 @@ export function target(href: string, slug: string): string {
   const at = new URL(href, `file:///docs/${slug}.md`);
   const page = /^\/docs\/(.+)\.md$/.exec(at.pathname);
   return page ? `/docs/${page[1]}${at.hash}` : `${SOURCE}/blob/main${at.pathname}${at.hash}`;
+}
+
+/** Our own pages may live in a folder of the address. */
+function inFolder(href: string): string {
+  return href.startsWith("/") ? BASE + href : href;
 }
 
 function escaped(text: string): string {

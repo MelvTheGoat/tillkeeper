@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { readPage, slugs } from "../../../lib/docs.ts";
 import { SOURCE } from "../../../lib/links.ts";
+import { BASE } from "../../../lib/plain.ts";
 
 type Props = { params: Promise<{ slug: string[] }> };
 
@@ -14,7 +15,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const slug = (await params).slug.join("/");
   return {
     title: readPage(slug).title,
-    alternates: { types: { "text/markdown": `/docs/${slug}.md` } },
+    alternates: { types: { "text/markdown": `${BASE}/docs/${slug}.md` } },
   };
 }
 
@@ -25,7 +26,7 @@ export default async function DocsPage({ params }: Props) {
     <article className="text">
       <h1>{page.title}</h1>
       <p className="small soft">
-        <a href={`/docs/${slug}.md`}>This page as plain text</a>, for AI tools.{" "}
+        <a href={`${BASE}/docs/${slug}.md`}>This page as plain text</a>, for AI tools.{" "}
         <a href={`${SOURCE}/blob/main/docs/${slug}.md`}>Its source</a>
       </p>
       {/* biome-ignore lint/security/noDangerouslySetInnerHtml: our own docs, never a visitor's text */}

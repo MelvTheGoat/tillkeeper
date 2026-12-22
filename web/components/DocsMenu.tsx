@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 type Menu = { title: string; pages: { slug: string; title: string }[] }[];
 
 export function DocsMenu({ menu }: { menu: Menu }) {
-  const here = usePathname();
+  const here = usePathname().replace(/\/$/, "");
   return (
     <nav aria-label="Docs">
       {menu.map(({ title, pages }) => (

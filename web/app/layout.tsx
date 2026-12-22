@@ -6,6 +6,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Nav } from "../components/Nav.tsx";
 import { SOURCE } from "../lib/links.ts";
+import { BASE, HAS_SERVER } from "../lib/plain.ts";
+import { POLICY } from "../lib/policy.ts";
 
 export const metadata: Metadata = {
   title: { default: "Tillkeeper: a check before your AI agent pays", template: "%s · Tillkeeper" },
@@ -23,6 +25,12 @@ export const viewport: Viewport = {
 export default function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
+      {/* Without a server, nobody can send this as a header. */}
+      {!HAS_SERVER && (
+        <head>
+          <meta httpEquiv="Content-Security-Policy" content={POLICY.join("; ")} />
+        </head>
+      )}
       <body>
         <a className="skip" href="#content">
           Skip to the content
@@ -42,7 +50,7 @@ export default function Layout({ children }: { children: ReactNode }) {
             <span>Test money only. Nothing here can spend real money.</span>
             <a href={SOURCE}>Source code</a>
             <Link href="/docs/glossary">Glossary</Link>
-            <a href="/llms.txt">llms.txt, for AI tools</a>
+            <a href={`${BASE}/llms.txt`}>llms.txt, for AI tools</a>
           </div>
         </footer>
       </body>

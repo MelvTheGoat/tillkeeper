@@ -133,7 +133,7 @@ playground: ## Start everything with the website, on http://localhost:3300
 	TILLKEEPER_PAID_CHECKS_WALLET=$$(cat .local/shop.address) docker compose --profile playground up --detach --wait --build
 
 website: ## Check, build and test the website. It needs Chrome, or CHROMIUM_PATH
-	cd web && npm run --silent check && npm run --silent build && npm run --silent test
+	cd web && npm run --silent check && npm run --silent plain && npm run --silent build && npm run --silent test
 
 typescript: ## Check and test the TypeScript client
 	cd clients/typescript && npm run --silent check && npm run --silent test

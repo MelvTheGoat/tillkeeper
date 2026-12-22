@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { readPage, slugs } from "../../lib/docs.ts";
 import { SOURCE } from "../../lib/links.ts";
+import { BASE } from "../../lib/plain.ts";
 
 export const metadata: Metadata = { title: "Docs" };
 
@@ -12,7 +13,7 @@ export default function Docs() {
       <h1>Docs</h1>
       <p>
         For people, and for agents. Every page also exists as plain text: add <code>.md</code> to
-        its address. <a href="/llms.txt">llms.txt</a> lists them for AI tools.
+        its address. <a href={`${BASE}/llms.txt`}>llms.txt</a> lists them for AI tools.
       </p>
       <h2>Good places to start</h2>
       <ul>

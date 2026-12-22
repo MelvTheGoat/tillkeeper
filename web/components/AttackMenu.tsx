@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { FIRST_ATTACK } from "../lib/links.ts";
 
 export function AttackMenu({ menu }: { menu: { id: string; name: string }[] }) {
-  const here = usePathname().split("/")[2] ?? FIRST_ATTACK;
+  const here = usePathname().split("/")[2] || FIRST_ATTACK;
   return (
     <nav aria-label="Attacks">
       <ul>

@@ -5,6 +5,8 @@ import { Kind } from "../components/Kind.tsx";
 import { Receipt } from "../components/Receipt.tsx";
 import { Scroll } from "../components/Scroll.tsx";
 import { percent } from "../lib/format.ts";
+import { SOURCE } from "../lib/links.ts";
+import { HAS_SERVER } from "../lib/plain.ts";
 import { chart, readCharts, readStories } from "../lib/results.ts";
 import type { Step } from "../lib/runs.ts";
 
@@ -147,7 +149,7 @@ export default function Home() {
         </p>
       </section>
 
-      <CountersAtHome />
+      {HAS_SERVER ? <CountersAtHome /> : <OnYourMachine />}
 
       <section className="stack">
         <h2>Three ways to connect</h2>
@@ -168,6 +170,25 @@ export default function Home() {
         </p>
       </section>
     </div>
+  );
+}
+
+/** What the website cannot do where it has no server. */
+function OnYourMachine() {
+  return (
+    <section className="stack">
+      <h2>Try to trick our agent</h2>
+      <p>
+        This website shows saved results. On your own machine it can do more: attack a demo agent
+        with your own text, answer payments that wait, and test Tillkeeper with your own past
+        payments. It is free and uses test money only. The demo agent needs an AI model, and that
+        can run on your machine too.
+      </p>
+      <Scroll code>{`git clone ${SOURCE}\ncd tillkeeper\nmake playground`}</Scroll>
+      <p>
+        <Link href="/docs/website">What you need, and what each page does</Link>
+      </p>
+    </section>
   );
 }
 
