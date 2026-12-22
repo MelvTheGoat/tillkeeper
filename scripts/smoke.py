@@ -50,9 +50,17 @@ def main() -> None:
     head, body, signature = token.split(".")
     changed = f"{head}.{body[:-2]}AA.{signature}"
     expect("changed token: refused", sign(changed, to_sign(request)), "token_invalid")
-    for name, value in {"payee": "0x" + "cd" * 20, "amount": "10001"}.items():
-        other = to_sign(request, **{name: value})
-        expect(f"another {name}: refused", sign(token, other), "token_mismatch")
+    for what, change in {
+        "another payee": {"payee": "0x" + "cd" * 20},
+        "a higher amount": {"amount": "10001"},
+    }.items():
+        other = to_sign(request, **change)
+        expect(f"{what}: refused", sign(token, other), "token_mismatch")
+    fake = {"allowance": "al1.e30.AAAA", "payment": to_sign(request, retry_key="x")}
+    reply = httpx.post(f"{SIGNER}/sign", json=fake)
+    expect("made-up allowance: refused", reply.json()["error"]["code"], "token_invalid")
+    allowance = httpx.get(f"{CORE}/v1/allowance", headers=agent).raise_for_status().json()
+    expect("no allowance unless the owner wants one", allowance["allowance"], None)
 
     results: list[str] = []
     tries = [
@@ -73,8 +81,9 @@ def main() -> None:
     expect("an agent cannot turn off a stop switch", stop.status_code, 403)
     policy = httpx.put(f"{CORE}/v1/policy", json={"text": "x"}, headers=agent)
     expect("an agent cannot change the policy", policy.status_code, 403)
-    peek = httpx.post(f"{SIGNER}/tokens/tok_1", headers=agent)
-    expect("an agent cannot ask the signer about tokens", peek.status_code, 401)
+    for path in ("tokens/tok_1", "allowance-payments/0"):
+        peek = httpx.post(f"{SIGNER}/{path}", headers=agent)
+        expect(f"an agent cannot ask the signer for {path}", peek.status_code, 401)
 
     httpx.post(f"{CORE}/v1/stops", json={"kind": "all"}, headers=person).raise_for_status()
     stopped = check(agent, payment(owner, "research-bot", 10_000))

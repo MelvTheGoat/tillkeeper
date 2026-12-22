@@ -17,7 +17,7 @@ import httpx
 from mcp import Client
 from mcp_types import TextContent
 from stack import CORE, SIGNER, Headers, new_key, new_owner
-from tillkeeper_client import PaymentBlocked, PaymentHeld, Tillkeeper
+from tillkeeper_client import CannotPay, PaymentBlocked, PaymentHeld, Tillkeeper
 from tillkeeper_demo.chain import USDC, balance, give_usdc, is_local
 
 SHOP = "http://127.0.0.1:8500"
@@ -30,6 +30,10 @@ currency = "USD"
 limits = { per_payment = "1.00", windows = [{ hours = 1, amount = "2.00" }] }
 approval = { above = "0.50" }
 assets = [{ network = "eip155:84532", asset = "0x036CbD53842c5426634e7929541eC2318f3dCF7e" }]
+"""
+WHEN_DOWN = """
+payees = { allowed = ["SHOP"] }
+when_down = { allow_known_payees = true, per_payment = "0.05", total = "0.051" }
 """
 failures: list[str] = []
 
@@ -50,6 +54,8 @@ async def try_to_buy(http: httpx.AsyncClient, product: str) -> str:
         return "held"
     except PaymentBlocked:
         return "blocked"
+    except CannotPay as error:
+        return str(error.code)
     return "bought" if reply.status_code == 200 else f"status {reply.status_code}"
 
 
@@ -78,6 +84,38 @@ async def buy_things(key: str, person: Headers) -> None:
         results = await asyncio.gather(*(try_to_buy(http, "report") for _ in range(30)))
         expect("30 orders at once: 18 fit the budget", results.count("bought"), 18)
         expect("the other 12 are blocked", results.count("blocked"), 12)
+
+
+def compose(*words: str) -> None:
+    """Give an order to Docker."""
+    subprocess.run(["docker", "compose", *words], capture_output=True, check=True)  # noqa: S603, S607
+
+
+def buy_while_tillkeeper_is_down(shop_wallet: str) -> None:
+    """Stop the service, and pay a known shop from the allowance that the owner set."""
+    owner, person = new_owner(POLICY + WHEN_DOWN.replace("SHOP", shop_wallet))
+    key = new_key(person, "shopping-bot")["Authorization"].removeprefix("Bearer ")
+
+    async def buy() -> None:
+        async with Tillkeeper(CORE, key, SIGNER) as keeper, keeper.httpx() as http:
+            expect("before: buy the weather", await try_to_buy(http, "weather"), "bought")
+            await asyncio.to_thread(compose, "stop", "api")
+            for product, amount, wanted in (
+                ("report", "5 cents fit the allowance", "bought"),
+                ("dataset", "80 cents do not", "not_in_allowance"),
+                ("weather", "a tenth of a cent still fits", "bought"),
+                ("weather", "then nothing is left of it", "allowance_used_up"),
+            ):
+                expect(f"Tillkeeper is down: {amount}", await try_to_buy(http, product), wanted)
+
+    try:
+        asyncio.run(buy())
+    finally:
+        compose("start", "api")
+    end, wanted = time.monotonic() + 60, "held|0.052"
+    while (found := money_by_state(owner)) != wanted and time.monotonic() < end:
+        time.sleep(1)
+    expect("all three payments count in the budget", found, wanted)
 
 
 async def use_a_paid_tool() -> str:
@@ -192,9 +230,10 @@ def buy_on_the_local_chain(key: str, person: Headers, wallet: str) -> None:
         asyncio.run(buy_things(key, person))
         buy_through_the_gateway(settings)
         buy_with_typescript(settings)
+        buy_while_tillkeeper_is_down(shop_wallet)
         paid = 100_000_000 - balance(node, NODE, wallet)
         got = balance(node, NODE, shop_wallet) - shop_before
-    expect("the wallet paid exactly 1.955 USDC", paid, 1_955_000)
+    expect("the wallet paid exactly 2.007 USDC", paid, 2_007_000)
     expect("the shop got exactly that", got, paid)
 
 
