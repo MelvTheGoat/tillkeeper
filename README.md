@@ -21,7 +21,7 @@ It will also forecast what each agent will spend, and warn the owner before a bu
 | [Payment request, decision, policy and token formats](docs/contracts.md) | Works |
 | [Core check with exact rules, budgets and signer](docs/service.md) | Works on one machine, not in the cloud yet |
 | [x402 payments, gateway, Python and TypeScript libraries](docs/x402.md) | Work on a local test chain. Not yet run with money on the public test network. |
-| [MCP server and command line tool](docs/agents.md) | Work. Forecasts and payee lookups come later. |
+| [MCP server and command line tool](docs/for-agents.md) | Work. Forecasts and payee lookups come later. |
 | Real payment data | Next |
 | Risk models, forecast and published results | Planned |
 | Website | Planned |
@@ -44,7 +44,7 @@ None yet. Every number will come from a script in this repo, with its uncertaint
 
 ## Use it
 
-You can run the core service on your own machine with `make up`. [This guide](docs/service.md) shows how, and how to try to cheat it. `make demo` also starts a demo shop and a scripted buyer that pays it. [This page](docs/x402.md) shows how to connect an agent that pays, and [this one](docs/agents.md) how an agent can ask by itself.
+You can run the core service on your own machine with `make up`. [This guide](docs/service.md) shows how, and how to try to cheat it. `make demo` also starts a demo shop and a scripted buyer that pays it. [This page](docs/x402.md) shows how to connect an agent that pays, and [this one](docs/for-agents.md) how an agent can ask by itself.
 
 To work on the code, install [uv](https://docs.astral.sh/uv/), Docker and Node.js 22.18 or newer, then run:
 
@@ -62,7 +62,7 @@ make check
 
 ## Docs
 
-- [For agents: MCP, command line and API](docs/agents.md)
+- [For agents: MCP, command line and API](docs/for-agents.md)
 - [How it is built](docs/architecture.md)
 - [The formats](docs/contracts.md)
 - [Other tools](docs/alternatives.md)

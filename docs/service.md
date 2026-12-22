@@ -40,7 +40,7 @@ Then make a key for its agent `research-bot`. It is shown only once:
 make key
 ```
 
-[This page](agents.md) shows what an agent can do with it.
+[This page](for-agents.md) shows what an agent can do with it.
 
 ## The API
 

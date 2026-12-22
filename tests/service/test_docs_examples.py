@@ -11,7 +11,7 @@ from tillkeeper import cli
 from tillkeeper.mcp_server import TOOLS
 
 pytestmark = pytest.mark.anyio
-PAGE = (Path(__file__).parents[2] / "docs/agents.md").read_text()
+PAGE = (Path(__file__).parents[2] / "docs/for-agents.md").read_text()
 EXAMPLES = re.findall(r"<!-- test: (\d+) -->\n```bash\n(.*?)```", PAGE, re.DOTALL)
 
 
