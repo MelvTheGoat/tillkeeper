@@ -116,6 +116,66 @@ async def test_a_retry_key_cannot_be_used_for_another_payment(checks: Checks, pa
     assert caught.value.code is ErrorCode.RETRY_KEY_REUSED
 
 
+async def paid_but_said_to_have_failed(checks: Checks, pay: Pay, pool: Pool) -> str:
+    first = await checks.check(AGENT, pay(0.3))
+    await checks.report(AGENT, first.decision_id, "payment_failed")
+    await pool.execute("UPDATE ledger SET state = 'spent', spent_at = settle_by")
+    return first.decision_id
+
+
+async def test_nobody_pays_twice_for_a_payment_that_seemed_to_fail(
+    checks: Checks, pay: Pay, pool: Pool
+) -> None:
+    await paid_but_said_to_have_failed(checks, pay, pool)
+    again = await checks.check(AGENT, pay(0.3))
+    assert again.decision is Verdict.BLOCK
+    assert codes(again) == {ReasonCode.DUPLICATE_PAYMENT}
+    assert again.next_step.action is NextAction.STOP
+
+
+async def test_a_payment_that_really_failed_can_be_tried_again(checks: Checks, pay: Pay) -> None:
+    first = await checks.check(AGENT, pay(0.3))
+    await checks.report(AGENT, first.decision_id, "payment_failed")
+    assert (await checks.check(AGENT, pay(0.3))).decision is Verdict.ALLOW
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"amount": "300001"},
+        {"payee": "0x" + "c1" * 20},
+        {"resource": "https://weather.example/another"},
+    ],
+)
+async def test_another_payment_is_not_a_repeat(
+    checks: Checks, pay: Pay, pool: Pool, change: dict[str, str]
+) -> None:
+    await paid_but_said_to_have_failed(checks, pay, pool)
+    assert (await checks.check(AGENT, pay(0.3, **change))).decision is Verdict.ALLOW
+
+
+async def test_a_repeat_is_allowed_after_a_while(
+    checks: Checks, pay: Pay, pool: Pool, time_passes: TimeMachine
+) -> None:
+    await paid_but_said_to_have_failed(checks, pay, pool)
+    await time_passes(timedelta(minutes=11))
+    assert (await checks.check(AGENT, pay(0.3))).decision is Verdict.ALLOW
+
+
+async def test_the_last_report_counts(checks: Checks, pay: Pay, pool: Pool) -> None:
+    first = await paid_but_said_to_have_failed(checks, pay, pool)
+    assert not await checks.report(AGENT, first, "payment_failed"), "nothing new"
+    assert await checks.report(AGENT, first, "delivered")
+    assert (await checks.check(AGENT, pay(0.3))).decision is Verdict.ALLOW
+
+
+async def test_an_agent_can_report_only_its_own_payments(checks: Checks, pay: Pay) -> None:
+    first = await checks.check(AGENT, pay(0.3))
+    with pytest.raises(TillkeeperError) as caught:
+        await checks.report(HELPER, first.decision_id, "payment_failed")
+    assert caught.value.code is ErrorCode.NOT_FOUND
+
+
 async def test_a_held_payment_waits_for_a_person(checks: Checks, pay: Pay, pool: Pool) -> None:
     request = pay(0.8)
     held = await checks.check(AGENT, request)

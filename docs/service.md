@@ -58,7 +58,7 @@ A login lasts 12 hours. A key is shown once. We store only a hash of it, which i
 ## What happens in a check
 
 1. The same retry key as before gets the same answer as before.
-2. Exact rules run: who is asking, stop switches, the payee, the US sanctions list, the asset, the end time of the offer, secrets or personal data in the text, and every limit.
+2. Exact rules run: who is asking, stop switches, the payee, the US sanctions list, the asset, the end time of the offer, a [repeat of a payment that did go through](decisions/0015-benchmarks-and-repeats.md), secrets or personal data in the text, and every limit.
 3. If a rule blocks the payment, the answer is `block`. If the payment is above the approval limit, the answer is `hold`, and a person must say yes. The rules run again after the yes.
 4. If all is fine, the money is set aside and the answer is `allow`, with a token that works once and for 60 seconds.
 

@@ -20,6 +20,8 @@ SETTLE_DELAY = timedelta(seconds=60)
 """Extra time after a signature expires, so that the blockchain has final answers."""
 LOOK_AGAIN = timedelta(seconds=30)
 """How long a payment that cannot be settled yet waits for the next try."""
+REPEAT_WINDOW = timedelta(minutes=10)
+"""How long a payment that went through stops the same one, if the agent thinks it failed."""
 LOGIN_LIFE = timedelta(hours=12)
 
 

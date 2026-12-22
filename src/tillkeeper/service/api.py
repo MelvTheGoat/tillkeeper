@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from typing import Annotated
 
+import httpx
 from fastapi import APIRouter, Depends, FastAPI, Path, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -21,16 +22,16 @@ from tillkeeper.contracts import (
     ErrorResponse,
     Me,
     OutcomeBody,
+    OutcomeKind,
     PaymentRequest,
     TillkeeperError,
 )
 from tillkeeper.contracts.types import Contract, Name
 from tillkeeper.mcp_server import McpOverHttp
 from tillkeeper.service import login
-from tillkeeper.service.budget import lock_owner
 from tillkeeper.service.checks import Checks
 from tillkeeper.service.config import Settings, read_settings
-from tillkeeper.service.db import Pool, connect, log_event, migrate
+from tillkeeper.service.db import Pool, connect, migrate
 from tillkeeper.service.limits import RateLimits
 from tillkeeper.service.login import AgentCaller, PersonCaller
 from tillkeeper.service.owner import (
@@ -40,6 +41,7 @@ from tillkeeper.service.owner import (
     read_budget,
 )
 from tillkeeper.service.sanctions import loaded_list
+from tillkeeper.service.settle import Settler, make_settler
 
 log = logging.getLogger("tillkeeper")
 
@@ -50,6 +52,7 @@ class Service:
 
     pool: Pool
     checks: Checks
+    settler: Settler
     owner: OwnerActions
     limits: RateLimits
 
@@ -189,17 +192,9 @@ async def report_outcome(
     service: ServiceArg, agent: Agent, decision_id: DecisionId, body: OutcomeBody
 ) -> None:
     """Report what happened after a payment."""
-    await service.checks.get(agent.owner, agent.agent, decision_id)
-    async with service.pool.acquire() as connection, connection.transaction():
-        await log_event(
-            connection,
-            at=await lock_owner(connection, agent.owner),
-            owner=agent.owner,
-            kind="outcome",
-            actor=f"agent:{agent.agent}",
-            decision_id=decision_id,
-            data={"outcome": body.outcome.value},
-        )
+    is_news = await service.checks.report(agent, decision_id, body.outcome.value)
+    if is_news and body.outcome is OutcomeKind.PAYMENT_FAILED:
+        await service.settler.look_now(decision_id)
 
 
 @agents.get("/budget")
@@ -330,14 +325,17 @@ def make_app(settings: Settings | None = None) -> FastAPI:
         pool = await connect(config.database_url)
         await migrate(pool)
         redis: Redis = Redis.from_url(config.redis_url, socket_timeout=0.25)
+        http = httpx.AsyncClient(timeout=10)
         app.state.service = Service(
             pool=pool,
             checks=Checks(pool, config.token_key),
+            settler=make_settler(pool, http, config),
             owner=OwnerActions(pool),
             limits=RateLimits(redis, config.checks_per_second),
         )
         async with mcp.sessions.run():
             yield
+        await http.aclose()
         await redis.aclose()
         await pool.close()
 

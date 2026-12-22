@@ -29,6 +29,8 @@ A key belongs to one agent. It can ask, but it cannot change a limit or approve 
 
 Every new payment needs its own `retry_key`. Send the same key again only to repeat the same request, for example after a lost answer. It then counts as one payment.
 
+**Report a payment that failed before you try it again.** Tillkeeper then asks the blockchain if the money left anyway. If it did, the same payment is blocked for 10 minutes, so you do not pay twice.
+
 Amounts are in the smallest unit. For USDC, `12500` means 0.0125 dollars.
 
 ## MCP

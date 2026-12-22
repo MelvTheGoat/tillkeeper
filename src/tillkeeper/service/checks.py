@@ -30,6 +30,7 @@ from tillkeeper.contracts import (
 from tillkeeper.contracts.token import hash_resource
 from tillkeeper.service import budget
 from tillkeeper.service.config import (
+    REPEAT_WINDOW,
     SIGNATURE_LIFE,
     TOKEN_LIFE,
     TOKEN_LIFE_AFTER_APPROVAL,
@@ -56,6 +57,32 @@ async def load_policy(connection: Connection, owner: str) -> Policy:
     if text is None:
         raise TillkeeperError(ErrorCode.UNAVAILABLE)
     return read_policy_once(text)
+
+
+async def find_first_payment(
+    connection: Connection, request: PaymentRequest, now: datetime
+) -> datetime | None:
+    """Look for the same payment, made a short time ago, that the agent wrongly thinks failed.
+
+    A seller can take the money and say that the payment failed. A slow network does the same
+    without a lie. When an agent reports a failure, the settler looks at the chain at once.
+    """
+    made_at: datetime | None = await connection.fetchval(
+        "SELECT max(d.decided_at) FROM decisions d JOIN ledger l USING (decision_id)"
+        " WHERE d.owner = $1 AND d.agent = $2 AND d.resource_hash = $3 AND d.decided_at > $4"
+        " AND d.reported = 'payment_failed' AND l.state = 'spent'"
+        " AND d.request ->> 'payee' = $5 AND d.request ->> 'amount' = $6"
+        " AND d.request ->> 'asset' = $7 AND d.request ->> 'network' = $8",
+        request.owner,
+        request.agent,
+        hash_resource(request.resource),
+        now - REPEAT_WINDOW,
+        request.payee,
+        str(request.amount),
+        request.asset,
+        request.network,
+    )
+    return made_at
 
 
 async def load_stops(connection: Connection, owner: str, payee: str) -> tuple[Stops, bool]:
@@ -195,6 +222,30 @@ class Checks:
                 connection, decision, request, policy, now, TOKEN_LIFE_AFTER_APPROVAL
             )
 
+    async def report(self, agent: AgentCaller, decision_id: str, outcome: str) -> bool:
+        """Note what the agent says about a payment. The last report counts.
+
+        Returns False if the agent said the same before.
+        """
+        async with self._pool.acquire() as connection, connection.transaction():
+            now = await budget.lock_owner(connection, agent.owner)
+            row = await self._find(connection, agent.owner, decision_id)
+            if row["agent"] != agent.agent:
+                raise TillkeeperError(ErrorCode.NOT_FOUND)
+            await connection.execute(
+                "UPDATE decisions SET reported = $2 WHERE decision_id = $1", decision_id, outcome
+            )
+            await log_event(
+                connection,
+                at=now,
+                owner=agent.owner,
+                kind="outcome",
+                actor=f"agent:{agent.agent}",
+                decision_id=decision_id,
+                data={"outcome": outcome},
+            )
+        return bool(row["reported"] != outcome)
+
     async def close_late_holds(self) -> int:
         """Block every held payment that nobody answered in time."""
         async with self._pool.acquire() as connection:
@@ -227,6 +278,7 @@ class Checks:
             policy=policy,
             stops=stops,
             payee_sanctioned=sanctioned,
+            paid_before_at=await find_first_payment(connection, request, now),
             lines=tuple(lines),
             approved=approved,
         )

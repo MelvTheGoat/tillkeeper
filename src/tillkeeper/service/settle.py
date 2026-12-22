@@ -26,6 +26,8 @@ from tillkeeper.service.db import Pool, log_event
 log = logging.getLogger("tillkeeper")
 
 AT_ONCE = 20
+LOOK_NOW_LIMIT = 3
+"""The most seconds that an agent waits for this when it reports a failed payment."""
 # The first 4 bytes of the hash of "authorizationState(address,bytes32)", from EIP-3009.
 _AUTHORIZATION_STATE = "0xe94a0102"
 
@@ -142,6 +144,30 @@ class Settler:
         ):
             done += sum(await asyncio.gather(*(self._try(row, now) for row in rows)))
         return done
+
+    async def look_now(self, decision_id: str) -> None:
+        """An agent says that a payment failed. See if the money left anyway.
+
+        If we cannot find out quickly, the money stays set aside and `run_once` asks again.
+        """
+        if self._signer is None or self._chain is None:
+            return
+        row = await self._pool.fetchrow(
+            "SELECT decision_id, owner, token_id, clock_timestamp() AS now FROM ledger"
+            " WHERE decision_id = $1 AND state = 'held'",
+            decision_id,
+        )
+        if row is None:
+            return
+        try:
+            async with asyncio.timeout(LOOK_NOW_LIMIT):
+                signed = await self._signer.look_up(row["token_id"])
+                if not signed.used:
+                    await self._finish(row, "released", "never_signed", row["now"])
+                elif await self._chain.was_paid(signed):  # It fails if it is too early to say no.
+                    await self._finish(row, "spent", "paid", row["now"])
+        except (httpx.HTTPError, TimeoutError, ValueError, KeyError, TypeError) as error:
+            log.info("no answer yet about %s: %s", decision_id, type(error).__name__)
 
     async def _try(self, row: asyncpg.Record, now: datetime) -> bool:
         try:

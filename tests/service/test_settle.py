@@ -186,3 +186,28 @@ async def test_a_strange_answer_from_the_node_frees_nothing(answer: dict[str, ob
     transport = httpx.MockTransport(lambda _: httpx.Response(200, json=answer))
     with pytest.raises((KeyError, ValueError, TypeError)):
         await was_paid(transport, signed(LONG_AGO))
+
+
+@pytest.mark.parametrize(
+    ("signer", "chain", "state"),
+    [
+        (FakeSigner(Signed(False)), FakeChain(None), "released"),
+        (FakeSigner(signed(LATER)), FakeChain(True), "spent"),
+        (FakeSigner(signed(LATER)), FakeChain(False), "held"),
+        (FakeSigner(signed(LATER)), FakeChain(None), "held"),
+        (FakeSigner(None), FakeChain(True), "held"),
+        (None, FakeChain(True), "held"),
+    ],
+    ids=["never signed", "paid", "not paid yet", "node down", "signer down", "no signer"],
+)
+async def test_a_payment_that_is_said_to_have_failed_is_looked_up_at_once(
+    checks: Checks,
+    pay: Pay,
+    pool: Pool,
+    signer: FakeSigner | None,
+    chain: FakeChain,
+    state: str,
+) -> None:
+    decision = await checks.check(AGENT, pay(0.3))
+    await Settler(pool, signer, chain).look_now(decision.decision_id)
+    assert await pool.fetchval("SELECT state FROM ledger") == state

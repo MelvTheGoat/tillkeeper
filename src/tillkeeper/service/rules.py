@@ -40,6 +40,8 @@ class Facts:
     stops: Stops = Stops()
     payee_sanctioned: bool = False
     """The payee is on the US sanctions list. No owner or person can allow it."""
+    paid_before_at: datetime | None = None
+    """When the same payment was made. The agent said that it failed, but the money left."""
     lines: tuple[Line, ...] = ()
     approved: bool = False
     """A person has said yes to this exact payment."""
@@ -125,6 +127,13 @@ def _offer(request: PaymentRequest, facts: Facts) -> Iterator[Finding]:
         yield _block(ReasonCode.OFFER_EXPIRED)
 
 
+def _repeats(request: PaymentRequest, facts: Facts) -> Iterator[Finding]:
+    del request
+    if facts.paid_before_at is not None:
+        ago = facts.now - facts.paid_before_at
+        yield Finding(Verdict.BLOCK, make_reason(ReasonCode.DUPLICATE_PAYMENT, ago=ago))
+
+
 def _secrets(request: PaymentRequest, facts: Facts) -> Iterator[Finding]:
     words = [request.note or "", request.payee_name or ""]
     address = request.resource or ""
@@ -159,7 +168,7 @@ def _amount(request: PaymentRequest, facts: Facts) -> Iterator[Finding]:
         yield Finding(Verdict.HOLD, make_reason(ReasonCode.NEEDS_APPROVAL, limit=above))
 
 
-RULES = (_identity, _stops, _payee, _offer, _secrets, _amount)
+RULES = (_identity, _stops, _payee, _offer, _repeats, _secrets, _amount)
 
 
 def apply_rules(request: PaymentRequest, facts: Facts) -> Outcome:
