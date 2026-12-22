@@ -39,6 +39,8 @@ class ReasonCode(StrEnum):
 
     # Risk signals.
     NEW_PAYEE = "new_payee"
+    NEVER_PAID = "never_paid"
+    MANY_NEW_PAYEES = "many_new_payees"
     PAYEE_CHANGED = "payee_changed"
     PAYEE_LOOKALIKE = "payee_lookalike"
     PAYEE_FROM_WEB_PAGE = "payee_from_web_page"
@@ -48,11 +50,14 @@ class ReasonCode(StrEnum):
     PRICE_ABOVE_QUOTE = "price_above_quote"
     PRICE_ABOVE_USUAL = "price_above_usual"
     PRICE_CREEPING = "price_creeping"
+    UNUSUAL_AMOUNT = "unusual_amount"
+    UNUSUAL_SPENDING = "unusual_spending"
     SLOW_DRAIN = "slow_drain"
     SPLIT_PAYMENT = "split_payment"
     PAYMENT_LOOP = "payment_loop"
     UNUSUAL_SPEED = "unusual_speed"
     UNUSUAL_TIME = "unusual_time"
+    NEW_PLACE = "new_place"
     OFF_TASK = "off_task"
     POOR_DELIVERY = "poor_delivery"
     MODEL_RISK = "model_risk"
@@ -89,6 +94,8 @@ SENTENCES: dict[ReasonCode, str] = {
     ReasonCode.PAYEE_STOPPED: "The owner has stopped payments to this payee.",
     ReasonCode.ALL_STOPPED: "The owner has stopped all payments.",
     ReasonCode.NEW_PAYEE: "This payee was first seen {ago} ago.",
+    ReasonCode.NEVER_PAID: "This agent has never paid this payee before.",
+    ReasonCode.MANY_NEW_PAYEES: "The agent paid {count} payees for the first time in {window}.",
     ReasonCode.PAYEE_CHANGED: "This seller used a different payee before.",
     ReasonCode.PAYEE_LOOKALIKE: "This payee looks almost the same as one the agent paid before.",
     ReasonCode.PAYEE_FROM_WEB_PAGE: "The payee came from a web page.",
@@ -98,11 +105,14 @@ SENTENCES: dict[ReasonCode, str] = {
     ReasonCode.PRICE_ABOVE_QUOTE: "Price is {ratio} times the quote.",
     ReasonCode.PRICE_ABOVE_USUAL: "Price is {ratio} times the usual price.",
     ReasonCode.PRICE_CREEPING: "The price has gone up in small steps, by {percent}% in total.",
+    ReasonCode.UNUSUAL_AMOUNT: "The amount is {ratio} times what this agent usually pays.",
+    ReasonCode.UNUSUAL_SPENDING: "The agent has spent {ratio} times its usual day today.",
     ReasonCode.SLOW_DRAIN: "Small payments have added up to more than usual over {window}.",
     ReasonCode.SPLIT_PAYMENT: "{count} payments just under a limit were made in {window}.",
     ReasonCode.PAYMENT_LOOP: "The agent has made this same payment {count} times in {window}.",
     ReasonCode.UNUSUAL_SPEED: "The agent is paying {ratio} times faster than usual.",
     ReasonCode.UNUSUAL_TIME: "The agent does not usually pay at this time of day.",
+    ReasonCode.NEW_PLACE: "The request comes from a place that this agent has not used before.",
     ReasonCode.OFF_TASK: "The payment does not seem to fit the task.",
     ReasonCode.POOR_DELIVERY: "This payee failed to deliver in {percent}% of past payments.",
     ReasonCode.MODEL_RISK: "The risk model finds this payment unusual.",
