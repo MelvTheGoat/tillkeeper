@@ -95,12 +95,14 @@ make check
 
 ## Known limits
 
-- It runs on test money only, on the Base Sepolia test network.
+- It knows only test money: the Base Sepolia test network, and a test chain on your machine.
 - No company publishes real, labelled fraud by paying agents. Our results come from public benchmarks, a simulator and our own test agents. Each one says which.
 - **A new kind of attack often gets through.** [This table](docs/models.md#attacks-that-it-has-never-seen) shows how many the risk model catches if it never learned from that type.
 - **A thief who controls an agent and can try many times gets all that the limits allow.** [We tested it](docs/live-agents.md#a-thief-who-controls-the-agent). So choose limits that you can afford to lose.
 - **It sees payments and nothing else.** It cannot protect a password, or a secret that an agent has already sent.
 - **For payments of a few cents, people cost more than the thefts.** [This page](docs/holds.md#what-it-saves-and-what-it-costs) shows from where on it pays off.
+
+- **One machine with 4 cores answers 100 checks a second within 50 milliseconds.** Our goal is 500. [Our load test](docs/service.md#how-fast-it-is).
 
 ## Docs
 
