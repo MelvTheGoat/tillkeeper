@@ -4,7 +4,6 @@ import argparse
 import asyncio
 import base64
 import logging
-import os
 import secrets
 import sys
 from pathlib import Path
@@ -13,17 +12,16 @@ import httpx
 import uvicorn
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from tillkeeper.contracts import BASE_SEPOLIA, TillkeeperError
+from tillkeeper.contracts import TillkeeperError
 from tillkeeper.service.checks import Checks
 from tillkeeper.service.config import read_settings
 from tillkeeper.service.db import connect, migrate
 from tillkeeper.service.login import PersonCaller
 from tillkeeper.service.owner import OwnerActions, create_owner
-from tillkeeper.service.settle import EvmChain, Settler, SignerClient
+from tillkeeper.service.settle import make_settler
 
 log = logging.getLogger("tillkeeper")
 SECONDS_BETWEEN_RUNS = 10
-PUBLIC_NODE = "https://sepolia.base.org"
 
 
 def new_keys(folder: Path) -> None:
@@ -52,14 +50,8 @@ async def work() -> None:
     settings = read_settings()
     pool = await connect(settings.database_url, size=4)
     await migrate(pool)
-    nodes = {BASE_SEPOLIA: os.environ.get("TILLKEEPER_BASE_SEPOLIA_NODE", PUBLIC_NODE)}
-    if extra := os.environ.get("TILLKEEPER_LOCAL_CHAIN_NODE"):
-        nodes["eip155:31337"] = extra
     async with httpx.AsyncClient(timeout=10) as http:
-        signer = None
-        if settings.signer_url and settings.signer_secret:
-            signer = SignerClient(http, settings.signer_url, settings.signer_secret)
-        settler = Settler(pool, signer, EvmChain(http, nodes))
+        settler = make_settler(pool, http, settings)
         checks = Checks(pool, settings.token_key)
         while True:
             try:

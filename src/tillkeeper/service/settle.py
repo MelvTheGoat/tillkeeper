@@ -11,22 +11,20 @@ spent. An agent's word is never enough.
 
 import asyncio
 import logging
+from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Any, Protocol
 
 import asyncpg
 import httpx
 
 from tillkeeper.service import budget
+from tillkeeper.service.config import LOOK_AGAIN, SETTLE_DELAY, Settings
 from tillkeeper.service.db import Pool, log_event
 
 log = logging.getLogger("tillkeeper")
 
-SETTLE_DELAY = timedelta(seconds=60)
-"""Extra time after a signature expires, so that the blockchain has final answers."""
-LOOK_AGAIN = timedelta(seconds=30)
-"""How long a payment that cannot be settled yet waits for the next try."""
 AT_ONCE = 20
 # The first 4 bytes of the hash of "authorizationState(address,bytes32)", from EIP-3009.
 _AUTHORIZATION_STATE = "0xe94a0102"
@@ -76,7 +74,7 @@ class SignerClient:
 class EvmChain:
     """Asks a blockchain node if a signed transfer was used."""
 
-    def __init__(self, http: httpx.AsyncClient, nodes: dict[str, str]) -> None:
+    def __init__(self, http: httpx.AsyncClient, nodes: Mapping[str, str]) -> None:
         self._http, self._nodes = http, nodes
 
     async def was_paid(self, signed: Signed) -> bool:
@@ -108,6 +106,14 @@ class EvmChain:
         reply = await self._http.post(node, json=body)
         reply.raise_for_status()
         return reply.json()["result"]
+
+
+def make_settler(pool: Pool, http: httpx.AsyncClient, settings: Settings) -> "Settler":
+    """Build a settler that asks the signer and the nodes from the settings."""
+    signer = None
+    if settings.signer_url and settings.signer_secret:
+        signer = SignerClient(http, settings.signer_url, settings.signer_secret)
+    return Settler(pool, signer, EvmChain(http, settings.nodes))
 
 
 class Settler:

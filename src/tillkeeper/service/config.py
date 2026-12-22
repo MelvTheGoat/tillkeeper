@@ -3,16 +3,23 @@
 import base64
 import os
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import timedelta
 from pathlib import Path
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
+from tillkeeper.contracts import BASE_SEPOLIA
+
+PUBLIC_NODE = "https://sepolia.base.org"
 TOKEN_LIFE = timedelta(seconds=60)
 TOKEN_LIFE_AFTER_APPROVAL = timedelta(minutes=5)
 SIGNATURE_LIFE = timedelta(minutes=5)
 """The longest a signed payment can stay valid. The signer has the same limit."""
+SETTLE_DELAY = timedelta(seconds=60)
+"""Extra time after a signature expires, so that the blockchain has final answers."""
+LOOK_AGAIN = timedelta(seconds=30)
+"""How long a payment that cannot be settled yet waits for the next try."""
 LOGIN_LIFE = timedelta(hours=12)
 
 
@@ -25,6 +32,8 @@ class Settings:
     token_key: Ed25519PrivateKey
     signer_url: str | None = None
     signer_secret: str | None = None
+    nodes: Mapping[str, str] = field(default_factory=dict)
+    """A blockchain node for each network."""
     checks_per_second: int = 50
     """How many requests one key may make each second."""
 
@@ -40,11 +49,15 @@ def read_settings(env: Mapping[str, str] = os.environ) -> Settings:
     missing = [name for name in needed if not env.get(name)]
     if missing:
         raise SystemExit(f"Set these environment variables: {', '.join(missing)}")
+    nodes = {BASE_SEPOLIA: env.get("TILLKEEPER_BASE_SEPOLIA_NODE", PUBLIC_NODE)}
+    if local := env.get("TILLKEEPER_LOCAL_CHAIN_NODE"):
+        nodes["eip155:31337"] = local
     return Settings(
         database_url=env["TILLKEEPER_DATABASE_URL"],
         redis_url=env["TILLKEEPER_REDIS_URL"],
         token_key=read_key(Path(env["TILLKEEPER_TOKEN_KEY_FILE"])),
         signer_url=env.get("TILLKEEPER_SIGNER_URL"),
         signer_secret=env.get("TILLKEEPER_SIGNER_SECRET"),
+        nodes=nodes,
         checks_per_second=int(env.get("TILLKEEPER_CHECKS_PER_SECOND", "50")),
     )
