@@ -126,6 +126,9 @@ def _parser() -> argparse.ArgumentParser:
     schema = add("schema", "print the format of a request or an answer, as JSON Schema")
     schema.add_argument("name", choices=list(SCHEMAS))
     add("mcp", "run the MCP server on standard input and output")
+    cards = add("cards", "run the card gateway, which answers a card company")
+    cards.add_argument("--host", default="127.0.0.1")
+    cards.add_argument("--port", type=int, default=8403)
     serve = add("serve", "run the service. It needs PostgreSQL and Redis")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8400)
@@ -265,6 +268,13 @@ def run(arguments: Sequence[str] | None = None) -> int:
             from tillkeeper.mcp_server import run_on_stdio
 
             asyncio.run(run_on_stdio(Remote.from_environment()))
+            return 0
+        elif args.command == "cards":
+            import uvicorn
+
+            from tillkeeper.card_gateway import from_environment
+
+            uvicorn.run(from_environment(), host=args.host, port=args.port, access_log=False)
             return 0
         elif args.command == "serve":
             module = "tillkeeper.service"
