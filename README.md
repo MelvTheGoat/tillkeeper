@@ -29,6 +29,8 @@ It also forecasts what each agent will spend, and warns the owner before a budge
 | [Risk model](docs/models.md) | Works. It learned only from simulated payments |
 | [Forecast, slow-drain test and payee trust score](docs/forecast.md) | Work |
 | [Holds, costs, webhooks and downtime](docs/holds.md) | Work. There is no web page for people yet |
+| [Learning from what became of payments](docs/learning.md) | Works in tests. It has never seen a real payment |
+| [Dashboards and alerts](docs/runbook.md) | Work |
 | Website | Planned |
 
 ## The problem
@@ -99,6 +101,9 @@ make check
 - [How it is built](docs/architecture.md)
 - [The risk model](docs/models.md)
 - [Forecasts, slow drains and payees](docs/forecast.md)
+- [Holds, costs and webhooks](docs/holds.md)
+- [How the model learns](docs/learning.md)
+- [Dashboards, alerts and what to do](docs/runbook.md)
 - [The formats](docs/contracts.md)
 - [Other tools](docs/alternatives.md)
 - [Facts we rely on](docs/sources.md)
