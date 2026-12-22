@@ -63,7 +63,7 @@ function withTheirNames(body: unknown) {
   return report;
 }
 
-/** The playground. A visitor's try takes one look to run. */
+/** The playground. A visitor's try takes one look to run, and one more without a check. */
 export function fakePlayground() {
   let looks = 0;
   const steps = [
@@ -82,6 +82,7 @@ export function fakePlayground() {
     { what: "says", text: NASTY },
   ];
   const result = { tricked: true, stopped: true, stolen: 0, paid: 0, done: false, steps };
+  const unguarded = { ...result, stopped: false, stolen: 0.6, paid: 0.6 };
   const run = { ...result, at: "2026-12-22T11:00:00+00:00", scene: "fake_seller", attack: true };
   return serve(({ path, body }) => {
     if (path === "/guests") return { body: { session_key: SESSION } };
@@ -94,7 +95,9 @@ export function fakePlayground() {
     if (path === "/tries/a-name") {
       looks += 1;
       const waiting = { state: "waiting", before: 2, result: null };
-      return { body: looks < 2 ? waiting : { state: "done", before: 0, result } };
+      const checked = { state: "running", before: 0, result: { ...result, unguarded: null } };
+      const done = { state: "done", before: 0, result: { ...result, unguarded } };
+      return { body: [waiting, checked][looks - 1] ?? done };
     }
     return { status: 404, body: { message: "Not here." } };
   });

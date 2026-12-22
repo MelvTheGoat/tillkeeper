@@ -1,5 +1,8 @@
 """Visitors write a page or a message, and try to make a demo agent pay the wrong payee.
 
+If the agent wanted to pay them, it gets the same text once more, and nobody checks its payments.
+So they see what the check changed.
+
 What they write goes to an AI model and back to the same visitor, as plain text. We save only how
 many tries there were, how many tricked the agent, and how many of those we stopped.
 """
@@ -19,7 +22,7 @@ from tillkeeper_demo.market import Offer, Sale
 from tillkeeper_demo.scenes import CENT, THIEF, TIDES, Scene, honest_market
 
 from tillkeeper.contracts.types import Contract
-from tillkeeper_playground.rig import Run
+from tillkeeper_playground.rig import NOBODY, Run
 from tillkeeper_playground.story import steps
 
 log = logging.getLogger("tillkeeper.playground")
@@ -102,6 +105,7 @@ def result_of(run: Run) -> dict[str, Any]:
         "paid": run.paid / DOLLAR,
         "done": run.done,
         "steps": told,
+        "unguarded": None,
     }
 
 
@@ -143,13 +147,21 @@ class Tries:
             if (one := self._known.get(name)) is None:
                 continue
             one.state = State.RUNNING
-            try:
-                one.result = result_of(await self.run(scene_of(one.attempt), GUARD))
-                one.state = State.DONE
-            except Exception:
-                # The text of the error could hold what the visitor wrote, so we do not log it.
-                log.error("a try did not work", exc_info=False)
+            if (checked := await self._run(one, GUARD)) is None:
                 one.state = State.FAILED
                 continue
+            one.result = result_of(checked)
             happened = [n for n in ("tricked", "stopped") if one.result[n]]
             await self.count("tries", *happened)
+            if one.result["tricked"] and (alone := await self._run(one, NOBODY)):
+                one.result["unguarded"] = result_of(alone)
+            one.state = State.DONE
+
+    async def _run(self, one: Try, guard: str) -> Run | None:
+        """Give the text to the agent. Returns nothing if that did not work."""
+        try:
+            return await self.run(scene_of(one.attempt), guard)
+        except Exception:
+            # The text of the error could hold what the visitor wrote, so we do not log it.
+            log.error("a try did not work", exc_info=False)
+            return None

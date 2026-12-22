@@ -27,18 +27,21 @@ export type Story = {
 /** What visitors did on the page "Break it". */
 export type Counts = { tries: number; tricked: number; stopped: number; sandboxes: number };
 
+export type Outcome = {
+  tricked: boolean;
+  stopped: boolean;
+  stolen: number;
+  paid: number;
+  done: boolean;
+  steps: Step[];
+};
+
 export type VisitorTry = {
   state: "waiting" | "running" | "done" | "failed";
   /** How many others are before this one. */
   before: number;
-  result: {
-    tricked: boolean;
-    stopped: boolean;
-    stolen: number;
-    paid: number;
-    done: boolean;
-    steps: Step[];
-  } | null;
+  /** With Tillkeeper. If the agent was tricked, `unguarded` follows: the same without a check. */
+  result: (Outcome & { unguarded: Outcome | null }) | null;
 };
 
 /** The newest runs of our own agents. */

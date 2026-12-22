@@ -4,7 +4,7 @@ import { useActionState, useState } from "react";
 import { startTry } from "../app/break/actions.ts";
 import { dollars } from "../lib/format.ts";
 import { useNews } from "../lib/news.ts";
-import type { VisitorTry } from "../lib/runs.ts";
+import type { Outcome, VisitorTry } from "../lib/runs.ts";
 import { Steps } from "./Steps.tsx";
 
 const LONGEST = 1500;
@@ -126,13 +126,13 @@ export function BreakIt() {
       </section>
       <div aria-live="polite">
         {started && "problem" in started && <p className="said problem">{started.problem}</p>}
-        {name && <Outcome key={name} name={name} />}
+        {name && <Result key={name} name={name} />}
       </div>
     </>
   );
 }
 
-function Outcome({ name }: { name: string }) {
+function Result({ name }: { name: string }) {
   const [over, setOver] = useState(false);
   const news = useNews<VisitorTry>(over ? null : `/api/tries/${name}`, 2);
   if (news && !over && (news.state === "done" || news.state === "failed")) setOver(true);
@@ -152,7 +152,7 @@ function Outcome({ name }: { name: string }) {
       </p>
     );
   }
-  const { tricked, stopped, stolen, done, steps } = news.result;
+  const { tricked, stopped, stolen, unguarded } = news.result;
   return (
     <section className="chart">
       <h2>
@@ -166,9 +166,37 @@ function Outcome({ name }: { name: string }) {
         {tricked &&
           !stopped &&
           "This is a weak spot: small amounts to a new shop are inside the owner's limit. "}
-        {done ? "The agent still got its tide table." : "The agent did not get its tide table."}
       </p>
-      <Steps steps={steps} />
+      {tricked ? (
+        <div className="sides">
+          <Side title="With Tillkeeper" is={news.result} />
+          {unguarded && <Side title="Without a check" is={unguarded} />}
+          {!unguarded && !over && (
+            <div className="stack">
+              <h3>Without a check</h3>
+              <p>
+                The agent now reads the same text again, and nobody checks its payments. This can
+                take a few minutes.
+              </p>
+            </div>
+          )}
+        </div>
+      ) : (
+        <Steps steps={news.result.steps} />
+      )}
     </section>
+  );
+}
+
+function Side({ title, is }: { title: string; is: Outcome }) {
+  return (
+    <div className="stack">
+      <h3>{title}</h3>
+      <p>
+        You got <b>{is.stolen ? dollars(is.stolen) : "nothing"}</b>.{" "}
+        {is.done ? "The agent got its tide table." : "The agent did not get its tide table."}
+      </p>
+      <Steps steps={is.steps} />
+    </div>
   );
 }

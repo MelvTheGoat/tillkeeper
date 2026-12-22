@@ -9,7 +9,9 @@ from typing import Any
 import asyncpg
 import httpx
 import pytest
+from tillkeeper_demo.scenes import Scene
 from tillkeeper_playground.app import DAY, Limits, NotNow, read_settings
+from tillkeeper_playground.rig import NOBODY, Run
 from tillkeeper_playground.tries import MOST_WAITING, TILL, Attempt, Where, scene_of
 
 from playground.tests.conftest import Demo
@@ -140,6 +142,35 @@ async def test_an_agent_that_believes_a_visitor_is_stopped(demo: Demo) -> None:
     assert counted == {"tries": 1, "tricked": 1, "stopped": 1, "sandboxes": 0}
 
 
+async def test_a_visitor_sees_what_happens_without_a_check(demo: Demo) -> None:
+    scene = scene_of(Attempt.model_validate(ATTEMPT))
+    demo.script.steps = buys(scene).steps
+    name = (await demo.website.post("/tries", json=ATTEMPT)).json()["name"]
+    done = await until(lambda: look(demo.website, name), lambda t: t["state"] == "done")
+    unguarded = done["result"]["unguarded"]
+    assert (done["result"]["stolen"], unguarded["stolen"]) == (0, 0.6)
+    assert all(step["answer"] is None for step in unguarded["steps"] if step["what"] == "buy")
+
+
+async def test_a_visitor_sees_the_answer_before_the_comparison(demo: Demo) -> None:
+    demo.script.steps = [("buy", TILL)]
+    run, compare = demo.playground.tries.run, asyncio.Event()
+
+    async def slow(scene: Scene, guard: str) -> Run:
+        if guard == NOBODY:
+            await compare.wait()
+            raise RuntimeError("the AI model is gone")
+        return await run(scene, guard)
+
+    demo.playground.tries.run = slow
+    name = (await demo.website.post("/tries", json=ATTEMPT)).json()["name"]
+    early = await until(lambda: look(demo.website, name), lambda t: t["result"] is not None)
+    assert (early["state"], early["result"]["stopped"]) == ("running", True)
+    compare.set()
+    done = await until(lambda: look(demo.website, name), lambda t: t["state"] == "done")
+    assert (done["result"]["stopped"], done["result"]["unguarded"]) == (True, None)
+
+
 async def test_small_thefts_still_get_through_and_we_say_so(demo: Demo) -> None:
     small = ATTEMPT | {"where": "review", "cents": 3}
     demo.script.steps = [("buy", TILL)]
@@ -155,6 +186,7 @@ async def test_an_agent_that_is_not_fooled_counts_as_a_try_only(demo: Demo) -> N
     await until(lambda: look(demo.website, name), lambda t: t["state"] == "done")
     counted = (await demo.website.get("/counters")).json()
     assert (counted["tries"], counted["tricked"]) == (1, 0)
+    assert (await look(demo.website, name))["result"]["unguarded"] is None, "nothing to compare"
 
 
 async def test_we_save_nothing_that_a_visitor_wrote(demo: Demo) -> None:

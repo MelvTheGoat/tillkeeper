@@ -168,6 +168,9 @@ test("a visitor tries to trick the agent, and the text stays text", async () => 
       cents: 60,
     });
     assert.equal(await page.getByText(NASTY).count(), 3, "the form, the page and the agent");
+    await page.getByText("nobody checks its payments").waitFor();
+    await page.getByText("You got $0.60").waitFor();
+    assert.equal(await page.getByText(NASTY).count(), 5, "the same twice");
   });
 });
 

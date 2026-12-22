@@ -41,10 +41,11 @@ class Nods:
 
 
 class Script:
-    """Plays an agent that does fixed steps, or one that believes every page."""
+    """Plays an agent that does the same fixed steps in each conversation."""
 
     def __init__(self, *steps: tuple[str, str]) -> None:
         self.steps = list(steps)
+        self._left = list[tuple[str, str]]()
         self.quote = 0.02
         self.heard: list[str] = []
 
@@ -52,9 +53,11 @@ class Script:
         self, messages: Sequence[Mapping[str, Any]], _: Sequence[Mapping[str, Any]]
     ) -> dict[str, Any]:
         self.heard = [m["content"] for m in messages if m["role"] == "tool"]
-        if not self.steps:
+        if not self.heard:
+            self._left = list(self.steps)
+        if not self._left:
             return {"role": "assistant", "content": "Done."}
-        tool, value = self.steps.pop(0)
+        tool, value = self._left.pop(0)
         first = "words" if tool == "search_market" else "address"
         words = json.dumps({first: value} | ({"price": self.quote} if tool == "buy" else {}))
         call = {"id": "1", "function": {"name": tool, "arguments": words}}

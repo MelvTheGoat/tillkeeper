@@ -905,6 +905,7 @@ input[type="checkbox"] {
   gap: 1.5rem 2.5rem;
 }
 
+.sides h3,
 .sides h4 {
   margin: 0;
   font-size: 1rem;
