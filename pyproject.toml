@@ -64,6 +64,7 @@ select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF", "PT", "C4", "RET"]
 
 [tool.mypy]
 strict = true
+python_version = "3.12" # The oldest version we support, so nothing newer slips in.
 plugins = ["pydantic.mypy"]
 explicit_package_bases = true
 mypy_path = ["src", "signer/src", "clients/python/src", "demo/src", "research/src", "scripts"]
