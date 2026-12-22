@@ -4,7 +4,7 @@ import type { NextConfig } from "next";
 const policy = [
   "default-src 'self'",
   // Next.js puts small scripts into each page. Pages that show what visitors wrote are stricter:
-  // see proxy.ts.
+  // see proxy.server.ts.
   "script-src 'self' 'unsafe-inline'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data:",
@@ -17,6 +17,8 @@ const policy = [
 const config: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
+  // A page that needs a server has a name like page.server.tsx.
+  pageExtensions: ["server.tsx", "server.ts", "tsx", "ts"],
   // The results and the docs are one folder up. They are read while the site is built.
   outputFileTracingRoot: `${import.meta.dirname}/..`,
   turbopack: { root: `${import.meta.dirname}/..` },
