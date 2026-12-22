@@ -68,6 +68,10 @@ class ReasonCode(StrEnum):
     APPROVED_BY_PERSON = "approved_by_person"
     REFUSED_BY_PERSON = "refused_by_person"
     NO_ANSWER = "no_answer"
+    NOT_COLLECTED = "not_collected"
+    CLEARED_BY_PERSON = "cleared_by_person"
+    PAYEE_REFUSED = "payee_refused"
+    AGENT_REFUSED = "agent_refused"
 
 
 Value = int | float | Decimal | timedelta
@@ -121,6 +125,11 @@ SENTENCES: dict[ReasonCode, str] = {
     ReasonCode.APPROVED_BY_PERSON: "A person approved this payment.",
     ReasonCode.REFUSED_BY_PERSON: "A person refused this payment.",
     ReasonCode.NO_ANSWER: "Nobody answered in time, so the payment was not made.",
+    ReasonCode.NOT_COLLECTED: "A person said yes, but the agent did not come back in time.",
+    ReasonCode.CLEARED_BY_PERSON: "A person said yes to payments like this in the last 24 hours.",
+    ReasonCode.PAYEE_REFUSED: "A person said no to this payee in the last 24 hours.",
+    ReasonCode.AGENT_REFUSED: "A person said no to unusual payments by this agent in the last"
+    " 24 hours.",
 }
 
 _STEPS = ((86400, "day"), (3600, "hour"), (60, "minute"), (1, "second"))

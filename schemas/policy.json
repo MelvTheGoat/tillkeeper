@@ -90,6 +90,96 @@
       "title": "AssetAllowed",
       "type": "object"
     },
+    "CostSettings": {
+      "additionalProperties": false,
+      "description": "What mistakes cost this owner, in the owner's currency.\n\nWhat you leave out comes from `src/tillkeeper/risk/costs.toml`, which explains each number.",
+      "properties": {
+        "person_minute": {
+          "anyOf": [
+            {
+              "pattern": "^(0|[1-9][0-9]{0,17})(\\.[0-9]{1,18})?$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Person Minute"
+        },
+        "minutes_to_answer": {
+          "anyOf": [
+            {
+              "maximum": 1440,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Minutes To Answer"
+        },
+        "unanswered_share": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unanswered Share"
+        },
+        "person_sees_it": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Person Sees It"
+        },
+        "stopped_task": {
+          "anyOf": [
+            {
+              "pattern": "^(0|[1-9][0-9]{0,17})(\\.[0-9]{1,18})?$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Stopped Task"
+        },
+        "follow_up_share": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Follow Up Share"
+        }
+      },
+      "title": "CostSettings",
+      "type": "object"
+    },
     "Limits": {
       "additionalProperties": false,
       "description": "Limits that always hold together. The tightest one wins.",
@@ -290,6 +380,17 @@
       "default": {
         "budget_chance": 0.5,
         "slow_drain_days": 100
+      }
+    },
+    "costs": {
+      "$ref": "#/$defs/CostSettings",
+      "default": {
+        "person_minute": null,
+        "minutes_to_answer": null,
+        "unanswered_share": null,
+        "person_sees_it": null,
+        "stopped_task": null,
+        "follow_up_share": null
       }
     },
     "assets": {

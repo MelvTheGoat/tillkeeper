@@ -7,14 +7,14 @@ plain facts give.
 """
 
 import math
-from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, replace
 from functools import cache
 from pathlib import Path
 from typing import Any
 
 from tillkeeper.contracts import PaymentRequest, Reason, Verdict
-from tillkeeper.risk.explain import explain
+from tillkeeper.risk.explain import Covers, explain, what_it_points_at
 from tillkeeper.risk.features import NAMES, read_features, without_claims
 from tillkeeper.risk.memory import AgentMemory, Around
 from tillkeeper.risk.trees import BadModelError, Forest, Scale, read_file, read_forest, read_scale
@@ -31,6 +31,9 @@ class Risk:
     verdict: Verdict = Verdict.ALLOW
     reasons: tuple[Reason, ...] = ()
     """The three main reasons, if the payment is not simply allowed."""
+    points_at: frozenset[Covers] = frozenset()
+    """What the strongest reason is about: the payee or the agent. Both, if the plain facts and the
+    agent's own words point at different things."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -54,15 +57,32 @@ class RiskModel:
         rows = [(r, read_features(r, memory, around)) for r in asked]
         return tuple((self.forest.score(row), r, row) for r, row in rows)
 
-    def judge(self, request: PaymentRequest, memory: AgentMemory, around: Around) -> Risk:
-        """Return the risk, an answer and the reasons for it."""
-        score, seen, row = max(self._both(request, memory, around), key=lambda found: found[0])
-        chance = self.scale.chance(score)
+    def judge(
+        self,
+        request: PaymentRequest,
+        memory: AgentMemory,
+        around: Around,
+        choose: Callable[[float], Verdict] | None = None,
+    ) -> Risk:
+        """Return the risk, an answer and the reasons for it.
+
+        `choose` turns the chance into an answer. Without it, the model's two fixed limits decide.
+        """
+        chance, points_at, found = 0.0, set(), Risk(0.0)
+        for score, seen, row in sorted(self._both(request, memory, around), key=lambda x: x[0]):
+            chance = self.scale.chance(score)
+            verdict = choose(chance) if choose else self._by_limits(score)
+            if verdict is Verdict.ALLOW:
+                continue
+            reasons = explain(seen, memory, around, row, self.forest.parts(row))
+            points_at.add(what_it_points_at(reasons))
+            found = Risk(chance, verdict, reasons)
+        return replace(found, chance=chance, points_at=frozenset(points_at))
+
+    def _by_limits(self, score: float) -> Verdict:
         if score < self.hold_at:
-            return Risk(chance)
-        reasons = explain(seen, memory, around, row, self.forest.parts(row))
-        verdict = Verdict.BLOCK if score >= self.block_at else Verdict.HOLD
-        return Risk(chance, verdict, reasons)
+            return Verdict.ALLOW
+        return Verdict.BLOCK if score >= self.block_at else Verdict.HOLD
 
 
 def read_model(data: Mapping[str, Any]) -> RiskModel:

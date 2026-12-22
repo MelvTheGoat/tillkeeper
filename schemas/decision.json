@@ -160,7 +160,11 @@
         "random_review",
         "approved_by_person",
         "refused_by_person",
-        "no_answer"
+        "no_answer",
+        "not_collected",
+        "cleared_by_person",
+        "payee_refused",
+        "agent_refused"
       ],
       "title": "ReasonCode",
       "type": "string"

@@ -8,6 +8,7 @@ import math
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
 from datetime import timedelta
+from enum import StrEnum
 
 from tillkeeper.contracts import PayeeSource, PaymentRequest, Reason
 from tillkeeper.contracts.codes import ReasonCode, Value, make_reason
@@ -233,3 +234,29 @@ def explain(
     )
     reasons = tuple(reason for _, reason in found[:MOST])
     return reasons or (make_reason(ReasonCode.MODEL_RISK),)
+
+
+class Covers(StrEnum):
+    """What a reason is about, and what a person's answer counts for."""
+
+    PAYMENT = "payment"
+    PAYEE = "payee"
+    AGENT = "agent"
+
+
+_ABOUT_THE_AGENT = frozenset(
+    {
+        ReasonCode.UNUSUAL_SPENDING,
+        ReasonCode.UNUSUAL_SPEED,
+        ReasonCode.UNUSUAL_TIME,
+        ReasonCode.NEW_PLACE,
+        ReasonCode.MANY_NEW_PAYEES,
+        ReasonCode.PAYEES_LINKED,
+    }
+)
+
+
+def what_it_points_at(reasons: Sequence[Reason]) -> Covers:
+    """Say if the strongest reason is about the agent as a whole, or about one payee."""
+    about_agent = bool(reasons) and reasons[0].code in _ABOUT_THE_AGENT
+    return Covers.AGENT if about_agent else Covers.PAYEE

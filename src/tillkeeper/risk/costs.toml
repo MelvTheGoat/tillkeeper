@@ -1,0 +1,32 @@
+# What each kind of mistake costs, in US dollars. The decision engine weighs these numbers.
+# An owner can replace any of them in the policy, under [costs].
+
+[person_minute]
+value = 0.79
+why = "One minute of a person's time"
+source = "Employers in US private industry paid 47.39 dollars for each hour of work in September 2026: https://www.bls.gov/news.release/ecec.htm (read on 22 December 2026)"
+
+[minutes_to_answer]
+value = 2.0
+why = "Minutes that a person needs to look at a question from Tillkeeper"
+source = "assumption"
+
+[unanswered_share]
+value = 0.2
+why = "Share of questions that nobody answers in time. Then nothing is paid"
+source = "assumption"
+
+[person_sees_it]
+value = 0.9
+why = "Share of losses that a person recognises when asked"
+source = "assumption"
+
+[stopped_task]
+value = 7.9
+why = "What it costs to stop an honest payment. Ten minutes: somebody must see why the agent stopped, and finish the task"
+source = "assumption"
+
+[follow_up_share]
+value = 0.025
+why = "Share of what is left of the budget for the next 24 hours that is lost too, once a bad payment gets through. This is what we measure in simulated attacks. A real thief may take all of it: then set 1"
+source = "simulated: results/money.json, what_follows"

@@ -7,7 +7,7 @@ from typing import Annotated, Literal, Self
 from pydantic import Field, ValidationError, field_validator, model_validator
 
 from tillkeeper.contracts.assets import find_asset
-from tillkeeper.contracts.types import Contract, Currency, Name, PositiveMoney
+from tillkeeper.contracts.types import Contract, Currency, Money, Name, PositiveMoney, Share
 
 MAX_WINDOW_HOURS = 24 * 366
 
@@ -106,6 +106,20 @@ class Warnings(Contract):
     A higher number means fewer false warnings, but later ones. 0 turns them off."""
 
 
+class CostSettings(Contract):
+    """What mistakes cost this owner, in the owner's currency.
+
+    What you leave out comes from `src/tillkeeper/risk/costs.toml`, which explains each number.
+    """
+
+    person_minute: Money | None = None
+    minutes_to_answer: Annotated[float, Field(ge=0, le=1440)] | None = None
+    unanswered_share: Share | None = None
+    person_sees_it: Share | None = None
+    stopped_task: Money | None = None
+    follow_up_share: Share | None = None
+
+
 class AgentPolicy(Contract):
     """Extra limits for one agent. They can only tighten the owner's limits."""
 
@@ -125,6 +139,7 @@ class Policy(Contract):
     payees: Payees = Payees()
     risk: RiskSettings = RiskSettings()
     warnings: Warnings = Warnings()
+    costs: CostSettings = CostSettings()
     assets: Annotated[tuple[AssetAllowed, ...], Field(min_length=1)]
     rates: dict[Currency, PositiveMoney] = Field(default_factory=dict)
     """What one unit of another currency is worth in the owner's currency."""
