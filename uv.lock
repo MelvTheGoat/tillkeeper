@@ -3823,6 +3823,11 @@ dependencies = [
     { name = "uvicorn" },
 ]
 
+[package.optional-dependencies]
+parquet = [
+    { name = "polars" },
+]
+
 [package.dev-dependencies]
 dev = [
     { name = "asyncpg-stubs" },
@@ -3848,11 +3853,13 @@ requires-dist = [
     { name = "fastapi", specifier = ">=0.168.4" },
     { name = "httpx", specifier = ">=0.29.0" },
     { name = "mcp", specifier = ">=2.4,<3" },
+    { name = "polars", marker = "extra == 'parquet'", specifier = ">=1.35" },
     { name = "prometheus-client", specifier = ">=0.23" },
     { name = "pydantic", specifier = ">=2.14" },
     { name = "redis", specifier = ">=8.2.1" },
     { name = "uvicorn", specifier = ">=0.58.0" },
 ]
+provides-extras = ["parquet"]
 
 [package.metadata.requires-dev]
 dev = [
