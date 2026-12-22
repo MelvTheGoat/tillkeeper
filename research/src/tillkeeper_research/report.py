@@ -18,6 +18,7 @@ PAGES = (
     "docs/benchmarks.md",
     "docs/models.md",
     "docs/forecast.md",
+    "docs/holds.md",
 )
 _PLACE = re.compile(r"(<!-- table: ([a-z-]+) -->\n).*?(<!-- end -->)", re.DOTALL)
 _NAMES = {"base": "Base", "polygon": "Polygon"}
@@ -595,6 +596,102 @@ def _others(drain: Mapping[str, Any], models: Iterable[Any]) -> Iterable[tuple[s
     yield "The same agents without a drain", f"{chance['share']:.0%}"
 
 
+def dollars(value: float) -> str:
+    """Write an amount in dollars. Below one dollar, show two digits that matter."""
+    size = abs(value)
+    if 0 < size < 0.1:
+        text = f"{float(f'{size:.2g}'):f}".rstrip("0")
+    else:
+        text = f"{size:,.{0 if size >= 100 else 2}f}"
+    return f"{'-' * (value < 0)}${text}"
+
+
+_DECIDERS = (
+    ("rules", "Limits and rules"),
+    ("fixed", "With the model, fixed limits"),
+    ("cheapest", "With the model, cheapest answer"),
+)
+_AT_100 = (
+    ("this_payment_only_100", "Only this payment is lost"),
+    ("cheapest_100", "As in simulated attacks"),
+    ("worst_case_100", "All that is left of the day's budget is lost"),
+)
+
+
+def _money(folder: Path) -> dict[str, Table]:
+    """Make the tables about costs. All of them show simulated payments."""
+    results = json.loads((folder / "money.json").read_text())
+    ways, price = results["ways"], results["dollars_per_honest_payment"]
+    follows = results["what_follows"]
+    settings = {
+        "this_payment_only_100": "0",
+        "cheapest_100": f"{follows['share_of_what_was_left']:.3f}",
+        "worst_case_100": "1",
+    }
+
+    def way(name: str, size: str) -> Mapping[str, Any]:
+        found: Mapping[str, Any] = ways[f"cheapest_{size}" if name == "cheapest" else name]
+        return found
+
+    def rows(attack_share: float) -> Iterable[tuple[str, ...]]:
+        for size in ways["rules"]["sizes"]:
+            for name, label in _DECIDERS:
+                all_shares = way(name, size)["sizes"][size]
+                one = next(o for o in all_shares if o["attack_share"] == attack_share)
+                yield (
+                    f"{dollars(price * int(size))}. {label}",
+                    dollars(one["loss_without"]),
+                    dollars(one["loss"]),
+                    number(one["honest_payments_stopped"]),
+                    number(one["honest_tasks_stopped"]),
+                    number(one["human_minutes"]),
+                    dollars(one["net_saving"]),
+                )
+
+    head = (
+        "Middle payment, and what decides", "Loss without Tillkeeper", "Loss",
+        "Honest payments stopped", "Honest tasks stopped", "Human minutes", "Net saving",
+    )  # fmt: skip
+    common = 0.01
+    return {
+        "money-rare": table(head, rows(0.001)),
+        "money-common": table(head, rows(common)),
+        "money-caught": table(
+            ("Middle payment", *(label for _, label in _DECIDERS)),
+            (
+                (
+                    dollars(price * int(size)),
+                    *(f"{way(name, size)['average_caught']:.0%}" for name, _ in _DECIDERS),
+                )
+                for size in ways["rules"]["sizes"]
+            ),
+        ),
+        "money-limits": table(
+            ("The agent can still spend today", "Ask a person from a chance of", "Block from"),
+            (
+                (
+                    dollars(one["daily_budget"]),
+                    "never" if one["hold"] is None else percent(one["hold"]),
+                    percent(one["block"]),
+                )
+                for one in results["limits"]
+            ),
+        ),
+        "money-follow": table(
+            ("After a bad payment", "`follow_up_share`", "Attacks caught", "Loss",
+             "Honest tasks stopped", "Human minutes", "Net saving"),
+            (
+                (label, settings[name], f"{ways[name]['average_caught']:.0%}",
+                 dollars(one["loss"]), number(one["honest_tasks_stopped"]),
+                 number(one["human_minutes"]), dollars(one["net_saving"]))
+                for name, label in _AT_100
+                for one in ways[name]["sizes"]["100"]
+                if one["attack_share"] == common
+            ),
+        ),
+    }  # fmt: skip
+
+
 def write_tables(folder: Path) -> dict[str, Table]:
     """Make every table from the result files."""
     payments = json.loads((folder / "payments.json").read_text())
@@ -604,6 +701,7 @@ def write_tables(folder: Path) -> dict[str, Table]:
         | _benchmarks(folder)
         | _models(folder)
         | _forecast(folder)
+        | _money(folder)
         | {
             "base-steps": _steps(payments, "base"),
             "polygon-steps": _steps(payments, "polygon"),

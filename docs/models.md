@@ -25,7 +25,7 @@ We ask how many honest working days of an agent may be disturbed:
 - **Hold:** at most 2 in 100 working days of an honest agent have a held payment.
 - **Block:** at most 2 in 1,000 have a blocked payment.
 
-**The live service does not use these limits.** For a real payment it picks [the answer that is expected to cost least](holds.md#how-the-answer-is-chosen), which depends on the amount and the budget. All results on this page are for the fixed limits, so that they can be compared with other work.
+**The live service does not use these limits.** For a real payment it picks [the answer that is expected to cost least](holds.md#how-the-answer-is-chosen), which depends on the amount and the budget. All results on this page are for the fixed limits, so that they can be compared with other work. [This table](holds.md#what-it-saves-and-what-it-costs) shows both ways.
 
 Both numbers are our own choice, set on simulated worlds. We count days and not payments, because a busy agent makes hundreds of payments a day. A false alarm in 1 of 1,000 payments sounds small, and would still stop that agent almost every day.
 

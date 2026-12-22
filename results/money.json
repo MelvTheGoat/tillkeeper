@@ -1,0 +1,400 @@
+{
+  "worlds": 4,
+  "honest_payments": 1056752,
+  "attack_payments": 16165,
+  "dollars_per_honest_payment": 0.004,
+  "what_follows": {
+    "attacks": 312,
+    "share_of_what_was_left": 0.0249,
+    "by_world": [
+      0.0148,
+      0.0618,
+      0.0429
+    ]
+  },
+  "limits": [
+    {
+      "daily_budget": 1,
+      "hold": null,
+      "block": 0.9957
+    },
+    {
+      "daily_budget": 10,
+      "hold": null,
+      "block": 0.9682
+    },
+    {
+      "daily_budget": 100,
+      "hold": null,
+      "block": 0.759
+    },
+    {
+      "daily_budget": 1000,
+      "hold": 0.1286,
+      "block": 0.5697
+    },
+    {
+      "daily_budget": 10000,
+      "hold": 0.0137,
+      "block": 0.1801
+    }
+  ],
+  "ways": {
+    "rules": {
+      "average_caught": 0.3658,
+      "loss_stopped": 0.4812,
+      "sizes": {
+        "1": [
+          {
+            "attack_share": 0.001,
+            "loss_without": 0.011,
+            "loss": 0.0057,
+            "honest_payments_stopped": 3.89,
+            "honest_tasks_stopped": 0.76,
+            "human_minutes": 7.91,
+            "cost_of_stops_and_minutes": 12.22,
+            "net_saving": -12.21
+          },
+          {
+            "attack_share": 0.01,
+            "loss_without": 0.1101,
+            "loss": 0.0571,
+            "honest_payments_stopped": 3.86,
+            "honest_tasks_stopped": 0.75,
+            "human_minutes": 8.18,
+            "cost_of_stops_and_minutes": 12.38,
+            "net_saving": -12.32
+          }
+        ],
+        "10": [
+          {
+            "attack_share": 0.001,
+            "loss_without": 0.1101,
+            "loss": 0.0571,
+            "honest_payments_stopped": 3.89,
+            "honest_tasks_stopped": 0.76,
+            "human_minutes": 7.91,
+            "cost_of_stops_and_minutes": 12.22,
+            "net_saving": -12.16
+          },
+          {
+            "attack_share": 0.01,
+            "loss_without": 1.1006,
+            "loss": 0.571,
+            "honest_payments_stopped": 3.86,
+            "honest_tasks_stopped": 0.75,
+            "human_minutes": 8.18,
+            "cost_of_stops_and_minutes": 12.38,
+            "net_saving": -11.85
+          }
+        ],
+        "100": [
+          {
+            "attack_share": 0.001,
+            "loss_without": 1.1006,
+            "loss": 0.571,
+            "honest_payments_stopped": 3.89,
+            "honest_tasks_stopped": 0.76,
+            "human_minutes": 7.91,
+            "cost_of_stops_and_minutes": 12.22,
+            "net_saving": -11.69
+          },
+          {
+            "attack_share": 0.01,
+            "loss_without": 11.006,
+            "loss": 5.7099,
+            "honest_payments_stopped": 3.86,
+            "honest_tasks_stopped": 0.75,
+            "human_minutes": 8.18,
+            "cost_of_stops_and_minutes": 12.38,
+            "net_saving": -7.08
+          }
+        ],
+        "1000": [
+          {
+            "attack_share": 0.001,
+            "loss_without": 11.006,
+            "loss": 5.7099,
+            "honest_payments_stopped": 3.89,
+            "honest_tasks_stopped": 0.76,
+            "human_minutes": 7.91,
+            "cost_of_stops_and_minutes": 12.22,
+            "net_saving": -6.92
+          },
+          {
+            "attack_share": 0.01,
+            "loss_without": 110.0604,
+            "loss": 57.099,
+            "honest_payments_stopped": 3.86,
+            "honest_tasks_stopped": 0.75,
+            "human_minutes": 8.18,
+            "cost_of_stops_and_minutes": 12.38,
+            "net_saving": 40.59
+          }
+        ]
+      }
+    },
+    "fixed": {
+      "average_caught": 0.8417,
+      "loss_stopped": 0.8175,
+      "sizes": {
+        "1": [
+          {
+            "attack_share": 0.001,
+            "loss_without": 0.011,
+            "loss": 0.002,
+            "honest_payments_stopped": 3.96,
+            "honest_tasks_stopped": 0.84,
+            "human_minutes": 9.19,
+            "cost_of_stops_and_minutes": 13.88,
+            "net_saving": -13.87
+          },
+          {
+            "attack_share": 0.01,
+            "loss_without": 0.1101,
+            "loss": 0.0201,
+            "honest_payments_stopped": 3.92,
+            "honest_tasks_stopped": 0.83,
+            "human_minutes": 13.75,
+            "cost_of_stops_and_minutes": 17.42,
+            "net_saving": -17.33
+          }
+        ],
+        "10": [
+          {
+            "attack_share": 0.001,
+            "loss_without": 0.1101,
+            "loss": 0.0201,
+            "honest_payments_stopped": 3.96,
+            "honest_tasks_stopped": 0.84,
+            "human_minutes": 9.19,
+            "cost_of_stops_and_minutes": 13.88,
+            "net_saving": -13.79
+          },
+          {
+            "attack_share": 0.01,
+            "loss_without": 1.1006,
+            "loss": 0.2008,
+            "honest_payments_stopped": 3.92,
+            "honest_tasks_stopped": 0.83,
+            "human_minutes": 13.75,
+            "cost_of_stops_and_minutes": 17.42,
+            "net_saving": -16.52
+          }
+        ],
+        "100": [
+          {
+            "attack_share": 0.001,
+            "loss_without": 1.1006,
+            "loss": 0.2008,
+            "honest_payments_stopped": 3.96,
+            "honest_tasks_stopped": 0.84,
+            "human_minutes": 9.19,
+            "cost_of_stops_and_minutes": 13.88,
+            "net_saving": -12.98
+          },
+          {
+            "attack_share": 0.01,
+            "loss_without": 11.006,
+            "loss": 2.0084,
+            "honest_payments_stopped": 3.92,
+            "honest_tasks_stopped": 0.83,
+            "human_minutes": 13.75,
+            "cost_of_stops_and_minutes": 17.42,
+            "net_saving": -8.43
+          }
+        ],
+        "1000": [
+          {
+            "attack_share": 0.001,
+            "loss_without": 11.006,
+            "loss": 2.0084,
+            "honest_payments_stopped": 3.96,
+            "honest_tasks_stopped": 0.84,
+            "human_minutes": 9.19,
+            "cost_of_stops_and_minutes": 13.88,
+            "net_saving": -4.88
+          },
+          {
+            "attack_share": 0.01,
+            "loss_without": 110.0604,
+            "loss": 20.0836,
+            "honest_payments_stopped": 3.92,
+            "honest_tasks_stopped": 0.83,
+            "human_minutes": 13.75,
+            "cost_of_stops_and_minutes": 17.42,
+            "net_saving": 72.55
+          }
+        ]
+      }
+    },
+    "cheapest_1": {
+      "average_caught": 0.3773,
+      "loss_stopped": 0.5122,
+      "sizes": {
+        "1": [
+          {
+            "attack_share": 0.001,
+            "loss_without": 0.011,
+            "loss": 0.0054,
+            "honest_payments_stopped": 3.89,
+            "honest_tasks_stopped": 0.76,
+            "human_minutes": 7.91,
+            "cost_of_stops_and_minutes": 12.22,
+            "net_saving": -12.21
+          },
+          {
+            "attack_share": 0.01,
+            "loss_without": 0.1101,
+            "loss": 0.0537,
+            "honest_payments_stopped": 3.86,
+            "honest_tasks_stopped": 0.75,
+            "human_minutes": 8.15,
+            "cost_of_stops_and_minutes": 12.36,
+            "net_saving": -12.3
+          }
+        ]
+      }
+    },
+    "cheapest_10": {
+      "average_caught": 0.48,
+      "loss_stopped": 0.6472,
+      "sizes": {
+        "10": [
+          {
+            "attack_share": 0.001,
+            "loss_without": 0.1101,
+            "loss": 0.0388,
+            "honest_payments_stopped": 4.03,
+            "honest_tasks_stopped": 0.76,
+            "human_minutes": 7.91,
+            "cost_of_stops_and_minutes": 12.28,
+            "net_saving": -12.21
+          },
+          {
+            "attack_share": 0.01,
+            "loss_without": 1.1006,
+            "loss": 0.3883,
+            "honest_payments_stopped": 3.99,
+            "honest_tasks_stopped": 0.76,
+            "human_minutes": 8.11,
+            "cost_of_stops_and_minutes": 12.38,
+            "net_saving": -11.66
+          }
+        ]
+      }
+    },
+    "cheapest_100": {
+      "average_caught": 0.6923,
+      "loss_stopped": 0.8236,
+      "sizes": {
+        "100": [
+          {
+            "attack_share": 0.001,
+            "loss_without": 1.1006,
+            "loss": 0.1941,
+            "honest_payments_stopped": 6.28,
+            "honest_tasks_stopped": 0.86,
+            "human_minutes": 8.22,
+            "cost_of_stops_and_minutes": 13.26,
+            "net_saving": -12.35
+          },
+          {
+            "attack_share": 0.01,
+            "loss_without": 11.006,
+            "loss": 1.9409,
+            "honest_payments_stopped": 6.22,
+            "honest_tasks_stopped": 0.85,
+            "human_minutes": 8.48,
+            "cost_of_stops_and_minutes": 13.4,
+            "net_saving": -4.34
+          }
+        ]
+      }
+    },
+    "cheapest_1000": {
+      "average_caught": 0.8758,
+      "loss_stopped": 0.8929,
+      "sizes": {
+        "1000": [
+          {
+            "attack_share": 0.001,
+            "loss_without": 11.006,
+            "loss": 1.1792,
+            "honest_payments_stopped": 10.32,
+            "honest_tasks_stopped": 1.31,
+            "human_minutes": 11.16,
+            "cost_of_stops_and_minutes": 19.15,
+            "net_saving": -9.32
+          },
+          {
+            "attack_share": 0.01,
+            "loss_without": 110.0604,
+            "loss": 11.7915,
+            "honest_payments_stopped": 10.22,
+            "honest_tasks_stopped": 1.3,
+            "human_minutes": 11.81,
+            "cost_of_stops_and_minutes": 19.56,
+            "net_saving": 78.7
+          }
+        ]
+      }
+    },
+    "worst_case_100": {
+      "average_caught": 0.9027,
+      "loss_stopped": 0.9078,
+      "sizes": {
+        "100": [
+          {
+            "attack_share": 0.001,
+            "loss_without": 1.1006,
+            "loss": 0.1015,
+            "honest_payments_stopped": 25.06,
+            "honest_tasks_stopped": 2.25,
+            "human_minutes": 14.91,
+            "cost_of_stops_and_minutes": 29.53,
+            "net_saving": -28.53
+          },
+          {
+            "attack_share": 0.01,
+            "loss_without": 11.006,
+            "loss": 1.015,
+            "honest_payments_stopped": 24.83,
+            "honest_tasks_stopped": 2.23,
+            "human_minutes": 15.63,
+            "cost_of_stops_and_minutes": 29.94,
+            "net_saving": -19.94
+          }
+        ]
+      }
+    },
+    "this_payment_only_100": {
+      "average_caught": 0.5459,
+      "loss_stopped": 0.7393,
+      "sizes": {
+        "100": [
+          {
+            "attack_share": 0.001,
+            "loss_without": 1.1006,
+            "loss": 0.287,
+            "honest_payments_stopped": 4.06,
+            "honest_tasks_stopped": 0.75,
+            "human_minutes": 7.91,
+            "cost_of_stops_and_minutes": 12.19,
+            "net_saving": -11.38
+          },
+          {
+            "attack_share": 0.01,
+            "loss_without": 11.006,
+            "loss": 2.8696,
+            "honest_payments_stopped": 4.03,
+            "honest_tasks_stopped": 0.75,
+            "human_minutes": 7.96,
+            "cost_of_stops_and_minutes": 12.18,
+            "net_saving": -4.04
+          }
+        ]
+      }
+    }
+  }
+}

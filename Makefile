@@ -41,6 +41,7 @@ results: ## Work out every published number again
 	uv run python scripts/report_benchmarks.py
 	uv run python scripts/report_models.py
 	uv run python scripts/report_forecast.py
+	uv run python scripts/report_money.py
 	uv run --with jax==0.12.2 python scripts/try_sequence_model.py
 
 model: ## Train the risk model again. Takes about ten minutes

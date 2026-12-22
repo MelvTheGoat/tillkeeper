@@ -1,8 +1,10 @@
 """Choosing the answer that costs least, and what a person's answer counts for."""
 
+import json
 import tomllib
 from collections.abc import Callable
 from dataclasses import fields, replace
+from pathlib import Path
 
 import pytest
 from hypothesis import given
@@ -25,6 +27,7 @@ from tillkeeper.risk.decide import (
 from tillkeeper.risk.explain import Covers
 from tillkeeper.risk.model import Risk
 
+ROOT = Path(__file__).parents[2]
 ORDER = [Verdict.ALLOW, Verdict.HOLD, Verdict.BLOCK]
 SHOP, OTHER = "0x" + "c1" * 20, "0x" + "c2" * 20
 CHANCE, MONEY = st.floats(0, 1), st.floats(0, 1e6)
@@ -83,6 +86,11 @@ def test_every_cost_has_a_reason_and_a_source() -> None:
         assert item["source"].startswith(("assumption", "simulated: results/")) or (
             "https://" in item["source"]
         )
+
+
+def test_the_share_that_follows_a_loss_is_the_one_we_measured() -> None:
+    measured = json.loads((ROOT / "results/money.json").read_text())["what_follows"]
+    assert read_costs().follow_up_share == round(measured["share_of_what_was_left"], 3)
 
 
 @pytest.mark.parametrize(

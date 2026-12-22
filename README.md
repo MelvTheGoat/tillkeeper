@@ -56,6 +56,21 @@ The average share of attacks caught, over all attack types:
 
 <!-- end -->
 
+The model stops a payment at fixed limits here, so that others can compare. **The live service also weighs what a stop costs, so it lets more small thefts through.** Simulated attacks caught:
+
+<!-- table: money-caught -->
+
+| Middle payment | Limits and rules | With the model, fixed limits | With the model, cheapest answer |
+| --- | ---: | ---: | ---: |
+| $0.004 | 37% | 84% | 38% |
+| $0.04 | 37% | 84% | 48% |
+| $0.40 | 37% | 84% | 69% |
+| $4.00 | 37% | 84% | 88% |
+
+<!-- end -->
+
+[This page](docs/holds.md#what-it-saves-and-what-it-costs) shows what that saves and costs.
+
 The benchmark is [ACB](docs/benchmarks.md), which others made. The simulated results come from [our own simulator](docs/simulator.md), which also trained the model, so they look better than real life would. [This page](docs/benchmarks.md) shows every attack type, how sure each number is, and where we do badly. Scripts in this repo write every number.
 
 ## Use it

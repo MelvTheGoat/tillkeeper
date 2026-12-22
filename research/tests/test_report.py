@@ -29,6 +29,15 @@ def test_numbers_are_easy_to_read(value: float, text: str) -> None:
     assert report.number(value) == text
 
 
+@pytest.mark.parametrize(
+    ("value", "text"),
+    [(0, "$0.00"), (0.004, "$0.004"), (0.0057, "$0.0057"), (0.04, "$0.04"), (0.4, "$0.40"),
+     (-12.206, "-$12.21"), (1234.5, "$1,234")],
+)  # fmt: skip
+def test_amounts_are_easy_to_read(value: float, text: str) -> None:
+    assert report.dollars(value) == text
+
+
 def test_an_unknown_place_is_a_mistake() -> None:
     with pytest.raises(KeyError):
         report.fill("<!-- table: nothing -->\n<!-- end -->", {})
