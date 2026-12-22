@@ -14,6 +14,9 @@ x-core: &core
     postgres: { condition: service_healthy }
     redis: { condition: service_healthy }
 
+# Checks each second until a part has started, and then only now and then: each check costs time.
+x-often-at-first: &often-at-first { interval: 30s, start_interval: 1s, start_period: 4m }
+
 services:
   postgres:
     image: public.ecr.aws/docker/library/postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
@@ -24,16 +27,14 @@ services:
     volumes: ["postgres:/var/lib/postgresql"]
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "postgres", "-h", "127.0.0.1"]
-      interval: 1s
-      retries: 60
+      <<: *often-at-first
 
   redis:
     image: public.ecr.aws/docker/library/redis:8-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
     ports: ["127.0.0.1:56379:6379"]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
-      interval: 1s
-      retries: 60
+      <<: *often-at-first
 
   api:
     <<: *core
@@ -41,8 +42,7 @@ services:
     ports: ["127.0.0.1:8400:8400"]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8400/health')"]
-      interval: 2s
-      retries: 30
+      <<: *often-at-first
 
   worker:
     <<: *core
@@ -60,8 +60,7 @@ services:
     volumes: ["signer:/data"]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8401/health')"]
-      interval: 2s
-      retries: 30
+      <<: *often-at-first
 
   # Trains a new model every week. It starts only with `make trainer`.
   trainer:
@@ -82,8 +81,7 @@ services:
     volumes: ["./demo/genesis.json:/genesis.json:ro"]
     healthcheck:
       test: ["CMD", "cast", "chain-id"]
-      interval: 1s
-      retries: 60
+      <<: *often-at-first
 
   facilitator:
     profiles: [demo]
@@ -98,8 +96,7 @@ services:
       chain: { condition: service_healthy }
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8501/health')"]
-      interval: 2s
-      retries: 30
+      <<: *often-at-first
 
   shop:
     profiles: [demo]
@@ -114,8 +111,7 @@ services:
       facilitator: { condition: service_healthy }
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8500/health')"]
-      interval: 2s
-      retries: 30
+      <<: *often-at-first
 
   # An AI model on your own machine, for the live agents. Put a GGUF file in data/models.
   model:
@@ -128,8 +124,7 @@ services:
     volumes: ["./data/models:/models:ro"]
     healthcheck:
       test: ["CMD", "curl", "-sf", "http://127.0.0.1:8080/health"]
-      interval: 2s
-      retries: 120
+      <<: *often-at-first
 
 secrets:
   token_key: { file: .local/token.key }
