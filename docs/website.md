@@ -27,6 +27,8 @@ Then open http://127.0.0.1:3300. This starts the service, a test chain with made
 | Results | All results, weak spots included | Each chart has its label |
 | Docs | These pages. Add `.md` to an address for plain Markdown | |
 
+The numbers come from the files in [`results/`](../results). Scripts write those files. Nobody types a number into a page.
+
 ## For your own Tillkeeper
 
 The website needs one setting: `TILLKEEPER_URL`, the address of your service. Then people log in with the owner, name and password that you made with [`make owner`](service.md#create-your-own-owner).

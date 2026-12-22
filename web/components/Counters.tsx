@@ -11,7 +11,7 @@ export function Counters({ from }: { from?: Counts }) {
   if (!counts) return null;
   const { tries, tricked, stopped } = counts;
   return (
-    <div className="stack">
+    <>
       <div className="figures">
         <Count of={tries}>{tries === 1 ? "try" : "tries"} by visitors</Count>
         <Count of={tricked}>made the agent want to pay the wrong shop</Count>
@@ -20,7 +20,7 @@ export function Counters({ from }: { from?: Counts }) {
       <p className="small soft">
         <Kind of="visitors" /> Counted since this website started.
       </p>
-    </div>
+    </>
   );
 }
 
