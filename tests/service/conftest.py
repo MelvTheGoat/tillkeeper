@@ -17,6 +17,7 @@ from fastapi import FastAPI
 from redis.asyncio import Redis
 
 from tillkeeper.contracts import PaymentRequest
+from tillkeeper.risk.model import load_model
 from tillkeeper.service.api import make_app
 from tillkeeper.service.checks import Checks
 from tillkeeper.service.config import Settings
@@ -100,6 +101,12 @@ def checks(pool: Pool, token_key: Ed25519PrivateKey) -> Checks:
 
 
 @pytest.fixture
+def model_checks(pool: Pool, token_key: Ed25519PrivateKey) -> Checks:
+    """Return the check with the risk model that we ship."""
+    return Checks(pool, token_key, load_model())
+
+
+@pytest.fixture
 def owner(pool: Pool) -> OwnerActions:
     """Return what a person can do."""
     return OwnerActions(pool)
@@ -117,6 +124,9 @@ def pay(payment: dict[str, Any]) -> Callable[..., PaymentRequest]:
         return PaymentRequest.model_validate(base | changes)
 
     return build
+
+
+SHOP = "0x" + "ab" * 20
 
 
 type TimeMachine = Callable[[timedelta], Awaitable[None]]

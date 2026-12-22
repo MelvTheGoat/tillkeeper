@@ -42,7 +42,9 @@ SELECT
     (SELECT count(DISTINCT owner) FROM
         (SELECT owner FROM paid_payees WHERE payee = $3 AND owner <> $1 LIMIT 1000) p) AS others,
     (SELECT array_agg(usd) FROM
-        (SELECT usd FROM paid_prices WHERE offer = $4 AND owner <> $1 LIMIT 100) q) AS prices
+        (SELECT usd FROM paid_prices WHERE offer = $4 AND owner <> $1 LIMIT 100) q) AS prices,
+    facts.first_seen, facts.buyers_per_day, facts.came_back_share
+FROM (SELECT 1) AS one LEFT JOIN payee_facts facts ON facts.payee = $3
 """
 _LEARN = """
 WITH remembered AS (
@@ -99,6 +101,9 @@ async def look(
         payee=PayeeFacts(
             owner_count=row["owner_count"],
             others=row["others"] if row["owners"] >= MANY_OWNERS else None,
+            first_seen=row["first_seen"].timestamp() if row["first_seen"] else None,
+            payers_per_day=row["buyers_per_day"],
+            repeat_share=row["came_back_share"],
         ),
         price=PriceFacts(statistics.median(prices), len(prices))
         if len(prices) >= FEWEST_OWNERS

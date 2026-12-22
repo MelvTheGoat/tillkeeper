@@ -19,6 +19,7 @@ from tillkeeper.service.config import Settings, read_settings
 from tillkeeper.service.db import Pool, connect, migrate
 from tillkeeper.service.login import PersonCaller
 from tillkeeper.service.owner import OwnerActions, create_owner
+from tillkeeper.service.payees import load_facts
 from tillkeeper.service.sanctions import keep_fresh
 from tillkeeper.service.settle import make_settler
 
@@ -94,6 +95,16 @@ async def add_key(owner: str, name: str, agent: str) -> None:
     print(key)
 
 
+async def load_payees(path: Path) -> None:
+    """Load what the public blockchain shows about payees."""
+    pool = await connect(read_settings().database_url, size=1)
+    await migrate(pool)
+    async with pool.acquire() as connection:
+        count = await load_facts(connection, path)
+    await pool.close()
+    print(f"Loaded facts about {count} payees.")
+
+
 def main() -> None:
     """Read the command and run it."""
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -115,6 +126,8 @@ def main() -> None:
     key.add_argument("owner")
     key.add_argument("name", help="the person who asks for it, for the log")
     key.add_argument("agent")
+    payees = commands.add_parser("load-payees", help="load public facts about payees from a file")
+    payees.add_argument("file", type=Path)
     args = parser.parse_args()
     if args.command == "api":
         uvicorn.run(
@@ -131,6 +144,8 @@ def main() -> None:
         new_keys(args.folder)
     elif args.command == "create-key":
         asyncio.run(add_key(args.owner, args.name, args.agent))
+    elif args.command == "load-payees":
+        asyncio.run(load_payees(args.file))
     else:
         asyncio.run(add_owner(args.owner, args.name, args.policy))
 

@@ -584,6 +584,122 @@
         }
       }
     },
+    "/v1/payees": {
+      "get": {
+        "tags": [
+          "agents"
+        ],
+        "summary": "Look Up Payee",
+        "description": "See what is known about a payee before you pay it.",
+        "operationId": "look_up_payee_v1_payees_get",
+        "parameters": [
+          {
+            "name": "payee",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256,
+              "pattern": "^\\S+$",
+              "title": "Payee"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayeeView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not_logged_in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "retry_key_reused, already_answered, token_used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "invalid_request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "too_many_requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal_error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/login": {
       "post": {
         "tags": [
@@ -2291,6 +2407,84 @@
         ],
         "title": "PayeeSource",
         "description": "Where the agent says it got the payee from."
+      },
+      "PayeeView": {
+        "properties": {
+          "payee": {
+            "type": "string",
+            "title": "Payee"
+          },
+          "trust": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Trust",
+            "description": "From 0 to 100. A payee that we know nothing about gets 33. A high score does not mean that a payment is allowed: always call check_payment."
+          },
+          "because": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Because",
+            "description": "What the score is based on, in plain English."
+          },
+          "blocked": {
+            "type": "boolean",
+            "title": "Blocked",
+            "description": "True if the owner or the sanctions list stops payments to it."
+          },
+          "paid_by_you": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Paid By You",
+            "description": "Payments that this agent made to it. For a person: all agents of the owner."
+          },
+          "complaints": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Complaints",
+            "description": "Times that an agent of the owner said that nothing came, or something worse."
+          },
+          "first_seen": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Seen",
+            "description": "When the public blockchain first shows it."
+          },
+          "facts_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Facts From",
+            "description": "The day of the public facts. Empty if there are none."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "payee",
+          "trust",
+          "because",
+          "blocked",
+          "paid_by_you",
+          "complaints"
+        ],
+        "title": "PayeeView",
+        "description": "What Tillkeeper knows about a payee. Nothing here comes from the payee itself."
       },
       "PaymentRequest": {
         "properties": {

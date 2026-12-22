@@ -8,7 +8,7 @@ from dataclasses import dataclass, replace
 from typing import Annotated
 
 import httpx
-from fastapi import APIRouter, Depends, FastAPI, Path, Request, Response
+from fastapi import APIRouter, Depends, FastAPI, Path, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import Field
@@ -24,6 +24,7 @@ from tillkeeper.contracts import (
     Me,
     OutcomeBody,
     OutcomeKind,
+    PayeeView,
     PaymentRequest,
     TillkeeperError,
 )
@@ -42,6 +43,7 @@ from tillkeeper.service.owner import (
     Stop,
     read_budget,
 )
+from tillkeeper.service.payees import look_up
 from tillkeeper.service.risk import place_of
 from tillkeeper.service.sanctions import loaded_list
 from tillkeeper.service.settle import Settler, make_settler
@@ -106,6 +108,7 @@ Agent = Annotated[AgentCaller, Depends(agent_only)]
 Person = Annotated[PersonCaller, Depends(person_only)]
 Anyone = Annotated[AgentCaller | PersonCaller, Depends(anyone)]
 DecisionId = Annotated[str, Path(pattern=r"^dec_[0-9a-f]{24}$")]
+Payee = Annotated[str, Query(min_length=1, max_length=256, pattern=r"^\S+$")]
 
 
 class LoginBody(Contract):
@@ -215,13 +218,25 @@ async def report_outcome(
 @agents.get("/budget")
 async def get_budget(service: ServiceArg, caller: Anyone, agent: Name | None = None) -> Budget:
     """See what an agent may still spend. An agent sees only its own budget."""
+    return await read_budget(service.pool, caller.owner, _whose(caller, agent))
+
+
+def _whose(caller: AgentCaller | PersonCaller, agent: str | None) -> str:
+    """Return the agent that is asked about. An agent may only ask about itself."""
     if isinstance(caller, AgentCaller):
         if agent not in (None, caller.agent):
             raise TillkeeperError(ErrorCode.NOT_ALLOWED)
-        agent = caller.agent
+        return caller.agent
     if agent is None:
         raise TillkeeperError(ErrorCode.INVALID_REQUEST, "agent: say which agent")
-    return await read_budget(service.pool, caller.owner, agent)
+    return agent
+
+
+@agents.get("/payees")
+async def look_up_payee(service: ServiceArg, caller: Anyone, payee: Payee) -> PayeeView:
+    """See what is known about a payee before you pay it."""
+    agent = caller.agent if isinstance(caller, AgentCaller) else None
+    return await look_up(service.pool, caller.owner, agent, payee)
 
 
 @people.post("/login")
