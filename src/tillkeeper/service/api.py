@@ -1,6 +1,7 @@
 """The HTTP API."""
 
 import logging
+import secrets
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
@@ -44,6 +45,8 @@ from tillkeeper.service.sanctions import loaded_list
 from tillkeeper.service.settle import Settler, make_settler
 
 log = logging.getLogger("tillkeeper")
+ANSWERS_PER_CONNECTION = 100
+"""On average. After about this many, a caller is asked to connect again."""
 
 
 @dataclass(frozen=True)
@@ -155,7 +158,17 @@ def _for_person(decision: Decision) -> Decision:
     return decision.model_copy(update={"approval_token": None, "token_expires_at": None})
 
 
-agents = APIRouter(prefix="/v1", tags=["agents"])
+async def spread(response: Response) -> None:
+    """Ask the caller to reconnect now and then.
+
+    A caller keeps its connection, and so keeps talking to the same process. Without this, one busy
+    process can do nearly all the work. A new connection goes to a process that has time for it.
+    """
+    if secrets.randbelow(ANSWERS_PER_CONNECTION) == 0:
+        response.headers["connection"] = "close"
+
+
+agents = APIRouter(prefix="/v1", tags=["agents"], dependencies=[Depends(spread)])
 people = APIRouter(prefix="/v1", tags=["people"])
 
 

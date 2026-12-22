@@ -207,3 +207,13 @@ async def test_unknown_pages_use_the_same_error_format(api: Api) -> None:
 async def test_the_openapi_file_is_up_to_date() -> None:
     saved = json.loads((Path(__file__).parents[2] / "schemas/openapi.json").read_text())
     assert saved == make_app().openapi(), "run make generate"
+
+
+async def test_callers_are_asked_to_reconnect_now_and_then(
+    api: Api, pay: Pay, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Else one busy process can end up with nearly all callers."""
+    monkeypatch.setattr("tillkeeper.service.api.ANSWERS_PER_CONNECTION", 1)
+    reply = await api.http.post("/v1/checks", json=body(pay(0.01)), headers=api.agent)
+    assert reply.status_code == 200
+    assert reply.headers["connection"] == "close"
