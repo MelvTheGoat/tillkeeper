@@ -69,5 +69,6 @@ jobs:
       - run: uv run python scripts/try_website.py
       - run: make alerts
       - run: docker compose --profile learning build trainer
+      - run: make scan
       - if: failure()
         run: docker compose --profile demo --profile playground logs --tail 100

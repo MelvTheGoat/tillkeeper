@@ -76,7 +76,7 @@ The last line matters most. The page about budgets on the website shows the most
 | Using a stolen agent key | It can check, report and read, and nothing more. The model looks for strange times, speeds and places | Until somebody revokes it, it can ask for payments within the limits |
 | Making our server call an internal address, with a webhook | We call only public addresses over HTTPS, and look at the address again when we connect | Nothing that we know of |
 | Another website that acts for a logged-in person | The session cookie is not sent from other websites, and no script can read it | Nothing that we know of |
-| A harmful package | All versions are fixed with a hash. Each push looks for known holes in packages and images, and for leaked secrets | A harmful version that nobody has found yet |
+| A harmful package | All versions are fixed with a hash. Each push looks for known holes in packages and images, and for leaked secrets | A harmful version that nobody has found yet, and holes in the base system that have no fix yet. The scan leaves those out |
 
 ## If somebody is already inside
 
