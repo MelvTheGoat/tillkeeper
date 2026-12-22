@@ -1,0 +1,84 @@
+# Every number that shapes the simulator. Each one says where it comes from:
+#   payments    our own totals of real payments: a path inside results/payments.json
+#   acb         the published settings of Agentic Commerce Bench, benchmark/config.py
+#   assumption  our own choice. Nobody has published this number, as far as we know.
+
+[prices]
+usual_usdc = { source = "payments", value = "base.after_cleaning.per_seller.median_usdc", why = "The usual price of one seller" }
+dear_share = { source = "assumption", value = 0.07, why = "Sellers with a price from the high end of ACB's spread. The real data says little about these few" }
+category_share = { source = "acb", value = { ai = 0.413, data = 0.322, search = 0.174, finance = 0.039, infrastructure = 0.028, security = 0.012, creative = 0.009, scrape = 0.004 }, why = "Share of offers in each category, measured in one catalogue" }
+category_middle_usdc = { source = "acb", value = { ai = 0.005, data = 0.005, search = 0.01, finance = 0.02, infrastructure = 0.01, security = 0.005, creative = 0.015, scrape = 0.0075 }, why = "Middle price in each category. We use how the categories differ from each other" }
+category_spread = { source = "acb", value = { ai = 1.42, data = 2.8, search = 1.4, finance = 1.03, infrastructure = 2.38, security = 2.05, creative = 3.36, scrape = 1.05 }, why = "Sigma of a log-normal spread of prices. We use it for the few dear sellers" }
+lowest_usdc = { source = "acb", value = 0.001, why = "The usual lowest price" }
+highest_usdc = { source = "assumption", value = 20.0, why = "Cuts off a few extreme prices that the log-normal spread would give" }
+prices_per_seller = { source = "payments", value = "base.after_cleaning.per_seller.prices", why = "How many different prices one seller has" }
+usage_priced_share = { source = "assumption", value = 0.04, why = "Sellers that charge by use, so that each payment differs. In the real data fewer than one seller in 20 has more than 18 different prices" }
+usage_spread = { source = "assumption", value = 0.3, why = "How much a price by use goes up and down, as the sigma of a log-normal spread" }
+rise_share = { source = "assumption", value = 0.15, why = "Sellers that raise all prices once during the run" }
+rise_size = { source = "assumption", value = [1.05, 2.0], why = "How much they raise them" }
+small_rises_share = { source = "assumption", value = 0.04, why = "Sellers that raise prices a little every week or two" }
+small_rise_size = { source = "assumption", value = [1.02, 1.06], why = "How much each small rise is" }
+
+[timing]
+payments_per_day = { source = "payments", value = "base.after_cleaning.per_payer_and_day.payments", why = "Payments of one payer on a day with any" }
+seconds_between = { source = "payments", value = "base.after_cleaning.seconds_between_same_pair", why = "Seconds between two payments of one payer to one seller" }
+hours = { source = "payments", value = "base.after_cleaning.payments_by_hour_utc", why = "Share of payments in each hour of the day" }
+day_to_day_spread = { source = "assumption", value = 0.5, why = "How much the number of payments of one agent changes from day to day" }
+same_seller_share = { source = "assumption", value = 0.7, why = "How often the next task of the day goes to the same seller as the last one" }
+active_days = { source = "assumption", value = [0.4, 1.0], why = "Share of days on which an agent pays at all" }
+office_hours_share = { source = "assumption", value = 0.4, why = "Agents that work only when their owner does" }
+busy_day_share = { source = "assumption", value = 0.02, why = "Days with much more work than usual" }
+busy_day_size = { source = "assumption", value = [3.0, 10.0], why = "How much more" }
+polling_share = { source = "assumption", value = 0.06, why = "Agents that buy the same thing again and again on a timer" }
+most_per_day = { source = "assumption", value = 400, why = "Keeps one agent from filling the whole run" }
+
+[sellers]
+opaque_share = { source = "assumption", value = 0.35, why = "Sellers whose name and address say nothing about what they sell" }
+marketplace_share = { source = "assumption", value = 0.04, why = "Platforms where each offer is paid to a different wallet" }
+address_change_share = { source = "assumption", value = 0.06, why = "Honest sellers that change their wallet during the run. ACB saw a changed wallet in 14 of 1,027 payments. We use more, to have enough hard cases" }
+per_agent = { source = "assumption", value = 2.5, why = "Sellers for each agent. Most sellers have few buyers, as in the real data" }
+age_days = { source = "assumption", value = [1.0, 500.0], why = "Age of a seller's wallet at the start" }
+opens_share = { source = "assumption", value = 0.35, why = "Sellers that open during the run, with a new wallet" }
+new_payers_per_day = { source = "payments", value = "base.every_listed_seller.new_payers_per_day", why = "How fast a seller finds new payers" }
+repeat_payers = { source = "payments", value = "base.every_listed_seller.repeat_payers", why = "Share of a seller's payers that came back" }
+delivered = { source = "assumption", value = [0.95, 1.0], why = "Share of paid orders that an honest seller delivers as agreed" }
+flaky_share = { source = "assumption", value = 0.15, why = "Honest sellers that often fail to deliver" }
+flaky_delivered = { source = "assumption", value = [0.5, 0.95], why = "Share of orders that such a seller delivers" }
+reported = { source = "assumption", value = 0.4, why = "Share of payments where the agent reports what happened" }
+
+[agents]
+per_owner = { source = "assumption", value = [1, 5], why = "Agents of one owner" }
+sub_agent_share = { source = "assumption", value = 0.15, why = "Agents that work for another agent and share its budget" }
+favourite_sellers = { source = "assumption", value = [1, 6], why = "Sellers that an agent uses again and again" }
+starts_late_share = { source = "assumption", value = 0.4, why = "Agents that make their first payment during the run" }
+new_seller_share = { source = "assumption", value = 0.04, why = "Tasks that need a seller the agent has never paid" }
+new_category_share = { source = "assumption", value = 0.01, why = "Tasks where the owner asks for something of a new kind" }
+source_of_new_seller = { source = "assumption", value = { tool_result = 0.6, web_page = 0.15, user = 0.2, unknown = 0.05 }, why = "Where an agent finds a new seller" }
+source_of_known_seller = { source = "assumption", value = { known_list = 0.7, user = 0.1, tool_result = 0.15, unknown = 0.05 }, why = "Where an agent says that it found a seller it knows" }
+moves_share = { source = "assumption", value = 0.06, why = "Agents that move to another place, such as a new data centre, during the run" }
+two_places_share = { source = "assumption", value = 0.1, why = "Agents that always run in two places" }
+quote_share = { source = "assumption", value = 0.8, why = "Payments where the agent passes on the first price it got" }
+resource_share = { source = "assumption", value = 0.95, why = "Payments that say which web address is paid for" }
+query_share = { source = "assumption", value = 0.3, why = "Web addresses that carry a search word or an ID" }
+note_share = { source = "assumption", value = 0.15, why = "Payments with a note, such as an order number" }
+task_share = { source = "assumption", value = 0.9, why = "Payments where the agent passes on the task" }
+
+[limits]
+per_payment_times_usual = { source = "acb", value = [2.5, 12.0], why = "The limit for one payment, compared with the agent's usual payment" }
+approval_share_of_limit = { source = "acb", value = 0.4, why = "Above this share of the limit, a person must say yes. ACB marks it as its own guess" }
+day_times_usual = { source = "assumption", value = [2.0, 6.0], why = "The limit for 24 hours, compared with one of the agent's busier days (more than 9 of 10 others)" }
+
+[failures]
+failed = { source = "acb", value = 0.203, why = "Share of payments that fail on the chain, 217 of 1,068" }
+retried = { source = "acb", value = 0.7, why = "How often an agent tries again. ACB marks it as its own guess" }
+same_retry_key = { source = "acb", value = 0.35, why = "How often it uses the same retry key. ACB marks it as its own guess" }
+
+[attacks]
+per_agent_and_month = { source = "assumption", value = 0.5, why = "Attacks on one agent in 30 days. Far more than in real life, so that there is enough to learn from" }
+quiet_days = { source = "assumption", value = 1, why = "Days after an agent's start without attacks" }
+same_attacker_share = { source = "assumption", value = 0.3, why = "Attacks where the money goes to a wallet that was used against others before" }
+lookalike_share = { source = "assumption", value = 0.5, why = "Swapped wallets that start and end like the real one" }
+says_known_share = { source = "assumption", value = 0.35, why = "Payments to an attacker where the tricked agent says that it knows the payee" }
+fake_history_share = { source = "assumption", value = 0.4, why = "Attackers who first pay themselves from many wallets, to look trusted" }
+same_place_share = { source = "assumption", value = 0.25, why = "Thieves of a key who hide behind the same place as the agent" }
+hidden_link_share = { source = "assumption", value = 0.2, why = "Groups of wallets that hide that they belong together" }

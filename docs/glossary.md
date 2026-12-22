@@ -84,11 +84,15 @@ Every technical term in this project, in one short line each. Terms are in alpha
 
 **Sanctions list** — a government's list of people and companies that nobody may do business with.
 
+**Seed** — a number that starts a random process. The same seed always gives the same result.
+
 **Settle** — to find out what became of an allowed payment, then count it as spent or give its money back to the budget.
 
 **Signer** — the service that holds the wallet key and signs payments.
 
 **Signer mode** — the default mode. The agent never holds the key, so it cannot pay without the check.
+
+**Simulator** — a program that makes up realistic data. Ours makes up agents, sellers, payments and attacks.
 
 **Standard input and output** — the plain way for one program to send text to another on the same machine.
 
