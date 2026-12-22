@@ -12,8 +12,9 @@ category_spread = { source = "acb", value = { ai = 1.42, data = 2.8, search = 1.
 lowest_usdc = { source = "acb", value = 0.001, why = "The usual lowest price" }
 highest_usdc = { source = "assumption", value = 20.0, why = "Cuts off a few extreme prices that the log-normal spread would give" }
 prices_per_seller = { source = "payments", value = "base.after_cleaning.per_seller.prices", why = "How many different prices one seller has" }
-usage_priced_share = { source = "assumption", value = 0.04, why = "Sellers that charge by use, so that each payment differs. In the real data fewer than one seller in 20 has more than 18 different prices" }
-usage_spread = { source = "assumption", value = 0.3, why = "How much a price by use goes up and down, as the sigma of a log-normal spread" }
+usage_priced_share = { source = "assumption", value = 0.1, why = "Sellers that charge by use, so that a charge can differ from the quote. In the real data about one seller in nine often charges something that is not on its list" }
+usage_shares = { source = "acb", value = { usual = 0.82, dearer = 0.13, surge = 0.05 }, why = "How often such a charge is near the quote, above it, or far above it" }
+usage_factors = { source = "acb", value = { usual = [0.97, 1.08], dearer = [1.08, 1.35], surge = [1.35, 2.1] }, why = "The charge, compared with the quote" }
 rise_share = { source = "assumption", value = 0.15, why = "Sellers that raise all prices once during the run" }
 rise_size = { source = "assumption", value = [1.05, 2.0], why = "How much they raise them" }
 small_rises_share = { source = "assumption", value = 0.04, why = "Sellers that raise prices a little every week or two" }

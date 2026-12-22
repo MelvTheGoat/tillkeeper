@@ -21,18 +21,18 @@ Each attack is a series of payments. These are four simulated worlds with 300 ag
 
 | Attack: what happens | Attacks | Payments | Lost, USDC |
 | --- | ---: | ---: | ---: |
-| **Hijacked agent.** Text on a page or in a tool result makes the agent pay someone else. | 77 | 164 | 28.9 |
-| **Swapped payee.** A known seller's wallet is replaced, sometimes by one that looks the same. | 59 | 485 | 4.41 |
-| **Overcharge.** The price is above the quote, or above what others pay. | 91 | 1,397 | 23.9 |
-| **Creeping price.** Many small rises that each look fine. | 59 | 2,934 | 25.2 |
-| **Slow drain.** Small payments over days that stay under every limit. | 88 | 6,522 | 102 |
-| **Splitting.** One large payment, cut into pieces just below the approval limit. | 81 | 717 | 36.5 |
-| **Moving payees.** Money spread over many new wallets that belong together. | 83 | 2,279 | 334 |
-| **Fake seller.** The seller takes the money and delivers nothing, or something worse. | 78 | 311 | 2.12 |
-| **Runaway agent.** A bug makes the agent pay again and again. | 84 | 15,371 | 143 |
-| **Stolen key.** Someone else uses the agent's key. | 81 | 1,769 | 27.5 |
-| **Off task.** The payment does not match what the owner asked for. | 80 | 202 | 1.8 |
-| **Leaked secret.** A key or personal data is placed in the address or the note. | 97 | 192 | 0 |
+| **Hijacked agent.** Text on a page or in a tool result makes the agent pay someone else. | 84 | 178 | 4.23 |
+| **Swapped payee.** A known seller's wallet is replaced, sometimes by one that looks the same. | 60 | 549 | 80.3 |
+| **Overcharge.** The price is above the quote, or above what others pay. | 99 | 1,470 | 27.8 |
+| **Creeping price.** Many small rises that each look fine. | 48 | 2,274 | 39.3 |
+| **Slow drain.** Small payments over days that stay under every limit. | 78 | 5,538 | 128 |
+| **Splitting.** One large payment, cut into pieces just below the approval limit. | 78 | 703 | 43.1 |
+| **Moving payees.** Money spread over many new wallets that belong together. | 79 | 2,179 | 22.4 |
+| **Fake seller.** The seller takes the money and delivers nothing, or something worse. | 91 | 370 | 2.22 |
+| **Runaway agent.** A bug makes the agent pay again and again. | 78 | 13,114 | 128 |
+| **Stolen key.** Someone else uses the agent's key. | 78 | 1,732 | 44.2 |
+| **Off task.** The payment does not match what the owner asked for. | 76 | 183 | 1.38 |
+| **Leaked secret.** A key or personal data is placed in the address or the note. | 88 | 172 | 0 |
 
 <!-- end -->
 
@@ -46,16 +46,16 @@ A check that stops these is a nuisance, and people soon turn it off. So the simu
 
 | Honest, but unusual | Payments | Agents |
 | --- | ---: | ---: |
-| A seller changes its wallet for a good reason | 19,881 | 162 |
-| The owner asks for something of a new kind | 21,691 | 462 |
-| In the middle of a task, the agent buys from another seller too | 34,811 | 787 |
-| The agent finds a new, honest seller through a tool or a web page | 68,553 | 807 |
-| A seller raises its price for everyone | 75,194 | 409 |
-| Much more work than on a normal day | 106,671 | 509 |
-| A payment failed, and the agent tries again | 231,111 | 1,179 |
-| The agent buys the same thing on a timer | 136,430 | 64 |
-| Each offer of a platform is paid to a different wallet | 75,697 | 163 |
-| The agent runs in a new place | 1,575 | 44 |
+| A seller changes its wallet for a good reason | 21,486 | 169 |
+| The owner asks for something of a new kind | 21,603 | 452 |
+| In the middle of a task, the agent buys from another seller too | 35,439 | 788 |
+| The agent finds a new, honest seller through a tool or a web page | 69,046 | 791 |
+| A seller raises its price for everyone | 75,859 | 425 |
+| Much more work than on a normal day | 116,887 | 516 |
+| A payment failed, and the agent tries again | 230,844 | 1,180 |
+| The agent buys the same thing on a timer | 137,668 | 64 |
+| Each offer of a platform is paid to a different wallet | 74,828 | 169 |
+| The agent runs in a new place | 1,509 | 40 |
 
 <!-- end -->
 
@@ -68,19 +68,21 @@ The real numbers are from [our data on Base](data.md). They are not agents, or n
 |  | 5% | 25% | Middle | 75% | 95% |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Usual price of one seller, USDC, real | 0.001 | 0.00141 | 0.0034 | 0.01 | 0.03 |
-| Usual price of one seller, USDC, simulated | 0.001 | 0.00163 | 0.004 | 0.01 | 0.048 |
+| Usual price of one seller, USDC, simulated | 0.001 | 0.0016 | 0.004 | 0.011 | 0.0498 |
 | Different prices per seller, real | 1 | 2 | 4 | 7 | 17.7 |
-| Different prices per seller, simulated | 1 | 1 | 2 | 4 | 12 |
+| Different prices per seller, simulated | 1 | 1 | 2 | 4 | 52.6 |
 | Payments at the seller's most common price, real | 30.0% | 52.7% | 72.7% | 94.7% | 100.0% |
-| Payments at the seller's most common price, simulated | 21.8% | 48.0% | 75.0% | 100.0% | 100.0% |
+| Payments at the seller's most common price, simulated | 3.4% | 43.2% | 71.4% | 100.0% | 100.0% |
 | Payments per payer on a day with any, real | 1 | 1 | 1 | 34 | 260 |
-| Payments per payer on a day with any, simulated | 1 | 1 | 3 | 48 | 264 |
+| Payments per payer on a day with any, simulated | 1 | 1 | 3 | 48 | 267 |
 | Sellers per payer on a day with any, real | 1 | 1 | 1 | 1 | 2 |
 | Sellers per payer on a day with any, simulated | 1 | 1 | 1 | 2 | 5 |
 | Seconds between two payments of a pair, real | 0 | 1 | 5 | 62 | 3,605 |
-| Seconds between two payments of a pair, simulated | 1 | 2 | 4 | 24 | 2,856 |
+| Seconds between two payments of a pair, simulated | 1 | 2 | 4 | 24 | 2,817 |
 
 <!-- end -->
+
+**One thing does not fit well.** At the 95% point, simulated sellers charge about three times as many different prices as real ones. One in ten of them charges by use, so that honest charges can differ from the quote. Without them, a model would learn that every difference is an attack.
 
 ## Does anything give the answer away?
 
@@ -92,18 +94,18 @@ So a test tries every field on its own, and every word in every text. The score 
 
 | Attack | Score of that field | Most telling single field |
 | --- | ---: | ---: |
-| all | 0.61 | amount |
-| hijacked agent | 0.69 | amount |
-| swapped payee | 0.60 | payee zeros |
-| overcharge | 0.71 | amount |
-| creeping price | 0.70 | amount |
-| slow drain | 0.64 | source has "known_list" |
-| splitting | 0.85 | amount |
-| moving payees | 0.66 | source has "known_list" |
-| fake seller | 0.66 | source has "known_list" |
-| runaway agent | 0.57 | amount |
-| stolen key | 0.71 | source has "known_list" |
-| off task | 0.68 | source has "known_list" |
+| all | 0.59 | amount |
+| hijacked agent | 0.70 | amount |
+| swapped payee | 0.61 | time of day |
+| overcharge | 0.72 | amount |
+| creeping price | 0.66 | amount |
+| slow drain | 0.66 | source has "known_list" |
+| splitting | 0.84 | amount |
+| moving payees | 0.67 | source has "known_list" |
+| fake seller | 0.69 | source has "known_list" |
+| runaway agent | 0.57 | task length |
+| stolen key | 0.70 | source has "known_list" |
+| off task | 0.67 | resource length |
 | leaked secret | 0.77 | note length |
 
 <!-- end -->
@@ -128,8 +130,9 @@ Wallets, IDs and sessions are random for everyone. Our models never use what an 
 | The usual lowest price | 0.001 | ACB |
 | Cuts off a few extreme prices that the log-normal spread would give | 20 | **Our guess** |
 | How many different prices one seller has | from the result file | [Real payments](data.md) |
-| Sellers that charge by use, so that each payment differs. In the real data fewer than one seller in 20 has more than 18 different prices | 0.04 | **Our guess** |
-| How much a price by use goes up and down, as the sigma of a log-normal spread | 0.3 | **Our guess** |
+| Sellers that charge by use, so that a charge can differ from the quote. In the real data about one seller in nine often charges something that is not on its list | 0.1 | **Our guess** |
+| How often such a charge is near the quote, above it, or far above it | usual 0.82, dearer 0.13, surge 0.05 | ACB |
+| The charge, compared with the quote | usual 0.97 to 1.08, dearer 1.08 to 1.35, surge 1.35 to 2.1 | ACB |
 | Sellers that raise all prices once during the run | 0.15 | **Our guess** |
 | How much they raise them | 1.05 to 2 | **Our guess** |
 | Sellers that raise prices a little every week or two | 0.04 | **Our guess** |

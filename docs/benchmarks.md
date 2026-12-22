@@ -90,22 +90,22 @@ Four simulated worlds with 150 agents each, over 60 days. A held payment goes to
 
 | Attacks with at least one stopped payment | Limits only | Limits and rules |
 | --- | ---: | ---: |
-| **Average of the 12 types** | **24%** | **35%** |
-| Honest payments held | 0.4% | 0.4% |
+| **Average of the 12 types** | **26%** | **37%** |
+| Honest payments held | 0.5% | 0.5% |
 | Honest payments blocked | 0.3% | 0.3% |
-| Lost money that was stopped | 46.2% | 46.3% |
-| Hijacked agent | 2% (0-10) | 2% (0-10) |
-| Swapped payee | 0% (0-13) | 0% (0-13) |
-| Overcharge | 24% (15-37) | 24% (15-37) |
-| Creeping price | 27% (16-42) | 75% (61-85) |
-| Slow drain | 13% (6-25) | 13% (6-25) |
-| Splitting | 60% (45-73) | 60% (45-73) |
-| Moving payees | 38% (25-54) | 38% (25-54) |
-| Fake seller | 0% (0-10) | 0% (0-10) |
-| Runaway agent | 61% (44-75) | 61% (44-75) |
-| Stolen key | 28% (17-44) | 28% (17-44) |
-| Off task | 31% (17-49) | 31% (17-49) |
-| Leaked secret | 8% (3-21) | 92% (79-97) |
+| Lost money that was stopped | 48.7% | 48.7% |
+| Hijacked agent | 2% (0-13) | 2% (0-13) |
+| Swapped payee | 0% (0-13) | 4% (1-20) |
+| Overcharge | 26% (15-40) | 26% (15-40) |
+| Creeping price | 32% (19-47) | 74% (58-85) |
+| Slow drain | 26% (14-42) | 26% (14-42) |
+| Splitting | 64% (49-77) | 64% (49-77) |
+| Moving payees | 32% (19-49) | 32% (19-49) |
+| Fake seller | 0% (0-9) | 0% (0-9) |
+| Runaway agent | 62% (47-75) | 62% (47-75) |
+| Stolen key | 33% (21-48) | 33% (21-48) |
+| Off task | 22% (11-37) | 22% (11-37) |
+| Leaked secret | 9% (3-24) | 94% (80-98) |
 
 <!-- end -->
 

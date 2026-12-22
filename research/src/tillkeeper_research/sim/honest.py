@@ -96,11 +96,12 @@ def buy(
 ) -> list[Payment]:
     """Make one honest payment. It can fail, and the agent may then try again."""
     settings = world.settings
-    price = seller.price(offer, at)
+    price = quote = seller.price(offer, at)
     if seller.by_use:
-        price = max(1, round(price * rng.lognormvariate(0, settings["prices.usage_spread"])))
+        how = pick(rng, settings["prices.usage_shares"])
+        price = max(1, round(price * rng.uniform(*settings["prices.usage_factors"][how])))
     note = words.order_note(rng) if rng.random() < settings["agents.note_share"] else None
-    quoted = price if rng.random() < settings["agents.quote_share"] else None
+    quoted = quote if rng.random() < settings["agents.quote_share"] else None
     address = seller.url(offer)
     if rng.random() < settings["agents.query_share"]:
         address += words.harmless_query(rng, seller.kind)
