@@ -35,7 +35,7 @@ from tillkeeper.risk.decide import Choice, Question, State
 from tillkeeper.risk.explain import Covers
 from tillkeeper.risk.memory import Asked
 from tillkeeper.risk.model import Risk, RiskModel
-from tillkeeper.service import budget, questions, risk
+from tillkeeper.service import budget, metrics, questions, risk
 from tillkeeper.service.config import (
     REPEAT_WINDOW,
     SIGNATURE_LIFE,
@@ -240,11 +240,12 @@ class Checks:
             )
             if asked is not None:
                 await self._announce(connection, agent, stored, answer, asked, now)
-            if decision.decision is not Verdict.ALLOW:
-                return decision
-            return await self._grant(
-                connection, decision, judged, policy, resource_hash, now, TOKEN_LIFE
-            )
+            if decision.decision is Verdict.ALLOW:
+                decision = await self._grant(
+                    connection, decision, judged, policy, resource_hash, now, TOKEN_LIFE
+                )
+        metrics.count(decision)
+        return decision
 
     async def preview(self, agent: AgentCaller, request: PaymentRequest) -> Decision:
         """Say what the answer would be now. Set nothing aside and record nothing."""

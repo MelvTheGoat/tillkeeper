@@ -20,6 +20,7 @@ from tillkeeper.risk.forecast import DAY
 from tillkeeper.service import budget
 from tillkeeper.service.checks import load_policy
 from tillkeeper.service.db import Connection, Pool, log_event
+from tillkeeper.service.metrics import ran
 from tillkeeper.service.spending import Past, days_for, make_view, read_past
 from tillkeeper.service.webhooks import announce
 
@@ -64,6 +65,7 @@ async def keep_watching(pool: Pool) -> None:
             count = await look_at_everyone(pool)
             if count:
                 log.info("made %d warnings", count)
+            ran("warnings")
         except Exception:
             log.exception("could not look at the spending, trying again later")
         await asyncio.sleep(BETWEEN_LOOKS.total_seconds())

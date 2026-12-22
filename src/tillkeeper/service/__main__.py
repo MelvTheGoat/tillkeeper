@@ -19,6 +19,7 @@ from tillkeeper.service.checks import Checks
 from tillkeeper.service.config import Settings, read_settings
 from tillkeeper.service.db import Pool, connect, migrate
 from tillkeeper.service.login import PersonCaller
+from tillkeeper.service.metrics import ran, serve, share_between_processes
 from tillkeeper.service.owner import OwnerActions, create_owner
 from tillkeeper.service.payees import load_facts
 from tillkeeper.service.sanctions import keep_fresh
@@ -61,6 +62,8 @@ async def work() -> None:
     settings = read_settings()
     pool = await connect(settings.database_url, size=4)
     await migrate(pool)
+    if settings.metrics_port:
+        serve(settings.metrics_port)
     async with asyncio.TaskGroup() as jobs:
         jobs.create_task(settle_and_close(settings, pool))
         jobs.create_task(ask_the_signer(settings, pool))
@@ -80,6 +83,7 @@ async def settle_and_close(settings: Settings, pool: Pool) -> None:
                 settled, closed = await settler.run_once(), await checks.close_late_holds()
                 if settled or closed:
                     log.info("settled %d payments, closed %d late holds", settled, closed)
+                ran("settle")
             except Exception:
                 log.exception("this run failed, trying again soon")
             await asyncio.sleep(SECONDS_BETWEEN_RUNS)
@@ -149,6 +153,10 @@ def main() -> None:
     payees.add_argument("file", type=Path)
     args = parser.parse_args()
     if args.command == "api":
+        if port := read_settings().metrics_port:
+            if args.workers > 1:
+                share_between_processes()
+            serve(port)
         uvicorn.run(
             "tillkeeper.service.api:make_app",
             factory=True,

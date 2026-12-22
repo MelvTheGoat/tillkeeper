@@ -41,6 +41,7 @@ from tillkeeper.service.config import Settings, read_settings
 from tillkeeper.service.db import Pool, connect, migrate
 from tillkeeper.service.limits import RateLimits
 from tillkeeper.service.login import AgentCaller, PersonCaller
+from tillkeeper.service.metrics import Timed
 from tillkeeper.service.owner import (
     OwnerActions,
     Stop,
@@ -442,6 +443,7 @@ def make_app(settings: Settings | None = None) -> FastAPI:
     app.add_exception_handler(Exception, handler)
     app.add_exception_handler(404, _outside_paths)
     app.add_exception_handler(405, _outside_paths)
+    app.add_middleware(Timed)
     app.include_router(agents)
     app.include_router(people)
 

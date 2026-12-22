@@ -30,6 +30,7 @@ from tillkeeper.contracts import ErrorCode, TillkeeperError
 from tillkeeper.contracts.types import Contract, Name, Time
 from tillkeeper.service.db import Connection, Pool, log_event
 from tillkeeper.service.login import PersonCaller
+from tillkeeper.service.metrics import ran
 
 log = logging.getLogger("tillkeeper")
 
@@ -231,6 +232,7 @@ class Webhooks:
                     while await self.send_due(http):
                         pass
                     await self.forget_old()
+                    ran("webhooks")
                 except Exception:
                     log.exception("could not send webhooks, trying again soon")
                 await asyncio.sleep(PAUSE)

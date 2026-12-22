@@ -29,6 +29,7 @@ from tillkeeper.risk.memory import (
 from tillkeeper.risk.model import Risk, RiskModel
 from tillkeeper.service.budget import Line, most_it_could_lose
 from tillkeeper.service.db import Connection
+from tillkeeper.service.metrics import MODEL_FAILED
 from tillkeeper.service.rules import approval_limit, value_of
 
 log = logging.getLogger("tillkeeper")
@@ -141,6 +142,7 @@ def judge(
         return decide(ask_model, request.payee, around.usd, could_lose, costs, questions)
     except Exception:
         log.exception("the risk model failed, so only the rules were used")
+        MODEL_FAILED.inc()
         return None
 
 

@@ -17,6 +17,7 @@ from xml.etree import ElementTree
 import httpx
 
 from tillkeeper.service.db import Pool
+from tillkeeper.service.metrics import ran
 
 log = logging.getLogger("tillkeeper")
 
@@ -122,6 +123,7 @@ async def keep_fresh(pool: Pool) -> None:
             wait = BETWEEN_CHECKS
             try:
                 await refresh(pool, http)
+                ran("sanctions")
             except Exception:
                 wait = BETWEEN_TRIES
                 log.exception("could not refresh the sanctions list, the loaded one stays in use")

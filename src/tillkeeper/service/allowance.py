@@ -40,6 +40,7 @@ from tillkeeper.service import budget, risk
 from tillkeeper.service.checks import load_policy
 from tillkeeper.service.db import Connection, Pool, log_event
 from tillkeeper.service.login import AgentCaller
+from tillkeeper.service.metrics import ran
 from tillkeeper.service.rules import approval_limit, value_of
 from tillkeeper.service.sanctions import same_form
 
@@ -179,6 +180,7 @@ async def keep_collecting(pool: Pool, signer: SignerTells, *, learn: bool) -> No
     while True:
         try:
             await collect(pool, signer, learn=learn)
+            ran("allowances")
         except (httpx.HTTPError, ValueError, KeyError, TypeError) as error:
             log.warning("no news from the signer: %s", type(error).__name__)
         except Exception:

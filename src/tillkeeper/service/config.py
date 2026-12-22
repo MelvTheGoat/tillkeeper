@@ -42,6 +42,8 @@ class Settings:
     """Webhooks may go to addresses inside our own network, and over plain HTTP."""
     checks_per_second: int = 50
     """How many requests one key may make each second."""
+    metrics_port: int | None = None
+    """Where to serve the numbers for Prometheus."""
 
 
 def read_key(path: Path) -> Ed25519PrivateKey:
@@ -77,4 +79,5 @@ def read_settings(env: Mapping[str, str] = os.environ) -> Settings:
         webhook_key=_read_secret(env.get("TILLKEEPER_WEBHOOK_KEY_FILE")),
         private_webhooks=env.get("TILLKEEPER_PRIVATE_WEBHOOKS", "") == "yes",
         checks_per_second=int(env.get("TILLKEEPER_CHECKS_PER_SECOND", "50")),
+        metrics_port=int(port) if (port := env.get("TILLKEEPER_METRICS_PORT")) else None,
     )
