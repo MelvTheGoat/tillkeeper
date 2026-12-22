@@ -90,6 +90,6 @@ export type SimulatedAttack = {
 
 /** Turn a name in the results into words. */
 export function words(name: string): string {
-  const text = name.replaceAll("_", " ");
+  const text = name.replaceAll("_", " ").replace("tillkeeper", "Tillkeeper");
   return text.charAt(0).toUpperCase() + text.slice(1);
 }

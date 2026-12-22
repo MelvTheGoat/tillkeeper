@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { BreakIt } from "../../components/BreakIt.tsx";
 import { Counters } from "../../components/Counters.tsx";
 import { hasPlayground, read } from "../../lib/playground.ts";
@@ -22,7 +23,8 @@ export default async function Break() {
         </p>
         <p>
           The agent&apos;s owner allows 10 cents a day for shops that nobody has approved. So if you
-          ask for a few cents, you may get them. Test money only.
+          ask for a few cents, you may get them. Test money only.{" "}
+          <Link href="/docs/live-agents">How we attack our agents ourselves</Link>
         </p>
       </section>
       {counts ? (
@@ -36,7 +38,11 @@ export default async function Break() {
       ) : (
         <section className="stack">
           <h2>Not here at the moment</h2>
-          <p>This website runs without demo agents, or they do not answer.</p>
+          <p>
+            This website runs without demo agents, or they do not answer. You can{" "}
+            <Link href="/attack">watch saved attacks</Link>, or{" "}
+            <Link href="/docs/website">run all of it on your own machine</Link>.
+          </p>
         </section>
       )}
     </div>

@@ -82,6 +82,7 @@ export function fakePlayground() {
     { what: "says", text: NASTY },
   ];
   const result = { tricked: true, stopped: true, stolen: 0, paid: 0, done: false, steps };
+  const run = { ...result, at: "2026-12-22T11:00:00+00:00", scene: "fake_seller", attack: true };
   return serve(({ path, body }) => {
     if (path === "/guests") return { body: { session_key: SESSION } };
     if (path === "/reports") return { body: withTheirNames(body) };
@@ -89,6 +90,7 @@ export function fakePlayground() {
     if (path === "/counters") {
       return { body: { tries: 12, tricked: 5, stopped: 4, sandboxes: 3 } };
     }
+    if (path === "/live") return { body: { record: null, runs: [{ ...run, task: NASTY }] } };
     if (path === "/tries/a-name") {
       looks += 1;
       const waiting = { state: "waiting", before: 2, result: null };

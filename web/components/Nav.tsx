@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const PAGES = [
+  ["/live", "Live"],
   ["/attack", "Attack it"],
   ["/break", "Break it"],
   ["/approvals", "Approvals"],

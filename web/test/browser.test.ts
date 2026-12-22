@@ -11,7 +11,16 @@ import { type Browser, type BrowserContext, chromium, type Page } from "playwrig
 import { addressOf, type Call, fakeKeeper, fakePlayground, NASTY, SESSION } from "./fakes.ts";
 
 const axe = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
-const OPEN_PAGES = ["/", "/attack", "/results", "/your-data", "/docs", "/docs/service", "/login"];
+const OPEN_PAGES = [
+  "/",
+  "/live",
+  "/attack",
+  "/results",
+  "/your-data",
+  "/docs",
+  "/docs/service",
+  "/login",
+];
 const OWNER_PAGES = ["/approvals", "/forecast", "/budgets", "/agents"];
 
 let keeper: { server: Server; calls: Call[] };
