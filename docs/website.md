@@ -22,6 +22,7 @@ Then open http://127.0.0.1:3300. This starts the service, a test chain with made
 | Approvals | Payments that wait for you | Your own |
 | Forecast | What each agent will probably spend | Your own |
 | Budgets, and agents and keys | Your limits, your agents, and the button that stops everything | Your own |
+| Results | All results, weak spots included | Each chart has its label |
 | Docs | These pages. Add `.md` to an address for plain Markdown | |
 
 ## For your own Tillkeeper
