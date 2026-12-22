@@ -60,7 +60,7 @@ A login lasts 12 hours. A key is shown once. We store only a hash of it, which i
 1. The same retry key as before gets the same answer as before.
 2. Exact rules run: who is asking, stop switches, the payee, the US sanctions list, the asset, the end time of the offer, a [repeat of a payment that did go through](decisions/0015-benchmarks-and-repeats.md), secrets or personal data in the text, and every limit.
 3. The [risk model](models.md) compares the payment with everything this agent did before, and gives it a chance of loss.
-4. If a rule stops the payment, the answer is `block`. If it is above the approval limit, the answer is `hold`, and a person must say yes. If only the risk is high, Tillkeeper picks [the answer that is expected to cost least](holds.md). Everything runs again after a person's yes. A person can say yes to a high risk, but not to a broken rule.
+4. If a rule stops the payment, the answer is `block`. If [the policy wants a person to approve it](holds.md#payees-that-nobody-has-approved), for example because it is large, the answer is `hold`. If only the risk is high, Tillkeeper picks [the answer that is expected to cost least](holds.md). Everything runs again after a person's yes. A person can say yes to a high risk, but not to a broken rule.
 5. If all is fine, the money is set aside and the answer is `allow`, with a token that works once and for 60 seconds.
 
 If the service cannot be reached, nothing is paid. An owner can [allow a little for that time](holds.md#if-tillkeeper-is-down).

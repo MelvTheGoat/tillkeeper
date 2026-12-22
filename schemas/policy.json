@@ -59,6 +59,33 @@
           "default": null,
           "title": "Above"
         },
+        "new_payees_per_day": {
+          "anyOf": [
+            {
+              "pattern": "^(0|[1-9][0-9]{0,17})(\\.[0-9]{1,18})?$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "New Payees Per Day"
+        },
+        "times_quote": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Times Quote"
+        },
         "answer_within_minutes": {
           "default": 60,
           "exclusiveMinimum": 0,
@@ -358,6 +385,8 @@
       "$ref": "#/$defs/Approval",
       "default": {
         "above": null,
+        "new_payees_per_day": null,
+        "times_quote": null,
         "answer_within_minutes": 60
       }
     },

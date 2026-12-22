@@ -2784,7 +2784,8 @@
         "enum": [
           "payment",
           "payee",
-          "agent"
+          "agent",
+          "new_payee"
         ],
         "title": "Covers",
         "description": "What a reason is about, and what a person's answer counts for."
@@ -3684,6 +3685,7 @@
           "over_payment_limit",
           "over_budget",
           "needs_approval",
+          "new_payees_limit",
           "agent_stopped",
           "payee_stopped",
           "all_stopped",

@@ -4,7 +4,7 @@ A hold means that a person must say yes before a payment is made. This page show
 
 ## How the answer is chosen
 
-Exact rules come first. If one of them is broken, the answer is `block`, and above your approval limit it is `hold`. This part is about the rest: payments that only the [risk model](models.md) finds odd.
+Exact rules come first. If one of them is broken, the answer is `block`. If the policy wants a person to approve a payment, the answer is `hold`. This part is about the rest: payments that only the [risk model](models.md) finds odd.
 
 Tillkeeper works out what each answer is expected to cost, and takes the cheapest:
 
@@ -119,6 +119,34 @@ How much follows a bad payment matters most. Here are three choices, for payment
 
 We use the middle row. It is what simulated attacks took, measured on other worlds than the ones in these tables. It differs a lot from world to world, and a real thief may take more. In these worlds, looking only at the payment itself would have cost a little less. We kept our number, because changing it after seeing the results would make them look better than they are.
 
+## Payees that nobody has approved
+
+A tricked agent usually pays somebody new. So the policy can set how much all your agents together may spend on new payees in any 24 hours:
+
+```toml
+[approval]
+new_payees_per_day = "0.50"
+```
+
+A payee counts as new until a person has approved it. That happens in two ways: it is in `payees.allowed`, or a person said yes when Tillkeeper asked. Payments to new payees go through until the limit is used up. After that, Tillkeeper asks a person about each new payee, once.
+
+**This limit is exact.** However clever an attack is, all payees that you have not approved get no more than this together in a day. With `"0"`, nobody new gets anything without your yes. Then your agents can no longer try out a new shop alone.
+
+It does not help against a payee that you did approve. There, only your other limits and the risk model remain.
+
+## A price far above the quote
+
+An agent usually knows what it expects to pay, for example from the seller's page. If it says so, the policy can compare:
+
+```toml
+[approval]
+times_quote = 1.5
+```
+
+If the bill is more than 1.5 times the quote, a person must say yes. The same goes for any price if the agent expected it to be free. Our libraries send the quote with the check, as [the x402 page](x402.md#tell-tillkeeper-what-you-expect-to-pay) shows.
+
+The quote is only the word of the agent. An agent that leaves it out, or that repeats a false price from a page, gets no help from this. So use it together with the other limits.
+
 ## What the person sees
 
 `GET /v1/holds` lists what waits for an answer, the most urgent first. Each entry holds:
@@ -144,7 +172,8 @@ One question can cover many payments, so nobody has to answer the same thing twi
 | The question is about | A yes means | A no means |
 |---|---|---|
 | This payment, for example because it is above the approval limit | This payment may be made | This payment is not made |
-| The payee | For 24 hours, the risk model lets this agent pay this payee, up to the amount that the person saw | For 24 hours, this agent cannot pay this payee |
+| A new payee, because of `new_payees_per_day` | From now on, all your agents may pay this payee, up to the amount that the person saw at a time | For 24 hours, none of your agents can pay this payee |
+| The payee, because the risk is high | For 24 hours, the risk model lets this agent pay this payee, up to the amount that the person saw | For 24 hours, this agent cannot pay this payee |
 | The agent, for example because it suddenly pays far more often | For 24 hours, the risk model does not stop the agent for this kind of reason | For 24 hours, it does |
 
 A yes about the agent never covers a strange payee. And an agent's own words cannot turn a question about a payee into one about the agent. [Decision 0019](decisions/0019-costs-holds-and-downtime.md) explains why that matters.

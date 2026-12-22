@@ -23,6 +23,7 @@ from tillkeeper.risk.model import Risk
 FILE = Path(__file__).with_name("costs.toml")
 ANSWER_COUNTS_FOR = timedelta(hours=24)
 """An answer about a payee or an agent counts for this long."""
+ABOUT_A_PAYEE = frozenset({Covers.PAYEE, Covers.NEW_PAYEE})
 
 
 @dataclass(frozen=True, slots=True)
@@ -177,7 +178,7 @@ def decide(
     An answer about the agent counts only for payments that stand out for the same kind of reason,
     such as an unusual speed. It says nothing about a strange payee.
     """
-    here = [q for q in questions if q.covers is Covers.PAYEE and q.payee == payee]
+    here = [q for q in questions if q.covers in ABOUT_A_PAYEE and q.payee == payee]
     for question in here:
         if question.state is State.REFUSED:
             risk = ask_model(lambda _: Verdict.BLOCK)

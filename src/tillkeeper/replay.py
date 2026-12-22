@@ -20,10 +20,10 @@ from tillkeeper.risk.decide import (
     Question,
     State,
     decide,
-    what_to_ask,
 )
+from tillkeeper.risk.explain import Covers
 from tillkeeper.risk.model import Risk
-from tillkeeper.service.budget import DAY, Line, levels, most_it_could_lose
+from tillkeeper.service.budget import DAY, Line, NewPayee, levels, most_it_could_lose
 from tillkeeper.service.config import (
     LOOK_AGAIN,
     REPEAT_WINDOW,
@@ -37,6 +37,7 @@ from tillkeeper.service.rules import (
     Rule,
     apply_rules,
     value_of,
+    which_question,
 )
 
 SETTLE_BY = TOKEN_LIFE + SIGNATURE_LIFE
@@ -126,6 +127,10 @@ class _Question:
             return None
         return replace(self.question, state=State.APPROVED if self.says else State.REFUSED)
 
+    def said(self, now: datetime) -> bool | None:
+        """Return the answer, if there is one by now. It does not get old."""
+        return self.says if now >= self.answer_at else None
+
 
 class Replay:
     """Everything that one owner's service would remember."""
@@ -153,6 +158,10 @@ class Replay:
         self._owner, self._policy, self._rules = owner, policy, tuple(rules)
         self._person, self._sanctioned = person, sanctioned
         self._retry_keys = retry_keys
+        self._new_payees = _Window()
+        """Money that went to payees that no person had approved."""
+        self._asked_about: dict[str, list[_Question]] = defaultdict(list)
+        """For each payee: if a person was asked to approve it for good."""
         self._windows: dict[tuple[str | None, timedelta], _Window] = defaultdict(_Window)
         self._answers: dict[tuple[str, str], tuple[PaymentRequest, Answer]] = {}
         self._made: dict[tuple[object, ...], deque[Past]] = defaultdict(deque)
@@ -166,7 +175,10 @@ class Replay:
                 return Answer(Verdict.BLOCK, error=ErrorCode.RETRY_KEY_REUSED)
             return Answer(answer.verdict, answer.reasons, known=True)
         lines = self._lines(past)
-        choice = self._judge(past, lines)
+        questions = self._questions[past.agent]
+        questions[:] = [q for q in questions if q.at(past.at)]
+        known = [now for q in questions if (now := q.at(past.at))]
+        choice, new_payee = self._judge(past, lines, known), self._new_payee(past)
         facts = Facts(
             now=past.at,
             owner=self._owner,
@@ -176,53 +188,73 @@ class Replay:
             paid_before_at=self._first_payment(past),
             risk=choice.risk if choice else None,
             lines=tuple(lines),
+            new_payee=new_payee,
         )
         outcome = apply_rules(request, facts, self._rules)
         answer = Answer(outcome.verdict, outcome.reasons, paid=outcome.verdict is Verdict.ALLOW)
         if answer.verdict is Verdict.HOLD:
-            joins = None if outcome.needs_own_answer or choice is None else choice.question
-            yes, asked = self._ask_person(past, choice, joins)
+            joins, covers = which_question(outcome, choice, known, request.payee)
+            yes, asked = self._ask_person(past, choice, joins, covers)
             answer = replace(answer, paid=yes, asked=asked)
         self._answers[key] = (request, answer)
         if answer.paid:
-            self._pay(past, lines)
+            is_new = new_payee is not None and answer.verdict is Verdict.ALLOW
+            self._pay(past, lines, is_new=is_new)
         return answer
 
-    def _judge(self, past: Past, lines: Sequence[Line]) -> Choice | None:
+    def _judge(
+        self, past: Past, lines: Sequence[Line], questions: Collection[Question]
+    ) -> Choice | None:
         """Ask the risk model, and choose the cheapest answer if we know what mistakes cost."""
         desk = self._desk
         if desk is None:
             return None
         if self._costs is None:
             return Choice(desk.judge(past))
-        questions = self._questions[past.agent]
-        questions[:] = [q for q in questions if q.at(past.at)]
         return decide(
             lambda choose: desk.judge(past, choose),
             past.request.payee,
             float(value_of(past.request, self._policy) or 0),
             float(most_it_could_lose(lines)),
             self._costs,
-            [now for q in questions if (now := q.at(past.at))],
+            questions,
         )
 
+    def _new_payee(self, past: Past) -> NewPayee | None:
+        """Do what `budget.read_new_payee` does in the live service."""
+        limit, payee = self._policy.approval.new_payees_per_day, past.request.payee
+        amount = value_of(past.request, self._policy)
+        if limit is None or amount is None or payee in self._policy.payees.allowed:
+            return None
+        answered = [q for q in self._asked_about[payee] if q.said(past.at) is not None]
+        yes = [q.answer_at for q in answered if q.says and q.question.amount >= float(amount)]
+        no = [q.answer_at for q in answered if not q.says]
+        if yes and (not no or max(yes) > max(no)):
+            return None
+        refused = bool(no) and max(no) + ANSWER_COUNTS_FOR > past.at
+        return NewPayee(limit, self._new_payees.at(past.at), refused)
+
     def _ask_person(
-        self, past: Past, choice: Choice | None, joins: Question | None
+        self, past: Past, choice: Choice | None, joins: Question | None, covers: Covers
     ) -> tuple[bool, bool]:
         """Return if the payment is made in the end, and if a person had to look at it."""
         questions = self._questions[past.agent]
         if joins is not None:
             return bool(next(q.says for q in questions if q.question is joins)), False
         says = self._person(past)
-        if choice is not None and choice.risk.verdict is Verdict.HOLD and self._costs is not None:
+        counts = covers in (Covers.PAYEE, Covers.AGENT) and self._costs is not None
+        if counts or covers is Covers.NEW_PAYEE:
             question = Question(
                 past.request.retry_key,
-                what_to_ask(choice.risk),
+                covers,
                 past.request.payee,
                 float(value_of(past.request, self._policy) or 0),
-                choice.risk.chance,
+                choice.risk.chance if choice else 0.0,
             )
-            questions.append(_Question(question, past.at + self._answers_after, says))
+            asked = _Question(question, past.at + self._answers_after, says)
+            questions.append(asked)
+            if covers is Covers.NEW_PAYEE:
+                self._asked_about[past.request.payee].append(asked)
         return bool(says), says is not None
 
     def _lines(self, past: Past) -> list[Line]:
@@ -239,12 +271,15 @@ class Replay:
             for w in limits.windows
         ]
 
-    def _pay(self, past: Past, lines: Iterable[Line]) -> None:
+    def _pay(self, past: Past, lines: Iterable[Line], *, is_new: bool) -> None:
         amount = value_of(past.request, self._policy) or Decimal(0)
         for line in lines:
             # Money counts until we know that the payment failed, or until the window has passed.
             until = past.at + (SETTLE_BY + line.window if past.settled else KNOWN_AFTER)
             self._windows[line.agent, line.window].add(amount, until)
+        if is_new:
+            until = past.at + (SETTLE_BY + DAY if past.settled else KNOWN_AFTER)
+            self._new_payees.add(amount, until)
         self._made[_same(past)].append(past)
         if self._desk:
             self._desk.learn(past)

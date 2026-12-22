@@ -153,12 +153,15 @@ _IF_YES = {
     Covers.PAYMENT: "Only this payment is made.",
     Covers.PAYEE: "This payment is made. For 24 hours, {agent} may also make other payments to this"
     " payee, if none is larger than this one and all of them fit your limits.",
+    Covers.NEW_PAYEE: "This payment is made. From now on, this payee is approved for all your"
+    " agents, for payments up to this amount. Your limits still hold.",
     Covers.AGENT: "This payment is made. For 24 hours, we do not stop {agent} for unusual spending,"
     " times or places, if no payment is larger than this one and all of them fit your limits.",
 }
 _IF_NO = {
     Covers.PAYMENT: "Nothing is paid.",
     Covers.PAYEE: "Nothing is paid. For 24 hours, {agent} cannot pay this payee.",
+    Covers.NEW_PAYEE: "Nothing is paid. For 24 hours, none of your agents can pay this payee.",
     Covers.AGENT: "Nothing is paid. For 24 hours, we block unusual payments by {agent} without"
     " asking you. To stop the agent fully, use its stop switch.",
 }

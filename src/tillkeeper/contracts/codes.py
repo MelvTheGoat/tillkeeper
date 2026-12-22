@@ -33,6 +33,7 @@ class ReasonCode(StrEnum):
     OVER_PAYMENT_LIMIT = "over_payment_limit"
     OVER_BUDGET = "over_budget"
     NEEDS_APPROVAL = "needs_approval"
+    NEW_PAYEES_LIMIT = "new_payees_limit"
     AGENT_STOPPED = "agent_stopped"
     PAYEE_STOPPED = "payee_stopped"
     ALL_STOPPED = "all_stopped"
@@ -96,6 +97,8 @@ SENTENCES: dict[ReasonCode, str] = {
     ReasonCode.OVER_PAYMENT_LIMIT: "The amount is over the limit of {limit} for one payment.",
     ReasonCode.OVER_BUDGET: "This would go over the budget of {limit} for {window}.",
     ReasonCode.NEEDS_APPROVAL: "The owner wants to approve payments above {limit}.",
+    ReasonCode.NEW_PAYEES_LIMIT: "Agents may spend {limit} a day on payees that nobody has"
+    " approved. This payment would go over that.",
     ReasonCode.AGENT_STOPPED: "The owner has stopped this agent.",
     ReasonCode.PAYEE_STOPPED: "The owner has stopped payments to this payee.",
     ReasonCode.ALL_STOPPED: "The owner has stopped all payments.",

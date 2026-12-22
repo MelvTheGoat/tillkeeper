@@ -131,6 +131,7 @@
         "over_payment_limit",
         "over_budget",
         "needs_approval",
+        "new_payees_limit",
         "agent_stopped",
         "payee_stopped",
         "all_stopped",

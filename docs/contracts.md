@@ -110,6 +110,7 @@ The owner writes the policy as a TOML file, a simple text format for settings. S
 - Limits cover any stretch of time, not calendar days. All limits hold at once, and the tightest one wins.
 - At least one time limit is required.
 - Limits for one agent can only tighten the owner's limits. An agent with a parent also uses up the parent's budget.
+- `[approval]` says when a person must say yes: above an amount, for [too much money to new payees](holds.md#payees-that-nobody-has-approved), or for [a price far above the quote](holds.md#a-price-far-above-the-quote).
 - `approval_above` for one agent works the same way: a person must say yes above the lowest amount that applies.
 - If Tillkeeper is down, nothing is paid unless the owner sets [a small allowance](holds.md#if-tillkeeper-is-down) for known payees.
 - `[costs]` says what mistakes cost you, and so [when a person is asked](holds.md).

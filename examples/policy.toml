@@ -11,9 +11,15 @@ windows = [
   { hours = 720, amount = "100.00" },
 ]
 
-# A person must say yes above this amount. No answer means no payment.
+# When a person must say yes. No answer means no payment.
 [approval]
+# For one payment above this amount.
 above = "0.50"
+# When all your agents together would spend more than this in any 24 hours on payees that nobody
+# has approved. A yes approves the payee for good. With "0", every new payee needs a yes.
+new_payees_per_day = "0.50"
+# When the price is more than this many times what the agent expected to pay.
+times_quote = 1.5
 answer_within_minutes = 60
 
 [payees]

@@ -31,7 +31,7 @@ from tillkeeper.contracts import (
     token_for,
 )
 from tillkeeper.contracts.token import hash_resource
-from tillkeeper.risk.decide import Choice, State, what_to_ask
+from tillkeeper.risk.decide import Choice, Question, State
 from tillkeeper.risk.explain import Covers
 from tillkeeper.risk.memory import Asked
 from tillkeeper.risk.model import Risk, RiskModel
@@ -45,7 +45,14 @@ from tillkeeper.service.config import (
 from tillkeeper.service.db import Connection, Pool, log_event
 from tillkeeper.service.leaks import hide
 from tillkeeper.service.login import AgentCaller, PersonCaller
-from tillkeeper.service.rules import Facts, Outcome, Stops, apply_rules, value_of
+from tillkeeper.service.rules import (
+    Facts,
+    Outcome,
+    Stops,
+    apply_rules,
+    value_of,
+    which_question,
+)
 from tillkeeper.service.sanctions import same_form
 from tillkeeper.service.webhooks import announce
 
@@ -147,6 +154,10 @@ class Judged:
     """What the model saw, so that it can be remembered if the payment is let through."""
     lines: tuple[budget.Line, ...]
     """How much of each limit was used before this payment."""
+    new_payee: bool = False
+    """No person has approved the payee, and the owner has a limit for such payees."""
+    questions: tuple[Question, ...] = ()
+    """What a person was asked about this agent."""
 
 
 @dataclass(frozen=True)
@@ -343,9 +354,14 @@ class Checks:
         lines = await budget.read_lines(connection, agent.owner, agent.agent, policy, now)
         stops, sanctioned = await load_stops(connection, agent.owner, request.payee)
         asked = choice = None
+        known = await questions.that_count(connection, agent.owner, agent.agent, now)
+        new_payee, amount = None, value_of(request, policy)
+        if amount is not None:
+            new_payee = await budget.read_new_payee(
+                connection, agent.owner, request.payee, amount, policy, now
+            )
         if self._model is not None:
             asked = await risk.look(connection, request, policy, now, agent.place)
-            known = await questions.that_count(connection, agent.owner, agent.agent, now)
             if asked is not None:
                 choice = risk.judge(self._model, asked, policy, lines, known, approved=approved)
         facts = Facts(
@@ -358,22 +374,22 @@ class Checks:
             paid_before_at=await find_first_payment(connection, request, now),
             risk=choice.risk if choice else None,
             lines=tuple(lines),
+            new_payee=new_payee,
             approved=approved,
         )
-        return Judged(request, apply_rules(request, facts), choice, asked, facts.lines)
+        outcome = apply_rules(request, facts)
+        is_new = new_payee is not None and not approved
+        return Judged(request, outcome, choice, asked, facts.lines, is_new, tuple(known))
 
     async def _ask_person(
         self, connection: Connection, judged: Judged, policy: Policy, now: datetime
     ) -> _Waiting:
         """Find the question that this payment waits for, or open a new one."""
         request, choice = judged.request, judged.choice
-        if choice and choice.question and not judged.outcome.needs_own_answer:
-            question_id = choice.question.question_id
+        joins, covers = which_question(judged.outcome, choice, judged.questions, request.payee)
+        if joins is not None:
+            question_id = joins.question_id
             return _Waiting(question_id, await questions.closes_at(connection, question_id))
-        by_model = choice is not None and choice.risk.verdict is Verdict.HOLD
-        covers = what_to_ask(choice.risk) if choice and by_model else Covers.PAYMENT
-        if choice and choice.question:
-            covers = Covers.PAYMENT  # The payee or the agent is already being asked about.
         until = now + timedelta(minutes=policy.approval.answer_within_minutes)
         question_id = await questions.ask(
             connection,
@@ -479,6 +495,7 @@ class Checks:
             token_issued_at=now,
             token_expires_at=now + life,
             settle_by=now + life + SIGNATURE_LIFE,
+            new_payee=judged.new_payee,
         )
         if judged.asked is not None:
             await risk.learn(connection, judged.asked)

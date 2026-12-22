@@ -26,6 +26,7 @@ from tillkeeper.risk.model import Risk, RiskModel
 from tillkeeper.service import budget
 from tillkeeper.service.checks import Checks
 from tillkeeper.service.db import Pool
+from tillkeeper.service.owner import OwnerActions
 from tillkeeper.service.rules import LIMITS, RULES
 
 type Pay = Callable[..., PaymentRequest]
@@ -191,14 +192,21 @@ class TaskDesk:
         """Remember nothing."""
 
 
+MORE_QUESTIONS = 'approval = { above = "0.50", new_payees_per_day = "0.06", times_quote = 1.5 }'
+
+
 @pytest.mark.anyio
-@pytest.mark.parametrize("seed", range(6))
+@pytest.mark.parametrize("seed", range(12))
 async def test_the_live_service_asks_the_same_questions(
-    pool: Pool, token_key: Ed25519PrivateKey, pay: Pay, seed: int
+    pool: Pool, token_key: Ed25519PrivateKey, owner: OwnerActions, pay: Pay, seed: int
 ) -> None:
     """A person answers each question five payments later. They like the first shop only."""
     rng = random.Random(seed)  # noqa: S311 - only picks test payments
-    policy, shops = read_policy(POLICY), SHOPS[:2]
+    text, shops = POLICY, SHOPS[:2]
+    if seed % 2:
+        text = POLICY.replace('approval = { above = "0.50" }', MORE_QUESTIONS)
+        await owner.set_policy(PERSON, text)
+    policy = read_policy(text)
     checks = Checks(pool, token_key, cast(RiskModel, TaskModel()))
     keeper = Replay(
         "acme",
@@ -215,7 +223,10 @@ async def test_the_live_service_asks_the_same_questions(
             decision_id, yes = waiting.pop(n)
             await checks.answer(PERSON, decision_id, approve=yes)
         task = rng.choice(("0.01 payee", "0.4 payee", "0.4 agent", "0.97 payee"))
-        request = pay(rng.choice((0.01, 0.02)), payee=rng.choice(shops), task=task)
+        quote = rng.choice((None, None, "8000"))
+        request = pay(
+            rng.choice((0.01, 0.02)), payee=rng.choice(shops), task=task, quoted_amount=quote
+        )
         questions = await pool.fetchval("SELECT count(*) FROM questions")
         live = await checks.check(AGENT, request)
         answer = keeper.ask(Past(NOON + timedelta(seconds=n), "research-bot", request))

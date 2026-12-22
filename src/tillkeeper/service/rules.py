@@ -15,8 +15,10 @@ from tillkeeper.contracts import (
     make_reason,
     strictest,
 )
+from tillkeeper.risk.decide import Choice, Question, State, what_to_ask
+from tillkeeper.risk.explain import Covers
 from tillkeeper.risk.model import Risk
-from tillkeeper.service.budget import Line, levels
+from tillkeeper.service.budget import Line, NewPayee, levels
 from tillkeeper.service.leaks import has_personal_data, has_secret
 
 
@@ -46,6 +48,8 @@ class Facts:
     risk: Risk | None = None
     """What the risk model thinks, if it was used."""
     lines: tuple[Line, ...] = ()
+    new_payee: NewPayee | None = None
+    """If no person has approved the payee, and the owner has a limit for such payees."""
     approved: bool = False
     """A person has said yes to this exact payment."""
 
@@ -60,6 +64,8 @@ class Finding:
     """For limits: the largest amount that would fit."""
     by_model: bool = False
     """The risk model said this, not an exact rule."""
+    about_payee: bool = False
+    """The question is if this payee is fine, not only this payment."""
 
 
 @dataclass(frozen=True)
@@ -75,14 +81,22 @@ class Outcome:
 
     @property
     def reasons(self) -> tuple[Reason, ...]:
-        """Reasons for the verdict first, then the others."""
+        """Reasons for the verdict first, then the others. Each code comes once."""
         ranked = sorted(self.findings, key=lambda f: f.verdict is not self.verdict)
-        return tuple(f.reason for f in ranked)
+        return tuple({f.reason.code: f.reason for f in reversed(ranked)}.values())[::-1]
 
     @property
     def needs_own_answer(self) -> bool:
         """An exact rule wants a person to look at this very payment."""
-        return any(f.verdict is Verdict.HOLD and not f.by_model for f in self.findings)
+        return any(
+            f.verdict is Verdict.HOLD and not f.by_model and not f.about_payee
+            for f in self.findings
+        )
+
+    @property
+    def asks_about_payee(self) -> bool:
+        """An exact rule wants a person to say if this payee is fine."""
+        return any(f.about_payee for f in self.findings)
 
     @property
     def largest_that_fits(self) -> Decimal | None:
@@ -130,6 +144,30 @@ def _payee(request: PaymentRequest, facts: Facts) -> Iterator[Finding]:
         yield _block(ReasonCode.PAYEE_BLOCKED)
     if facts.policy.payees.only_allowed and request.payee not in facts.policy.payees.allowed:
         yield _block(ReasonCode.PAYEE_NOT_ON_LIST)
+
+
+def _new_payee(request: PaymentRequest, facts: Facts) -> Iterator[Finding]:
+    new = facts.new_payee
+    if new is None or facts.approved:
+        return
+    if new.refused:
+        yield _block(ReasonCode.PAYEE_REFUSED)
+        return
+    amount = value_of(request, facts.policy)
+    if amount is not None and new.used + amount > new.limit:
+        reason = make_reason(ReasonCode.NEW_PAYEES_LIMIT, limit=new.limit)
+        yield Finding(Verdict.HOLD, reason, about_payee=True)
+
+
+def _quote(request: PaymentRequest, facts: Facts) -> Iterator[Finding]:
+    """The agent's words can only make this stricter: without a quote, nothing happens."""
+    most, quote = facts.policy.approval.times_quote, request.quoted_amount
+    if most is None or quote is None or facts.approved:
+        return
+    if quote == 0:
+        yield Finding(Verdict.HOLD, make_reason(ReasonCode.EXPECTED_FREE))
+    elif (ratio := request.amount / quote) > most:
+        yield Finding(Verdict.HOLD, make_reason(ReasonCode.PRICE_ABOVE_QUOTE, ratio=ratio))
 
 
 def _offer(request: PaymentRequest, facts: Facts) -> Iterator[Finding]:
@@ -196,8 +234,37 @@ def _risk(request: PaymentRequest, facts: Facts) -> Iterator[Finding]:
         yield Finding(risk.verdict, reason, by_model=True)
 
 
+def which_question(
+    outcome: Outcome, choice: Choice | None, known: Iterable[Question], payee: str
+) -> tuple[Question | None, Covers]:
+    """Decide what to ask a person about a held payment.
+
+    Returns an open question that this payment can join, so that nobody is asked twice, or what a
+    new question must be about.
+    """
+    if outcome.needs_own_answer:
+        return None, Covers.PAYMENT
+    if outcome.asks_about_payee:
+        about = (q for q in known if q.covers is Covers.NEW_PAYEE and q.payee == payee)
+        return next((q for q in about if q.state is State.OPEN), None), Covers.NEW_PAYEE
+    if choice is None:
+        return None, Covers.PAYMENT
+    return choice.question, what_to_ask(choice.risk)
+
+
 type Rule = Callable[[PaymentRequest, Facts], Iterator[Finding]]
-RULES: tuple[Rule, ...] = (_identity, _stops, _payee, _offer, _repeats, _secrets, _amount, _risk)
+RULES: tuple[Rule, ...] = (
+    _identity,
+    _stops,
+    _payee,
+    _offer,
+    _repeats,
+    _secrets,
+    _amount,
+    _new_payee,
+    _quote,
+    _risk,
+)
 
 
 LIMITS: tuple[Rule, ...] = (_amount,)

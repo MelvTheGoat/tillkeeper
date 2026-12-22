@@ -41,6 +41,14 @@ class Approval(Contract):
     """When a person must say yes."""
 
     above: PositiveMoney | None = None
+    """For one payment above this amount."""
+    new_payees_per_day: Money | None = None
+    """When agents would spend more than this in 24 hours on payees that no person has approved.
+
+    With "0", a person must approve every new payee.
+    """
+    times_quote: Annotated[float, Field(ge=1, le=100)] | None = None
+    """When the price is more than this many times what the agent expected to pay."""
     answer_within_minutes: Annotated[int, Field(gt=0, le=7 * 24 * 60)] = 60
 
 

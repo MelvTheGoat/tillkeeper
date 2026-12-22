@@ -98,7 +98,8 @@ async def _work_out(
     if stopped["all"] or stopped[Covers.AGENT].intersection(policy.family(agent.agent)):
         return None
     payees = await _known_payees(connection, agent, policy, now)
-    payees = [p for p in payees if p not in stopped[Covers.PAYEE] | policy.payees.blocked]
+    refused = stopped[Covers.PAYEE] | stopped[Covers.NEW_PAYEE]
+    payees = [p for p in payees if p not in refused | policy.payees.blocked]
     if not payees:
         return None
 

@@ -64,6 +64,17 @@ class Line:
         )
 
 
+@dataclass(frozen=True)
+class NewPayee:
+    """What we know about a payee that no person has approved."""
+
+    limit: Decimal
+    """How much may go to all such payees together in 24 hours."""
+    used: Decimal
+    refused: bool = False
+    """A person said no to it in the last 24 hours."""
+
+
 def _without_zeros(amount: Decimal) -> Decimal:
     """Write 2.500000 as 2.5, but keep 100 as 100."""
     whole = amount.to_integral_value()
@@ -127,6 +138,35 @@ async def read_lines(
     ]
 
 
+async def read_new_payee(
+    connection: Connection, owner: str, payee: str, amount: Decimal, policy: Policy, now: datetime
+) -> NewPayee | None:
+    """See if this payee is new to the owner, and what went to new payees in the last 24 hours.
+
+    Returns nothing if the owner has no limit for them, or if the payee is approved for this amount.
+    """
+    limit = policy.approval.new_payees_per_day
+    if limit is None or payee in policy.payees.allowed:
+        return None
+    row = await connection.fetchrow(
+        """
+        SELECT (SELECT coalesce(sum(amount), 0) FROM ledger WHERE owner = $1 AND new_payee
+                    AND (state = 'held' OR (state = 'spent' AND spent_at > $4))) AS used,
+               max(until) FILTER (WHERE state = 'approved' AND amount >= $3) AS yes,
+               max(until) FILTER (WHERE state = 'refused') AS no
+        FROM questions WHERE owner = $1 AND payee = $2 AND covers = 'new_payee'
+        """,
+        owner,
+        payee,
+        float(amount),
+        now - DAY,
+    )
+    yes, no = (row["yes"], row["no"]) if row else (None, None)
+    if yes is not None and (no is None or yes > no):  # The last answer counts.
+        return None
+    return NewPayee(limit, row["used"] if row else Decimal(0), no is not None and no > now)
+
+
 def most_it_could_lose(lines: Sequence[Line]) -> Decimal:
     """Return the most a fully hijacked agent could spend in the next 24 hours."""
     return min(line.most_in_a_day for line in lines)
@@ -143,12 +183,13 @@ async def reserve(
     token_issued_at: datetime,
     token_expires_at: datetime,
     settle_by: datetime,
+    new_payee: bool = False,
 ) -> None:
     """Set money aside before anything is signed."""
     await connection.execute(
         "INSERT INTO ledger (decision_id, owner, family, amount, state, token_id,"
-        " token_issued_at, token_expires_at, settle_by, next_look_at)"
-        " VALUES ($1, $2, $3, $4, 'held', $5, $6, $7, $8, $7)",
+        " token_issued_at, token_expires_at, settle_by, next_look_at, new_payee)"
+        " VALUES ($1, $2, $3, $4, 'held', $5, $6, $7, $8, $7, $9)",
         decision_id,
         owner,
         list(family),
@@ -157,6 +198,7 @@ async def reserve(
         token_issued_at,
         token_expires_at,
         settle_by,
+        new_payee,
     )
 
 

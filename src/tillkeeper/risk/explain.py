@@ -250,6 +250,8 @@ class Covers(StrEnum):
     PAYMENT = "payment"
     PAYEE = "payee"
     AGENT = "agent"
+    NEW_PAYEE = "new_payee"
+    """If the payee is approved from now on, for all agents of this owner."""
 
 
 _ABOUT_THE_AGENT = frozenset(
