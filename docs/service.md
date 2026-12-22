@@ -13,8 +13,8 @@ This makes new keys in `.local`, then starts five parts:
 | API | Checks payments and keeps the budgets | `127.0.0.1:8400` |
 | Signer | Holds the wallet key and signs approved payments | `127.0.0.1:8401` |
 | Worker | Gives back money for payments that never happened, closes holds that nobody answered, picks payments for [a second look](learning.md#look-at-a-few-payments-by-chance), tests new models in silence, loads the [sanctions list](decisions/0013-sanctions-list.md), [warns the owner](forecast.md) about budgets and slow drains, and sends [webhooks](holds.md#webhooks) | none |
-| Postgres | The database | `127.0.0.1:55432` |
-| Redis | Counts requests for the rate limits | `127.0.0.1:56379` |
+| Postgres | The database | `127.0.0.1:25432` |
+| Redis | Counts requests for the rate limits | `127.0.0.1:26379` |
 
 The passwords in `compose.yaml` are public. Never use that file on a server. [This page](operations.md) says what a server needs.
 

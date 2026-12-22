@@ -30,9 +30,9 @@ from tillkeeper.service.login import AgentCaller, PersonCaller
 from tillkeeper.service.owner import OwnerActions, create_owner
 
 DATABASE = os.environ.get(
-    "TILLKEEPER_TEST_DATABASE_URL", "postgresql://postgres:local@127.0.0.1:55432"
+    "TILLKEEPER_TEST_DATABASE_URL", "postgresql://postgres:local@127.0.0.1:25432"
 )
-REDIS = os.environ.get("TILLKEEPER_TEST_REDIS_URL", "redis://127.0.0.1:56379")
+REDIS = os.environ.get("TILLKEEPER_TEST_REDIS_URL", "redis://127.0.0.1:26379")
 PASSWORD = "a long test password"  # noqa: S105 - used only in tests
 POLICY = """
 version = 1

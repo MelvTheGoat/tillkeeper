@@ -22,8 +22,8 @@ from x402.http import FacilitatorConfig, HTTPFacilitatorClient
 
 NODE = "http://127.0.0.1:8545"
 FACILITATOR = "http://127.0.0.1:8501"
-DATABASE = "postgresql://postgres:local@127.0.0.1:55432"
-REDIS = "redis://127.0.0.1:56379"
+DATABASE = "postgresql://postgres:local@127.0.0.1:25432"
+REDIS = "redis://127.0.0.1:26379"
 
 
 async def main() -> None:

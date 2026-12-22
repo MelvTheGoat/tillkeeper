@@ -36,7 +36,8 @@ services:
     environment:
       POSTGRES_PASSWORD: local
     command: ["postgres", "-c", "max_connections=200"]
-    ports: ["127.0.0.1:55432:5432"]
+    # Below 32768, because Linux may give a higher one to any program that connects somewhere.
+    ports: ["127.0.0.1:25432:5432"]
     volumes: ["postgres:/var/lib/postgresql"]
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "postgres", "-h", "127.0.0.1"]
@@ -44,7 +45,7 @@ services:
 
   redis:
     image: public.ecr.aws/docker/library/redis:8-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
-    ports: ["127.0.0.1:56379:6379"]
+    ports: ["127.0.0.1:26379:6379"]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       <<: *often-at-first
