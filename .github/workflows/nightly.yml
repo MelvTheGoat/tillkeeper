@@ -45,6 +45,10 @@ jobs:
           - report_learning
           - report_thief
           - make_attack_runs
+        include:
+          # The last part needs the real payments, and GitHub does not have those.
+          - script: report_forecast
+            options: --only drain model forecast budget
     env:
       UV_LOCKED: "1"
     steps:
@@ -52,7 +56,7 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv sync --all-packages
       - run: uv run python scripts/download_benchmarks.py
-      - run: uv run python scripts/${{ matrix.script }}.py
+      - run: uv run python scripts/${{ matrix.script }}.py ${{ matrix.options }}
       - name: Keep only the numbers that changed
         run: mkdir numbers && git diff --name-only -- results | xargs -r cp -t numbers
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
