@@ -1784,6 +1784,126 @@
         }
       }
     },
+    "/v1/warnings": {
+      "get": {
+        "tags": [
+          "people"
+        ],
+        "summary": "Get Warnings",
+        "description": "List warnings: budgets that run out soon, and agents that slowly spend more.",
+        "operationId": "get_warnings_v1_warnings_get",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 366,
+              "minimum": 1,
+              "default": 7,
+              "title": "Days"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OwnerWarning"
+                  },
+                  "title": "Response Get Warnings V1 Warnings Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not_logged_in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "retry_key_reused, already_answered, token_used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "invalid_request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "too_many_requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal_error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/keys": {
       "post": {
         "tags": [
@@ -2603,6 +2723,57 @@
         "title": "OutcomeKind",
         "description": "What happened after a payment."
       },
+      "OwnerWarning": {
+        "properties": {
+          "warning_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{0,127}$",
+            "title": "Warning Id"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/WarningKind"
+          },
+          "agent": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{0,127}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent",
+            "description": "Empty if it is about all agents together."
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "data": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Data",
+            "description": "The numbers behind the text."
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "warning_id",
+          "kind",
+          "text",
+          "data",
+          "at"
+        ],
+        "title": "OwnerWarning",
+        "description": "Something the owner should look at. A warning never stops a payment."
+      },
       "PayeeSource": {
         "type": "string",
         "enum": [
@@ -3154,6 +3325,15 @@
         ],
         "title": "Verdict",
         "description": "The three answers, from least to most strict."
+      },
+      "WarningKind": {
+        "type": "string",
+        "enum": [
+          "budget",
+          "slow_drain"
+        ],
+        "title": "WarningKind",
+        "description": "What a warning is about."
       }
     }
   }

@@ -22,6 +22,7 @@ from tillkeeper.service.owner import OwnerActions, create_owner
 from tillkeeper.service.payees import load_facts
 from tillkeeper.service.sanctions import keep_fresh
 from tillkeeper.service.settle import make_settler
+from tillkeeper.service.watch import keep_watching
 
 log = logging.getLogger("tillkeeper")
 SECONDS_BETWEEN_RUNS = 10
@@ -49,13 +50,14 @@ def new_keys(folder: Path) -> None:
 
 
 async def work() -> None:
-    """Settle old payments, close late holds and keep the sanctions list fresh."""
+    """Settle payments, close late holds, keep the sanctions list fresh and warn owners."""
     settings = read_settings()
     pool = await connect(settings.database_url, size=4)
     await migrate(pool)
     async with asyncio.TaskGroup() as jobs:
         jobs.create_task(settle_and_close(settings, pool))
         jobs.create_task(keep_fresh(pool))
+        jobs.create_task(keep_watching(pool))
 
 
 async def settle_and_close(settings: Settings, pool: Pool) -> None:
@@ -115,7 +117,7 @@ def main() -> None:
     api.add_argument("--host", default="127.0.0.1")
     api.add_argument("--port", type=int, default=8400)
     api.add_argument("--workers", type=int, default=1)
-    commands.add_parser("worker", help="settle payments, close late holds, load sanctions")
+    commands.add_parser("worker", help="settle payments, close late holds, warn owners")
     keys = commands.add_parser("new-keys", help="make the keys for a new installation")
     keys.add_argument("folder", type=Path)
     owner = commands.add_parser("create-owner", help="add an owner, with the password on stdin")

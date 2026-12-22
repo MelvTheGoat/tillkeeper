@@ -22,6 +22,7 @@ NOBODY = "dec_" + "0" * 24
 PERSON_ONLY: list[tuple[str, str, Any]] = [
     ("POST", "/v1/logout", None),
     ("GET", "/v1/holds", None),
+    ("GET", "/v1/warnings", None),
     ("POST", f"/v1/holds/{NOBODY}/answer", {"approve": True}),
     ("GET", "/v1/policy", None),
     ("PUT", "/v1/policy", {"text": POLICY}),

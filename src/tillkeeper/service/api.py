@@ -24,6 +24,7 @@ from tillkeeper.contracts import (
     Me,
     OutcomeBody,
     OutcomeKind,
+    OwnerWarning,
     PayeeView,
     PaymentRequest,
     SpendForecast,
@@ -49,6 +50,7 @@ from tillkeeper.service.risk import place_of
 from tillkeeper.service.sanctions import loaded_list
 from tillkeeper.service.settle import Settler, make_settler
 from tillkeeper.service.spending import forecast_spending
+from tillkeeper.service.watch import list_warnings
 
 log = logging.getLogger("tillkeeper")
 ANSWERS_PER_CONNECTION = 100
@@ -311,6 +313,14 @@ async def stop(service: ServiceArg, person: Person, body: Stop) -> None:
 async def start(service: ServiceArg, person: Person, body: Stop) -> None:
     """Turn a stop switch off."""
     await service.owner.set_stop(person, body, on=False)
+
+
+@people.get("/warnings")
+async def get_warnings(
+    service: ServiceArg, person: Person, days: Annotated[int, Query(ge=1, le=366)] = 7
+) -> list[OwnerWarning]:
+    """List warnings: budgets that run out soon, and agents that slowly spend more."""
+    return await list_warnings(service.pool, person.owner, days)
 
 
 @people.post("/keys")
