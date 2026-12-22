@@ -35,7 +35,7 @@ from tillkeeper.risk.decide import Choice, Question, State
 from tillkeeper.risk.explain import Covers
 from tillkeeper.risk.memory import Asked
 from tillkeeper.risk.model import Risk, RiskModel
-from tillkeeper.service import budget, metrics, questions, risk
+from tillkeeper.service import budget, lessons, metrics, questions, risk
 from tillkeeper.service.config import (
     REPEAT_WINDOW,
     SIGNATURE_LIFE,
@@ -61,6 +61,15 @@ MILLIONTH = Decimal("0.000001")
 DRY_RUN = "dry_run"
 """The decision ID of a dry run. No real decision has it."""
 _STOP = NextStep(action=NextAction.STOP)
+_SAVE = """
+WITH decided AS (
+    INSERT INTO decisions (decision_id, owner, agent, retry_key, request_hash, request,
+        resource_hash, answer, verdict, decided_at, answer_by, place, question_id)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+)
+INSERT INTO seen (decision_id, at, features, numbers, amount, could_lose, model, chance)
+SELECT $1, $10, $14, $15, $16, $17, $18, $19 WHERE $14::text IS NOT NULL
+"""
 
 read_policy_once = lru_cache(maxsize=1024)(read_policy)
 
@@ -158,6 +167,8 @@ class Judged:
     """No person has approved the payee, and the owner has a limit for such payees."""
     questions: tuple[Question, ...] = ()
     """What a person was asked about this agent."""
+    model: str | None = None
+    """The version of the model that was asked."""
 
 
 @dataclass(frozen=True)
@@ -212,9 +223,7 @@ class Checks:
                 asked = await self._ask_person(connection, judged, policy, now)
             stored, resource_hash = _hidden(request), hash_resource(request.resource)
             await connection.execute(
-                "INSERT INTO decisions (decision_id, owner, agent, retry_key, request_hash,"
-                " request, resource_hash, answer, verdict, decided_at, answer_by, place,"
-                " question_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)",
+                _SAVE,
                 decision.decision_id,
                 agent.owner,
                 agent.agent,
@@ -228,6 +237,7 @@ class Checks:
                 asked.answer_by if asked else None,
                 agent.place,
                 asked.question_id if asked else None,
+                *self._seen(judged),
             )
             await log_event(
                 connection,
@@ -340,6 +350,21 @@ class Checks:
             await self.get(row["owner"], None, row["decision_id"])
         return len(rows)
 
+    @staticmethod
+    def _seen(judged: Judged) -> tuple[object, ...]:
+        """Return what the model saw, for the table `seen`. Empty if it was not asked."""
+        numbers = judged.choice.risk.numbers if judged.choice else ()
+        if not numbers or not judged.asked or not judged.choice:
+            return (None,) * 6
+        return (
+            lessons.FEATURES_ID,
+            lessons.pack(numbers),
+            judged.asked[2].usd,
+            float(budget.most_it_could_lose(judged.lines)),
+            judged.model,
+            judged.choice.risk.chance,
+        )
+
     # Everything below runs inside a transaction that holds the owner's lock.
 
     async def _judge(
@@ -355,16 +380,17 @@ class Checks:
         lines = await budget.read_lines(connection, agent.owner, agent.agent, policy, now)
         stops, sanctioned = await load_stops(connection, agent.owner, request.payee)
         asked = choice = None
+        model = self._model  # Another one may take over while we wait for the database.
         known = await questions.that_count(connection, agent.owner, agent.agent, now)
         new_payee, amount = None, value_of(request, policy)
         if amount is not None:
             new_payee = await budget.read_new_payee(
                 connection, agent.owner, request.payee, amount, policy, now
             )
-        if self._model is not None:
+        if model is not None:
             asked = await risk.look(connection, request, policy, now, agent.place)
             if asked is not None:
-                choice = risk.judge(self._model, asked, policy, lines, known, approved=approved)
+                choice = risk.judge(model, asked, policy, lines, known, approved=approved)
         facts = Facts(
             now=now,
             owner=agent.owner,
@@ -380,7 +406,16 @@ class Checks:
         )
         outcome = apply_rules(request, facts)
         is_new = new_payee is not None and not approved
-        return Judged(request, outcome, choice, asked, facts.lines, is_new, tuple(known))
+        return Judged(
+            request,
+            outcome,
+            choice,
+            asked,
+            facts.lines,
+            is_new,
+            tuple(known),
+            model.version if model else None,
+        )
 
     async def _ask_person(
         self, connection: Connection, judged: Judged, policy: Policy, now: datetime

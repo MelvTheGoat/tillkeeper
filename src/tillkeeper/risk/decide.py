@@ -207,7 +207,7 @@ def decide(
         return Choice(_because(ReasonCode.AGENT_REFUSED, blocked), no)
     if waiting is None and what_to_ask(risk) is Covers.AGENT:
         if (yes := about.get(State.APPROVED)) and amount <= yes.amount:
-            return Choice(Risk(risk.chance), yes)
+            return Choice(Risk(risk.chance, numbers=risk.numbers), yes)
         waiting = about.get(State.OPEN)
     return Choice(risk, waiting if risk.verdict is Verdict.HOLD else None)
 

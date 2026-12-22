@@ -8,7 +8,7 @@ plain facts give.
 
 import math
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from functools import cache
 from pathlib import Path
 from typing import Any
@@ -34,6 +34,8 @@ class Risk:
     points_at: frozenset[Covers] = frozenset()
     """What the strongest reason is about: the payee or the agent. Both, if the plain facts and the
     agent's own words point at different things."""
+    numbers: tuple[Sequence[float], ...] = field(default=(), compare=False, repr=False)
+    """What the model saw: with what the agent says, and without it."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -69,7 +71,8 @@ class RiskModel:
         `choose` turns the chance into an answer. Without it, the model's two fixed limits decide.
         """
         chance, points_at, found = 0.0, set(), Risk(0.0)
-        for score, seen, row in sorted(self._both(request, memory, around), key=lambda x: x[0]):
+        both = self._both(request, memory, around)
+        for score, seen, row in sorted(both, key=lambda x: x[0]):
             chance = self.scale.chance(score)
             verdict = choose(chance) if choose else self._by_limits(score)
             if verdict is Verdict.ALLOW:
@@ -77,7 +80,16 @@ class RiskModel:
             reasons = explain(seen, memory, around, row, self.forest.parts(row))
             points_at.add(what_it_points_at(reasons))
             found = Risk(chance, verdict, reasons)
-        return replace(found, chance=chance, points_at=frozenset(points_at))
+        return replace(
+            found,
+            chance=chance,
+            points_at=frozenset(points_at),
+            numbers=tuple(row for _, _, row in both),
+        )
+
+    def chance_of(self, numbers: Sequence[Sequence[float]]) -> float:
+        """Return the chance of a loss for numbers that were saved before."""
+        return self.scale.chance(max(map(self.forest.score, numbers)))
 
     def _by_limits(self, score: float) -> Verdict:
         if score < self.hold_at:

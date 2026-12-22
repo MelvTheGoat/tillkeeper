@@ -177,6 +177,8 @@ def timeless(reasons: Sequence[Reason]) -> list[tuple[ReasonCode, str]]:
 class TaskModel:
     """A risk model that reads the chance, and what is odd, from the task: "0.4 payee"."""
 
+    version = "from the task"
+
     def judge(
         self,
         request: PaymentRequest,
