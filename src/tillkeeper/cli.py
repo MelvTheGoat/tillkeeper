@@ -17,6 +17,7 @@ from typing import Any
 
 from pydantic import BaseModel
 
+from tillkeeper import offline
 from tillkeeper.adapters import CannotRead
 from tillkeeper.adapters.bank import read_file
 from tillkeeper.adapters.x402 import read_required
@@ -125,6 +126,7 @@ def _parser() -> argparse.ArgumentParser:
     payee.add_argument("payee", help="a wallet address or an account ID")
     schema = add("schema", "print the format of a request or an answer, as JSON Schema")
     schema.add_argument("name", choices=list(SCHEMAS))
+    offline.add_options(add)
     add("mcp", "run the MCP server on standard input and output")
     cards = add("cards", "run the card gateway, which answers a card company")
     cards.add_argument("--host", default="127.0.0.1")
@@ -256,6 +258,16 @@ async def _ask(args: argparse.Namespace) -> tuple[Any, str, int]:
     return decision.model_dump(mode="json"), _show_decision(decision), code
 
 
+def _offline(args: argparse.Namespace) -> tuple[Any, str]:
+    try:
+        return offline.COMMANDS[args.command](args)
+    except CannotRead as error:
+        raise Refused.because(ErrorCode.INVALID_REQUEST, str(error)) from error
+    except (OSError, UnicodeDecodeError) as error:
+        why = f"a file cannot be read or written: {type(error).__name__}"
+        raise Refused.because(ErrorCode.INVALID_REQUEST, why) from error
+
+
 def run(arguments: Sequence[str] | None = None) -> int:
     """Run one command and return its exit code."""
     args = _parser().parse_args(arguments)
@@ -264,6 +276,9 @@ def run(arguments: Sequence[str] | None = None) -> int:
         if args.command == "schema":
             schema = SCHEMAS[args.name].model_json_schema()
             data, text, code = schema, json.dumps(schema, indent=2), 0
+        elif args.command in offline.COMMANDS:
+            data, text = _offline(args)
+            code = 0
         elif args.command == "mcp":
             from tillkeeper.mcp_server import run_on_stdio
 

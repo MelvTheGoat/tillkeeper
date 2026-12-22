@@ -22,7 +22,14 @@ from tillkeeper.risk.decide import (
     decide,
 )
 from tillkeeper.risk.explain import Covers
-from tillkeeper.risk.model import Risk
+from tillkeeper.risk.memory import (
+    NO_PAYEE_FACTS,
+    NO_PRICE_FACTS,
+    AgentMemory,
+    Around,
+    over_quote,
+)
+from tillkeeper.risk.model import Risk, RiskModel
 from tillkeeper.service.budget import DAY, Line, NewPayee, levels, most_it_could_lose
 from tillkeeper.service.config import (
     LOOK_AGAIN,
@@ -36,6 +43,7 @@ from tillkeeper.service.rules import (
     Facts,
     Rule,
     apply_rules,
+    approval_limit,
     value_of,
     which_question,
 )
@@ -202,6 +210,10 @@ class Replay:
             self._pay(past, lines, is_new=is_new)
         return answer
 
+    def let_through(self, past: Past) -> None:
+        """Remember a payment from before Tillkeeper. It was made, whatever we would have said."""
+        self._pay(past, self._lines(past), is_new=False)
+
     def _judge(
         self, past: Past, lines: Sequence[Line], questions: Collection[Question]
     ) -> Choice | None:
@@ -294,6 +306,43 @@ class Replay:
             if said and first.reported == "payment_failed" and first.settled:
                 return first.at
         return None
+
+
+class OwnerDesk:
+    """Judges payments with what the service of one owner knows: only that owner's own past.
+
+    It has no view of a blockchain and no other owners to compare with.
+    """
+
+    def __init__(self, model: RiskModel, policy: Policy) -> None:
+        """Set up the desk for one owner."""
+        self._model, self._policy = model, policy
+        self._memories: dict[str, AgentMemory] = defaultdict(AgentMemory)
+        self._paid: dict[str, dict[str, int]] = defaultdict(lambda: defaultdict(int))
+        """How often each agent paid each payee."""
+
+    def judge(self, past: Past, choose: Callable[[float], Verdict] | None = None) -> Risk:
+        """Return the risk of a payment that is about to be made."""
+        request, limit = past.request, approval_limit(self._policy, past.agent)
+        by_agent = self._paid.get(request.payee, {})
+        others = sum(by_agent.values()) - by_agent.get(past.agent, 0)
+        around = Around(
+            at=past.at.timestamp(),
+            usd=float(value_of(request, self._policy) or 0),
+            approval_limit=None if limit is None else float(limit),
+            place=past.place,
+            payee=replace(NO_PAYEE_FACTS, owner_count=others),
+            price=NO_PRICE_FACTS,
+        )
+        return self._model.judge(request, self._memories[past.agent], around, choose)
+
+    def learn(self, past: Past) -> None:
+        """Remember a payment that was let through."""
+        request, usd = past.request, float(value_of(past.request, self._policy) or 0)
+        at, quote = past.at.timestamp(), over_quote(request)
+        memory = self._memories[past.agent]
+        memory.learn(at, usd, request.payee, request.resource, past.place, quote)
+        self._paid[request.payee][past.agent] += 1
 
 
 def _same(past: Past) -> tuple[object, ...]:
