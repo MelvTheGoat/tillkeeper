@@ -16,10 +16,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#16201d" },
-  ],
+  themeColor: "#1e1e1c",
 };
 
 export default function Layout({ children }: { children: ReactNode }) {
@@ -65,7 +62,7 @@ function Mark() {
       <path fill="var(--brand)" d="M1 1h20v23l-3.3-2-3.4 2-3.3-2-3.3 2-3.4-2L1 24z" />
       <path
         fill="none"
-        stroke="var(--paper)"
+        stroke="var(--on-brand)"
         strokeWidth="2.6"
         strokeLinecap="round"
         strokeLinejoin="round"

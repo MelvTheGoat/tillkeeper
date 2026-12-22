@@ -1,38 +1,35 @@
+/*
+ * Two calm colours and one loud one. Charcoal is the ground, sand is the text, and blue is only for
+ * what matters: buttons, links, the page you are on, and our own bars in the charts. Blue is too
+ * dark for small words on charcoal, so links are sand with a blue line.
+ */
 :root {
-  color-scheme: light dark;
-  --desk: #eef2f0;
-  --paper: #ffffff;
-  --ink: #13211c;
-  --soft: #4f6059;
-  --line: #d3dcd8;
-  --brand: #0b5e45;
+  color-scheme: dark;
+  --charcoal: #1e1e1c;
+  --sand: #d8cbb3;
+  --blue: #2f6bff;
+
+  --desk: var(--charcoal);
+  --paper: #282724;
+  --ink: var(--sand);
+  --soft: #ada28e;
+  --line: #45423b;
+  --brand: var(--blue);
+  --button: #2e6aff; /* One step darker, so that white words on it are easy to read. */
   --on-brand: #ffffff;
-  --allow: #0a6b2c;
-  --hold: #865700;
-  --block: #b3261e;
-  --series-1: #257de0;
-  --series-2: #f47230;
-  --series-3: #00b894;
+  --allow: #7cc492;
+  --hold: #e3b35a;
+  --block: #f08a7b;
+  --series-1: var(--blue);
+  --series-2: var(--sand);
+  --series-3: #8f8470;
   --mono: "IBM Plex Mono", ui-monospace, monospace;
   --page: 68rem;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --desk: #0f1715;
-    --paper: #16201d;
-    --ink: #e6eeeb;
-    --soft: #a3b5ae;
-    --line: #2b3a35;
-    --brand: #6cd0ac;
-    --on-brand: #08231a;
-    --allow: #5dd386;
-    --hold: #f3be55;
-    --block: #ff8f85;
-    --series-1: #338ced;
-    --series-2: #e76624;
-    --series-3: #00a888;
-  }
+::selection {
+  background: var(--button);
+  color: var(--on-brand);
 }
 
 *,
@@ -96,17 +93,18 @@ p {
 }
 
 a {
-  color: var(--brand);
-  text-underline-offset: 0.2em;
-  text-decoration-thickness: 1px;
+  color: inherit;
+  text-decoration-color: var(--brand);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.25em;
 }
 
 a:hover {
-  text-decoration-thickness: 2px;
+  text-decoration-thickness: 3px;
 }
 
 :focus-visible {
-  outline: 3px solid var(--series-1);
+  outline: 3px solid var(--brand);
   outline-offset: 2px;
   border-radius: 2px;
 }
@@ -219,7 +217,6 @@ h1 + :not(p) {
 
 .top {
   border-bottom: 1px solid var(--line);
-  background: var(--paper);
 }
 
 .top .wide {
@@ -250,16 +247,17 @@ h1 + :not(p) {
 }
 
 .top nav a {
-  padding: 0.35rem 0.6rem;
-  border-radius: 4px;
+  margin-inline: 0.6rem;
+  padding-block: 0.25rem;
+  border-bottom: 2px solid transparent;
   color: var(--soft);
   text-decoration: none;
 }
 
 .top nav a:hover,
 .top nav a[aria-current] {
+  border-color: var(--brand);
   color: var(--ink);
-  background: var(--desk);
 }
 
 main {
@@ -290,22 +288,27 @@ main > .wide > [aria-live]:not(:empty) + section {
 .button {
   display: inline-block;
   padding: 0.6rem 1.1rem;
-  border: 1px solid var(--brand);
+  border: 1px solid var(--button);
   border-radius: 6px;
-  background: var(--brand);
+  background: var(--button);
   color: var(--on-brand);
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
 }
 
-.button.quiet {
-  background: transparent;
-  color: var(--brand);
+.button:hover {
+  background: #1f57e0;
 }
 
-.button:hover {
-  filter: brightness(1.12);
+.button.quiet {
+  border-color: var(--soft);
+  background: transparent;
+  color: var(--ink);
+}
+
+.button.quiet:hover {
+  background: var(--paper);
 }
 
 .button:disabled {
@@ -345,13 +348,21 @@ main > .wide > [aria-live]:not(:empty) + section {
   flex: none;
 }
 
-/* A payment, printed like a receipt from a till */
+/* A payment, printed like a receipt from a till: charcoal on sand */
 
 .receipt {
   --tooth: 7px;
+  --paper: var(--sand);
+  --ink: var(--charcoal);
+  --soft: #574f41;
+  --line: #978b74;
+  --allow: #1d5a33;
+  --hold: #6b4600;
+  --block: #96231a;
   width: min(22rem, 100%);
   padding: 1.4rem 1.4rem calc(1.4rem + var(--tooth));
   background: var(--paper);
+  color: var(--ink);
   font-family: var(--mono);
   font-size: 0.88rem;
   line-height: 1.5;
@@ -509,6 +520,7 @@ main > .wide > [aria-live]:not(:empty) + section {
 }
 
 .dot {
+  z-index: 1; /* The lines of the others go under it. */
   width: 0.8rem;
   height: 0.8rem;
   margin-left: -0.4rem;
@@ -542,7 +554,7 @@ main > .wide > [aria-live]:not(:empty) + section {
   border: 1px solid var(--line);
   border-radius: 6px;
   background: var(--paper);
-  box-shadow: 0 6px 20px rgb(0 0 0 / 0.16);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.45);
   font-size: 0.88rem;
   line-height: 1.45;
 }
@@ -704,8 +716,7 @@ details[open] summary {
 
 .docs nav a:hover,
 .docs nav a[aria-current] {
-  color: var(--brand);
-  text-decoration: underline;
+  text-decoration: underline 2px var(--brand);
 }
 
 .text {
@@ -972,9 +983,8 @@ input[type="checkbox"] {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--brand);
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
+  text-decoration: underline 2px var(--brand);
+  text-underline-offset: 0.25em;
   cursor: pointer;
 }
 
