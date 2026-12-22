@@ -3816,12 +3816,14 @@ dependencies = [
     { name = "asyncpg" },
     { name = "cryptography" },
     { name = "fastapi" },
+    { name = "httptools" },
     { name = "httpx" },
     { name = "mcp" },
     { name = "prometheus-client" },
     { name = "pydantic" },
     { name = "redis" },
     { name = "uvicorn" },
+    { name = "uvloop", marker = "sys_platform != 'win32'" },
 ]
 
 [package.optional-dependencies]
@@ -3853,6 +3855,7 @@ requires-dist = [
     { name = "asyncpg", specifier = ">=0.32.0" },
     { name = "cryptography", specifier = ">=51.0.1" },
     { name = "fastapi", specifier = ">=0.168.4" },
+    { name = "httptools", specifier = ">=0.7" },
     { name = "httpx", specifier = ">=0.29.0" },
     { name = "mcp", specifier = ">=2.4,<3" },
     { name = "polars", marker = "extra == 'parquet'", specifier = ">=1.35" },
@@ -3860,6 +3863,7 @@ requires-dist = [
     { name = "pydantic", specifier = ">=2.14" },
     { name = "redis", specifier = ">=8.2.1" },
     { name = "uvicorn", specifier = ">=0.58.0" },
+    { name = "uvloop", marker = "sys_platform != 'win32'", specifier = ">=0.22" },
 ]
 provides-extras = ["parquet"]
 
