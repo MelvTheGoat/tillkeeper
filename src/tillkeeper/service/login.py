@@ -4,6 +4,7 @@ An agent's key can check, report and read. Only a person can change a limit, ans
 something or make a key. The two are different types here, so mixing them up fails the type check.
 """
 
+import asyncio
 import base64
 import hashlib
 import hmac
@@ -77,7 +78,9 @@ async def log_in(connection: Connection, owner: str, name: str, password: str) -
     saved = await connection.fetchval(
         "SELECT password_hash FROM people WHERE owner = $1 AND name = $2", owner, name
     )
-    if not password_matches(password, saved or _NOBODY) or saved is None:
+    # This is slow on purpose. In a thread, it does not hold up payments that want a check.
+    fits = await asyncio.to_thread(password_matches, password, saved or _NOBODY)
+    if not fits or saved is None:
         raise TillkeeperError(ErrorCode.NOT_LOGGED_IN)
     session_id, key, secret_hash = _new_secret(PERSON_PREFIX)
     await connection.execute(

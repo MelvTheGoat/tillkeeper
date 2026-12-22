@@ -9,6 +9,9 @@ from redis.exceptions import RedisError
 from tillkeeper.contracts import ErrorCode, TillkeeperError
 
 LOGINS_PER_MINUTE = 5
+"""For one person."""
+ALL_LOGINS_PER_MINUTE = 120
+"""For everybody together. A password takes about 0.1 seconds of a processor core to check."""
 FORECASTS_PER_MINUTE = 10
 """One forecast costs as much computer time as dozens of checks."""
 
@@ -58,6 +61,7 @@ class RateLimits:
     async def for_login(self, owner: str, name: str) -> None:
         """Limit password guesses. If Redis is down, refuse, so nobody can guess freely."""
         await self._per_minute(f"login:{owner}:{name}", LOGINS_PER_MINUTE)
+        await self._per_minute("logins", ALL_LOGINS_PER_MINUTE)
 
     async def for_forecast(self, owner: str, agent: str) -> None:
         """Limit forecasts, so that nobody can slow down the checks with them."""

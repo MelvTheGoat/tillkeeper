@@ -1,6 +1,8 @@
 """The API: who may do what, and what every error looks like."""
 
+import asyncio
 import json
+import threading
 from collections.abc import AsyncIterator, Callable
 from dataclasses import replace
 from datetime import timedelta
@@ -205,6 +207,38 @@ async def test_guessing_passwords_is_slowed_down(api: Api) -> None:
         ErrorCode.TOO_MANY_REQUESTS
     ]
     assert replies[-1].headers["retry-after"]
+
+
+async def test_guessing_one_password_for_many_names_is_slowed_down(
+    api: Api, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("tillkeeper.service.limits.ALL_LOGINS_PER_MINUTE", 3)
+    replies = [
+        await api.http.post("/v1/login", json={"owner": "acme", "name": who, "password": "wrong"})
+        for who in ("bob", "eve", "joe")
+    ]
+    codes = [error_of(r) for r in replies]  # The person of this test has logged in once.
+    assert codes == [ErrorCode.NOT_LOGGED_IN] * 2 + [ErrorCode.TOO_MANY_REQUESTS]
+
+
+async def test_a_login_does_not_hold_up_payments(
+    api: Api, pay: Pay, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    started, go_on = threading.Event(), threading.Event()
+
+    def slow(password: str, saved: str) -> bool:
+        started.set()
+        return go_on.wait(20) and password == saved
+
+    monkeypatch.setattr("tillkeeper.service.login.password_matches", slow)
+    login = {"owner": "acme", "name": "ada", "password": "x"}
+    logging_in = asyncio.create_task(api.http.post("/v1/login", json=login))
+    assert await asyncio.to_thread(started.wait, 20)
+    checked = await api.http.post("/v1/checks", json=body(pay()), headers=api.agent)
+    assert checked.json()["decision"] == "allow"
+    assert not logging_in.done()
+    go_on.set()
+    assert error_of(await logging_in) is ErrorCode.NOT_LOGGED_IN
 
 
 async def test_a_large_request_is_refused_before_all_of_it_is_read(api: Api) -> None:
