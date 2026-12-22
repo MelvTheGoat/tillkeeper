@@ -1,7 +1,7 @@
 """What Tillkeeper costs and saves in simulated worlds, in dollars for each 1,000 payments."""
 
 from collections import Counter, defaultdict
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import timedelta
 from hashlib import blake2b
@@ -9,7 +9,7 @@ from statistics import median
 from typing import Any
 
 from tillkeeper.contracts import Verdict
-from tillkeeper.replay import Past, Replay
+from tillkeeper.replay import Answer, Past, Replay
 from tillkeeper.risk.decide import Costs, read_costs, weigh
 from tillkeeper.risk.model import load_model
 from tillkeeper.service.rules import RULES
@@ -100,8 +100,17 @@ def _luck(*parts: object) -> float:
     return int.from_bytes(digest) / 2**64
 
 
-def replay(seed: int, world: Simulation, way: Way) -> Tally:
-    """Ask for every payment of a world again, with a person who sometimes fails."""
+type Note = Callable[[Mapping[str, Any], Answer], None]
+
+
+def _no_note(_: Mapping[str, Any], __: Answer) -> None: ...
+
+
+def replay(seed: int, world: Simulation, way: Way, note: Note = _no_note) -> Tally:
+    """Ask for every payment of a world again, with a person who sometimes fails.
+
+    `note` hears about each payment and its answer.
+    """
     costs, tally = read_costs(), Tally()
     desk = ModelDesk(load_model(), training.watcher_for(world)) if way.model else None
     attack = False
@@ -130,7 +139,8 @@ def replay(seed: int, world: Simulation, way: Way) -> Tally:
         answer = owners[past.request.owner].ask(past)
         if answer.known:
             continue
-        lost = _lost(row)
+        note(row, answer)
+        lost = loss_of(row)
         tally.payments[attack] += 1
         tally.asked[attack] += answer.asked
         tally.could_lose += lost
@@ -148,7 +158,8 @@ def replay(seed: int, world: Simulation, way: Way) -> Tally:
     return tally
 
 
-def _lost(row: Mapping[str, Any]) -> float:
+def loss_of(row: Mapping[str, Any]) -> float:
+    """Return what a payment takes above a fair price, in the simulator's dollars."""
     if row["attack"] == "" or not row["settled"]:
         return 0.0
     return max(0, row["units"] - row["fair_units"]) / USDC
@@ -192,7 +203,7 @@ def what_follows(worlds: Iterable[Simulation]) -> dict[str, float]:
             if not row["settled"]:
                 continue
             agent, at = row["agent"], row["at"]
-            if lost := _lost(row):
+            if lost := loss_of(row):
                 key = (agent, row["attack_id"])
                 if key not in first_left:
                     used = sum(usd for when, usd in spent[agent] if when > at - DAY)
