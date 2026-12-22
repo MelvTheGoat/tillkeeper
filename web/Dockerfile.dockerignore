@@ -1,0 +1,14 @@
+*
+!docs
+!examples
+!results
+!schemas
+!llms.txt
+!README.md
+!web
+**/node_modules
+web/.next
+web/public/docs
+web/public/example-payments.csv
+web/public/schemas
+web/test

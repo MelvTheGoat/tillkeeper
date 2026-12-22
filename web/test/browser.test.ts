@@ -3,14 +3,13 @@
 import assert from "node:assert/strict";
 import { type ChildProcess, spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
-import type { Server } from "node:http";
+import { createServer, type Server } from "node:http";
 import { createRequire } from "node:module";
+import type { AddressInfo } from "node:net";
 import { after, before, test } from "node:test";
 import { type Browser, type BrowserContext, chromium, type Page } from "playwright-core";
 import { addressOf, type Call, fakeKeeper, fakePlayground, NASTY, SESSION } from "./fakes.ts";
 
-const PORT = 3400 + (process.pid % 500);
-const SITE = `http://127.0.0.1:${PORT}`;
 const axe = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 const OPEN_PAGES = ["/", "/docs", "/docs/service", "/login"];
 const OWNER_PAGES = ["/approvals", "/forecast", "/budgets", "/agents"];
@@ -18,11 +17,23 @@ const OWNER_PAGES = ["/approvals", "/forecast", "/budgets", "/agents"];
 let keeper: { server: Server; calls: Call[] };
 let playground: { server: Server; calls: Call[] };
 let site: ChildProcess;
+let SITE = "";
 let browser: Browser;
+
+/** Ask the machine for a port that nobody uses. */
+async function freePort(): Promise<number> {
+  const probe = createServer();
+  await new Promise<void>((done) => probe.listen(0, "127.0.0.1", done));
+  const { port } = probe.address() as AddressInfo;
+  await new Promise((done) => probe.close(done));
+  return port;
+}
 
 before(async () => {
   [keeper, playground] = await Promise.all([fakeKeeper(), fakePlayground()]);
-  site = spawn("node", ["node_modules/next/dist/bin/next", "start", "-p", String(PORT)], {
+  const port = await freePort();
+  SITE = `http://127.0.0.1:${port}`;
+  site = spawn("node", ["node_modules/next/dist/bin/next", "start", "-p", String(port)], {
     env: {
       ...process.env,
       TILLKEEPER_URL: addressOf(keeper.server),

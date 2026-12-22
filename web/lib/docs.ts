@@ -11,7 +11,7 @@ export const MENU: { title: string; pages: string[] }[] = [
   { title: "Start", pages: ["service", "x402", "for-agents", "other-payments", "contracts"] },
   { title: "What it does", pages: ["holds", "forecast", "models", "learning"] },
   { title: "Does it work?", pages: ["benchmarks", "simulator", "data"] },
-  { title: "Run it", pages: ["architecture", "runbook"] },
+  { title: "Run it", pages: ["architecture", "runbook", "website"] },
   { title: "Look things up", pages: ["glossary", "sources", "alternatives"] },
 ];
 

@@ -31,7 +31,7 @@ It also forecasts what each agent will spend, and warns the owner before a budge
 | [Holds, costs, webhooks and downtime](docs/holds.md) | Work |
 | [Learning from what became of payments](docs/learning.md) | Works in tests. It has never seen a real payment |
 | [Dashboards and alerts](docs/runbook.md) | Work |
-| Website | Planned |
+| [Website](docs/website.md), with pages for owners and a demo that you can attack | Works on one machine. It is not online yet |
 
 ## The problem
 
@@ -78,7 +78,9 @@ The benchmark is [ACB](docs/benchmarks.md), which others made. The simulated res
 
 ## Use it
 
-You can run the core service on your own machine with `make up`. [This guide](docs/service.md) shows how, and how to try to cheat it. `make demo` also starts a demo shop and a scripted buyer that pays it. [This page](docs/x402.md) shows how to connect an agent that pays, and [this one](docs/for-agents.md) how an agent can ask by itself.
+`make playground` starts everything on your own machine, with [a website](docs/website.md) on http://localhost:3300. You get an agent that shops with test money, and you can attack it.
+
+`make up` starts only the core service. [This guide](docs/service.md) shows how to use it, and how to try to cheat it. `make demo` also starts a demo shop and a scripted buyer that pays it. [This page](docs/x402.md) shows how to connect an agent that pays, and [this one](docs/for-agents.md) how an agent can ask by itself.
 
 To work on the code, install [uv](https://docs.astral.sh/uv/), Docker and Node.js 22.18 or newer, then run:
 
@@ -104,6 +106,7 @@ make check
 - [Holds, costs and webhooks](docs/holds.md)
 - [How the model learns](docs/learning.md)
 - [Dashboards, alerts and what to do](docs/runbook.md)
+- [The website](docs/website.md)
 - [The formats](docs/contracts.md)
 - [Other tools](docs/alternatives.md)
 - [Facts we rely on](docs/sources.md)

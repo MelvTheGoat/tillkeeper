@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup lint types test check audit secrets generate services up down owner key smoke load demo testnet demo-services typescript website data results model monitoring alerts trainer models promote rollback
+.PHONY: help setup lint types test check audit secrets generate services up down owner key smoke load demo testnet demo-services typescript website playground data results model monitoring alerts trainer models promote rollback
 
 help: ## Show the commands
 	@grep -hE '^[a-z]+:.*##' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/' | expand -t 12
@@ -62,7 +62,7 @@ up: ## Start everything on this machine
 	docker compose up --detach --wait --build
 
 down: ## Stop everything
-	docker compose --profile demo --profile monitoring --profile learning down
+	docker compose --profile demo --profile playground --profile monitoring --profile learning down
 
 owner: ## Add an owner called "me" with the example policy
 	@printf "Password for ada, at least 12 characters: "; stty -echo; read -r password; stty echo; echo; \
@@ -112,8 +112,15 @@ demo-services:
 	uv run python -m tillkeeper_demo.keys .local
 	TILLKEEPER_PAID_CHECKS_WALLET=$$(cat .local/shop.address) docker compose --profile demo up --detach --wait --build
 
-typescript: ## Check and test the TypeScript client
-	cd clients/typescript && npm run --silent check && npm run --silent test
+playground: export TILLKEEPER_BASE_SEPOLIA_NODE = http://chain:8545
+playground: export TILLKEEPER_PAID_CHECKS_FACILITATOR = http://facilitator:8501
+playground: ## Start everything with the website, on http://localhost:3300
+	uv run python -m tillkeeper.service new-keys .local
+	uv run python -m tillkeeper_demo.keys .local
+	TILLKEEPER_PAID_CHECKS_WALLET=$$(cat .local/shop.address) docker compose --profile playground up --detach --wait --build
 
 website: ## Check, build and test the website. It needs Chrome, or CHROMIUM_PATH
 	cd web && npm run --silent check && npm run --silent build && npm run --silent test
+
+typescript: ## Check and test the TypeScript client
+	cd clients/typescript && npm run --silent check && npm run --silent test

@@ -80,7 +80,7 @@ act = false
 
 ## See it in a browser
 
-The website in [`web/`](../web) is for people. They log in there with the owner, name and password from above. They answer held payments, change limits, make keys and see what each agent will probably spend. Set `TILLKEEPER_URL` to the address of your service.
+`make playground` also starts [the website](website.md), on `http://localhost:3300`. People log in there with the owner, name and password from above. They answer held payments, change limits, make keys and see what each agent will probably spend.
 
 The API has the same: `GET /v1/agents` lists the agents and their keys, and `GET /v1/decisions?limit=50` the newest answers, with what became of the money.
 

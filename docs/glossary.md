@@ -40,6 +40,8 @@ Every technical term in this project, in one short line each. Terms are in alpha
 
 **Contract** — a program that runs on a blockchain. USDC is one: it keeps the list of who owns how much.
 
+**Cookie** — a small note that a website leaves in your browser. Ours only says that you have logged in.
+
 **Dashboard** — a page with charts that shows how a system is doing right now.
 
 **Decision tree** — a list of yes-or-no questions that ends in a number.
@@ -118,6 +120,8 @@ Every technical term in this project, in one short line each. Terms are in alpha
 
 **Payee** — whoever receives the money.
 
+**Playground** — the service that runs our demo agents for visitors of the website.
+
 **Policy** — the file where the owner writes what agents may spend.
 
 **Prometheus** — an open program that collects numbers from other programs and works out alerts.
@@ -169,6 +173,8 @@ Every technical term in this project, in one short line each. Terms are in alpha
 **Stop switch** — a control that stops one agent, one payee or everything at once.
 
 **Test network** — a copy of a blockchain where the money has no value.
+
+**Token (AI)** — a piece of a word. AI models read and write tokens, and are paid by the token.
 
 **TOML** — a simple text format for settings.
 

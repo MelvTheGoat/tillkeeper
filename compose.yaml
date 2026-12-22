@@ -74,9 +74,9 @@ services:
     build: { context: ., target: trainer }
     volumes: ["trainer:/data"]
 
-  # The parts below start only with `make demo`.
+  # The next parts start only with `make demo` or `make playground`.
   chain:
-    profiles: [demo]
+    profiles: [demo, playground]
     image: ghcr.io/foundry-rs/foundry@sha256:043752653d5be351c71709091b3db97c4421c907eb40ea294195e7f532aadf46
     # The contract compares times, so this chain must start now, not in 1970.
     entrypoint: ["/bin/sh", "-c"]
@@ -89,7 +89,7 @@ services:
       <<: *often-at-first
 
   facilitator:
-    profiles: [demo]
+    profiles: [demo, playground]
     build: { context: ., target: demo }
     command: ["uvicorn", "--factory", "tillkeeper_demo.facilitator:from_environment", "--host", "0.0.0.0", "--port", "8501", "--no-access-log"]
     environment:
@@ -116,6 +116,44 @@ services:
       facilitator: { condition: service_healthy }
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8500/health')"]
+      <<: *often-at-first
+
+  # The website, and the demo agents behind it. They start only with `make playground`.
+  web:
+    profiles: [playground]
+    build: { context: ., dockerfile: web/Dockerfile }
+    environment:
+      TILLKEEPER_URL: http://api:8400
+      PLAYGROUND_URL: http://playground:8700
+    ports: ["127.0.0.1:3300:3300"]
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3300').then((r) => process.exit(r.ok ? 0 : 1))"]
+      <<: *often-at-first
+
+  # It has no login, so its port is not open to this machine.
+  playground:
+    profiles: [playground]
+    build: { context: ., target: playground }
+    environment:
+      TILLKEEPER_DATABASE_URL: postgresql://postgres:local@postgres/postgres
+      TILLKEEPER_REDIS_URL: redis://redis
+      TILLKEEPER_URL: http://api:8400
+      TILLKEEPER_SIGNER_URL: http://signer:8401
+      DEMO_FACILITATOR_URL: http://facilitator:8501
+      DEMO_NODE: http://chain:8545
+      AGENT_MODEL_URL: ${AGENT_MODEL_URL:-}
+      AGENT_MODEL_NAME: ${AGENT_MODEL_NAME:-}
+      AGENT_MODEL_KEY: ${AGENT_MODEL_KEY:-}
+      PLAYGROUND_TOKENS_A_DAY: ${PLAYGROUND_TOKENS_A_DAY:-}
+      PLAYGROUND_MINUTES_BETWEEN_RUNS: ${PLAYGROUND_MINUTES_BETWEEN_RUNS:-}
+    depends_on:
+      api: { condition: service_healthy }
+      signer: { condition: service_healthy }
+      facilitator: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8700/health')"]
       <<: *often-at-first
 
   # An AI model on your own machine, for the live agents. Put a GGUF file in data/models.

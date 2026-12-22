@@ -1,4 +1,5 @@
-# Builds four images: `--target core`, `signer`, `trainer` and `demo`.
+# Builds five images: `--target core`, `signer`, `trainer`, `demo` and `playground`.
+# The website has its own file: web/Dockerfile.
 FROM public.ecr.aws/docker/library/python:3.13-slim@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534 AS build
 COPY --from=ghcr.io/astral-sh/uv:0.11.32 /uv /bin/uv
 ENV UV_LINK_MODE=copy UV_COMPILE_BYTECODE=1 UV_PYTHON_DOWNLOADS=never
@@ -26,6 +27,15 @@ COPY clients/python/src clients/python/src
 COPY demo/src demo/src
 RUN uv sync --locked --no-dev --no-editable --package tillkeeper-demo
 
+FROM build AS build-playground
+RUN uv sync --locked --no-dev --no-install-workspace --package tillkeeper-playground
+COPY src src
+COPY signer/src signer/src
+COPY clients/python/src clients/python/src
+COPY demo/src demo/src
+COPY playground/src playground/src
+RUN uv sync --locked --no-dev --no-editable --package tillkeeper-playground
+
 FROM build AS build-trainer
 RUN uv sync --locked --no-dev --no-install-workspace --package tillkeeper-research
 COPY src src
@@ -44,6 +54,11 @@ CMD ["uvicorn", "--factory", "tillkeeper_signer.app:from_environment", "--host",
 
 FROM run AS demo
 COPY --from=build-demo /app/.venv /app/.venv
+
+FROM run AS playground
+COPY --from=build-playground /app/.venv /app/.venv
+EXPOSE 8700
+CMD ["uvicorn", "--factory", "tillkeeper_playground.app:from_environment", "--host", "0.0.0.0", "--port", "8700", "--no-access-log"]
 
 FROM run AS trainer
 USER root
