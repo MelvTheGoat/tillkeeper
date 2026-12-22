@@ -10,13 +10,16 @@ import json
 import os
 import secrets
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from importlib.metadata import version
 from pathlib import Path
 from typing import Any
 
 from pydantic import BaseModel
 
+from tillkeeper.adapters import CannotRead
+from tillkeeper.adapters.bank import read_file
+from tillkeeper.adapters.x402 import read_required
 from tillkeeper.contracts import (
     Budget,
     Decision,
@@ -49,6 +52,21 @@ SCHEMAS: dict[str, type[BaseModel]] = {
     "policy": Policy,
 }
 FROM_THE_KEY = {"version", "owner", "agent"}
+
+
+def _our_own(data: bytes) -> list[dict[str, Any]]:
+    payment = json.loads(data)
+    if not isinstance(payment, dict):
+        raise CannotRead("must hold one JSON object")
+    return [payment]
+
+
+FORMATS: dict[str, Callable[[bytes], list[dict[str, Any]]]] = {
+    "tillkeeper": _our_own,
+    "x402": lambda data: [read_required(_our_own(data)[0])],
+    "bank": lambda data: [payment.fields for payment in read_file(data)],
+}
+"""What a file can hold, and how to read it."""
 
 
 def _payment_options(command: argparse.ArgumentParser) -> None:
@@ -85,7 +103,14 @@ def _parser() -> argparse.ArgumentParser:
         return command
 
     check = add("check", "ask if a payment may be made")
-    check.add_argument("--file", help="read the payment from a JSON file, or - for standard input")
+    check.add_argument("--file", help="read the payment from a file, or - for standard input")
+    check.add_argument(
+        "--format",
+        choices=list(FORMATS),
+        default="tillkeeper",
+        help="what is in the file: our own JSON, the message of an x402 seller, or a pain.001 file"
+        " with bank payments",
+    )
     check.add_argument("--dry-run", action="store_true", help="only see what the answer would be")
     _payment_options(check)
     decision = add("decision", "read a decision again, for example after a hold")
@@ -107,22 +132,23 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _payment(args: argparse.Namespace) -> dict[str, Any]:
-    """Put the payment together from the file and the options."""
-    payment: dict[str, Any] = {}
+def _payments(args: argparse.Namespace) -> list[dict[str, Any]]:
+    """Put the payments together from the file and the options."""
+    found: list[dict[str, Any]] = [{}]
     if args.file:
         try:
-            text = sys.stdin.read() if args.file == "-" else Path(args.file).read_text("utf-8")
-            payment = json.loads(text)
+            data = sys.stdin.buffer.read() if args.file == "-" else Path(args.file).read_bytes()
+            found = FORMATS[args.format](data)
+        except CannotRead as error:
+            raise Refused.because(ErrorCode.INVALID_REQUEST, f"file: {error}") from error
         except (OSError, ValueError) as error:
             raise Refused.because(ErrorCode.INVALID_REQUEST, "file: cannot be read") from error
-        if not isinstance(payment, dict):
-            raise Refused.because(ErrorCode.INVALID_REQUEST, "file: must hold one JSON object")
-    for name in PaymentRequest.model_fields.keys() - FROM_THE_KEY:
-        if (value := getattr(args, name)) is not None:
-            payment[name] = value
-    payment.setdefault("retry_key", secrets.token_hex(16))
-    return payment
+    for payment in found:
+        for name in PaymentRequest.model_fields.keys() - FROM_THE_KEY:
+            if (value := getattr(args, name)) is not None:
+                payment[name] = value
+        payment.setdefault("retry_key", secrets.token_hex(16))
+    return found
 
 
 def _show_decision(decision: Decision) -> str:
@@ -183,6 +209,25 @@ def _show_payee(payee: PayeeView) -> str:
     return "\n".join([*lines, f"  You paid it {payee.paid_by_you} times."])
 
 
+async def _check(remote: Remote, args: argparse.Namespace) -> tuple[Any, str, int]:
+    """Check each payment. For a file of the bank, the strictest answer gives the exit code."""
+    payments = _payments(args)
+    if len(payments) > 1 and args.retry_key:
+        raise Refused.because(ErrorCode.INVALID_REQUEST, "retry_key: each payment needs its own")
+    decisions = [await remote.check(payment, dry_run=args.dry_run) for payment in payments]
+    code = max(BY_VERDICT[decision.decision] for decision in decisions)
+    if args.format != "bank":
+        return decisions[0].model_dump(mode="json"), _show_decision(decisions[0]), code
+    pairs = list(zip(payments, decisions, strict=True))
+    data = [
+        {"payee": payment["payee"], "retry_key": payment["retry_key"], **d.model_dump(mode="json")}
+        for payment, d in pairs
+    ]
+    fine = sum(decision.decision is Verdict.ALLOW for decision in decisions)
+    lines = [f"{payment['payee']}  {_show_decision(decision)}" for payment, decision in pairs]
+    return data, "\n\n".join([*lines, f"{fine} of {len(decisions)} payments may be made."]), code
+
+
 async def _ask(args: argparse.Namespace) -> tuple[Any, str, int]:
     """Talk to the API. Returns the data, the same as text for a person, and the exit code."""
     async with Remote.from_environment() as remote:
@@ -202,9 +247,8 @@ async def _ask(args: argparse.Namespace) -> tuple[Any, str, int]:
             await remote.report(args.decision_id, OutcomeKind(args.outcome))
             return {"recorded": True}, "Saved.", 0
         if args.command == "check":
-            decision = await remote.check(_payment(args), dry_run=args.dry_run)
-        else:
-            decision = await remote.decision(args.decision_id)
+            return await _check(remote, args)
+        decision = await remote.decision(args.decision_id)
     code = BY_VERDICT[decision.decision]
     return decision.model_dump(mode="json"), _show_decision(decision), code
 

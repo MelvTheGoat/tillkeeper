@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Made-up companies and account numbers. -->
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:pain.001.001.09">
+  <CstmrCdtTrfInitn>
+    <GrpHdr>
+      <MsgId>AGENTS-2026-12-22</MsgId>
+      <CreDtTm>2026-12-22T09:00:00Z</CreDtTm>
+      <NbOfTxs>2</NbOfTxs>
+      <CtrlSum>112.50</CtrlSum>
+      <InitgPty><Nm>Example Company</Nm></InitgPty>
+    </GrpHdr>
+    <PmtInf>
+      <PmtInfId>BATCH-1</PmtInfId>
+      <PmtMtd>TRF</PmtMtd>
+      <ReqdExctnDt><Dt>2026-12-23</Dt></ReqdExctnDt>
+      <Dbtr><Nm>Example Company</Nm></Dbtr>
+      <DbtrAcct><Id><Othr><Id>EXAMPLE-ACCOUNT</Id></Othr></Id></DbtrAcct>
+      <DbtrAgt><FinInstnId><BICFI>EXMPDEFFXXX</BICFI></FinInstnId></DbtrAgt>
+      <CdtTrfTxInf>
+        <PmtId><EndToEndId>INVOICE-17</EndToEndId></PmtId>
+        <Amt><InstdAmt Ccy="EUR">12.50</InstdAmt></Amt>
+        <Cdtr><Nm>Paper Shop</Nm></Cdtr>
+        <CdtrAcct><Id><IBAN>DE17123456780000000001</IBAN></Id></CdtrAcct>
+        <RmtInf><Ustrd>Invoice 17, paper</Ustrd></RmtInf>
+      </CdtTrfTxInf>
+      <CdtTrfTxInf>
+        <PmtId><EndToEndId>INVOICE-18</EndToEndId></PmtId>
+        <Amt><InstdAmt Ccy="EUR">100.00</InstdAmt></Amt>
+        <Cdtr><Nm>Chair Shop</Nm></Cdtr>
+        <CdtrAcct><Id><IBAN>DE87123456780000000002</IBAN></Id></CdtrAcct>
+        <RmtInf><Ustrd>Invoice 18, a chair</Ustrd></RmtInf>
+      </CdtTrfTxInf>
+    </PmtInf>
+  </CstmrCdtTrfInitn>
+</Document>

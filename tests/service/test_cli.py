@@ -8,9 +8,13 @@ from typing import Any
 
 import pytest
 
-from tests.service.conftest import REDIS, Api
+from tests.adapters.test_bank import file as bank_file
+from tests.adapters.test_bank import one as bank_payment
+from tests.service.conftest import PERSON, POLICY, REDIS, Api
 from tillkeeper import cli
 from tillkeeper.contracts import ERRORS
+from tillkeeper.contracts.assets import BASE_SEPOLIA_USDC
+from tillkeeper.service.owner import OwnerActions
 
 pytestmark = pytest.mark.anyio
 PAY = [
@@ -77,6 +81,38 @@ async def test_a_payment_can_come_from_a_file(env: dict[str, str], payment: dict
     for bad in ("not json", "[1]"):
         code, error = await tillkeeper(env, "check", "--file", "-", stdin=bad)
         assert (code, error["error"]["code"]) == (30, "invalid_request")
+
+
+async def test_a_file_can_have_the_format_of_others(
+    env: dict[str, str], owner: OwnerActions
+) -> None:
+    offer = {
+        "scheme": "exact",
+        "network": "eip155:84532",
+        "amount": "12500",
+        "asset": BASE_SEPOLIA_USDC,
+        "payTo": "0x" + "ab" * 20,
+    }
+    seller = json.dumps({"x402Version": 2, "accepts": [offer]})
+    code, answer = await tillkeeper(
+        env, "check", "--format", "x402", "--file", "-", "--task", "Buy it", stdin=seller
+    )
+    assert (code, answer["decision"], answer["amount_shown"]) == (0, "allow", "0.0125 USDC")
+
+    accounts = 'assets = [{ network = "bank", asset = "USD" }, '
+    await owner.set_policy(PERSON, POLICY.replace("assets = [", accounts))
+    payments = bank_file(
+        bank_payment("0.20", "USD"), bank_payment("0.60", "USD", end="INV-2"), count=2, total="0.8"
+    ).decode()
+    words = ("check", "--format", "bank", "--file", "-")
+    code, answers = await tillkeeper(env, *words, stdin=payments)
+    assert (code, [a["decision"] for a in answers]) == (10, ["allow", "hold"])
+    _, again = await tillkeeper(env, *words, stdin=payments)
+    assert [a["decision_id"] for a in again] == [a["decision_id"] for a in answers]
+
+    code, error = await tillkeeper(env, *words, stdin=payments.replace(">2<", ">3<"))
+    assert code == 30
+    assert "NbOfTxs: says 3, but there are 2 payments" in error["error"]["fields"][0]
 
 
 async def test_errors_have_their_own_codes(env: dict[str, str]) -> None:
