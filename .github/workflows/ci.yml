@@ -64,5 +64,6 @@ jobs:
       - run: make setup
       - run: make demo BUY=--wait
       - run: make smoke
+      - run: docker compose --profile learning build trainer
       - if: failure()
         run: docker compose --profile demo logs --tail 100

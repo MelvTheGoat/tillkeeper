@@ -63,6 +63,13 @@ services:
       interval: 2s
       retries: 30
 
+  # Trains a new model every week. It starts only with `make trainer`.
+  trainer:
+    <<: *core
+    profiles: [learning]
+    build: { context: ., target: trainer }
+    volumes: ["trainer:/data"]
+
   # The parts below start only with `make demo`.
   chain:
     profiles: [demo]
@@ -135,3 +142,4 @@ secrets:
 volumes:
   postgres:
   signer:
+  trainer:

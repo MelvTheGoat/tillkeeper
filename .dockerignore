@@ -8,5 +8,8 @@
 !demo
 !research/pyproject.toml
 !research/README.md
+!research/src
+!results/payments.json
+!scripts/retrain.py
 **/__pycache__
 **/tests

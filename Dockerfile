@@ -1,4 +1,4 @@
-# Builds three images: `--target core`, `--target signer` and `--target demo`.
+# Builds four images: `--target core`, `signer`, `trainer` and `demo`.
 FROM public.ecr.aws/docker/library/python:3.13-slim@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534 AS build
 COPY --from=ghcr.io/astral-sh/uv:0.11.32 /uv /bin/uv
 ENV UV_LINK_MODE=copy UV_COMPILE_BYTECODE=1 UV_PYTHON_DOWNLOADS=never
@@ -25,6 +25,12 @@ COPY clients/python/src clients/python/src
 COPY demo/src demo/src
 RUN uv sync --locked --no-dev --no-editable --package tillkeeper-demo
 
+FROM build AS build-trainer
+RUN uv sync --locked --no-dev --no-install-workspace --package tillkeeper-research
+COPY src src
+COPY research/src research/src
+RUN uv sync --locked --no-dev --no-editable --package tillkeeper-research
+
 FROM public.ecr.aws/docker/library/python:3.13-slim@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534 AS run
 ENV PATH=/app/.venv/bin:$PATH PYTHONUNBUFFERED=1
 RUN useradd --uid 10001 --no-create-home tillkeeper && mkdir /data && chown tillkeeper /data
@@ -37,6 +43,16 @@ CMD ["uvicorn", "--factory", "tillkeeper_signer.app:from_environment", "--host",
 
 FROM run AS demo
 COPY --from=build-demo /app/.venv /app/.venv
+
+FROM run AS trainer
+USER root
+# LightGBM uses this to work on several cores.
+RUN apt-get update -qq && apt-get install -qq -y --no-install-recommends libgomp1 && rm -rf /var/lib/apt/lists/*
+USER tillkeeper
+COPY --from=build-trainer /app/.venv /app/.venv
+COPY results/payments.json /app/results/payments.json
+COPY scripts/retrain.py /app/scripts/retrain.py
+CMD ["python", "/app/scripts/retrain.py", "--every-days", "7", "--folder", "/data/training"]
 
 FROM run AS core
 COPY --from=build-core /app/.venv /app/.venv

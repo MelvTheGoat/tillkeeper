@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup lint types test check audit secrets generate services up down owner key smoke load demo testnet demo-services typescript data results model models promote rollback
+.PHONY: help setup lint types test check audit secrets generate services up down owner key smoke load demo testnet demo-services typescript data results model trainer models promote rollback
 
 help: ## Show the commands
 	@grep -hE '^[a-z]+:.*##' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/' | expand -t 12
@@ -59,7 +59,7 @@ up: ## Start everything on this machine
 	docker compose up --detach --wait --build
 
 down: ## Stop everything
-	docker compose --profile demo down
+	docker compose --profile demo --profile learning down
 
 owner: ## Add an owner called "me" with the example policy
 	@printf "Password for ada, at least 12 characters: "; stty -echo; read -r password; stty echo; echo; \
@@ -68,6 +68,9 @@ owner: ## Add an owner called "me" with the example policy
 
 key: ## Make a key for the agent "research-bot" of the owner "me"
 	@docker compose exec -T api python -m tillkeeper.service create-key me ada research-bot
+
+trainer: ## Train a new risk model every week, in the background
+	docker compose --profile learning up --detach --build trainer
 
 models: ## List the risk models, and say if the new one is ready
 	@docker compose exec -T api python -m tillkeeper.service models
