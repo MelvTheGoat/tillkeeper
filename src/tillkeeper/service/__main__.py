@@ -163,6 +163,8 @@ def main() -> None:
             host=args.host,
             port=args.port,
             workers=args.workers,
+            # A process needs some seconds to start. On a busy machine, 5 are not enough.
+            timeout_worker_healthcheck=60,
             access_log=False,
         )
     elif args.command == "worker":
