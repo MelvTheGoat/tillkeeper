@@ -60,6 +60,8 @@ services:
       SIGNER_TOKEN_PUBLIC_KEY_FILE: /run/secrets/token_pub
       SIGNER_DATABASE_FILE: /data/tokens.db
       SIGNER_CORE_SECRET: local-core-secret
+      # Every owner on this machine may spend this test money. For a real wallet, name its owner.
+      SIGNER_OWNERS: "*"
     secrets: [wallet_key, token_pub]
     ports: ["127.0.0.1:8401:8401"]
     volumes: ["signer:/data"]

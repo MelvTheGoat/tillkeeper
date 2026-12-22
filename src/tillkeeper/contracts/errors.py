@@ -22,6 +22,7 @@ class ErrorCode(StrEnum):
     TOKEN_EXPIRED = "token_expired"  # noqa: S105 - a code, not a secret
     TOKEN_USED = "token_used"  # noqa: S105 - a code, not a secret
     TOKEN_MISMATCH = "token_mismatch"  # noqa: S105 - a code, not a secret
+    WRONG_OWNER = "wrong_owner"
     NOT_IN_ALLOWANCE = "not_in_allowance"
     ALLOWANCE_USED_UP = "allowance_used_up"
     INTERNAL_ERROR = "internal_error"
@@ -78,6 +79,11 @@ ERRORS: dict[ErrorCode, ErrorInfo] = {
         403,
         "The payment is not the one that was approved.",
         "Ask for a check of the payment you want to make.",
+    ),
+    ErrorCode.WRONG_OWNER: ErrorInfo(
+        403,
+        "This wallet belongs to another owner.",
+        "Use the signer of the owner that the agent works for.",
     ),
     ErrorCode.NOT_IN_ALLOWANCE: ErrorInfo(
         403,

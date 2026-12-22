@@ -46,7 +46,7 @@
             }
           },
           "403": {
-            "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch, wrong_owner, not_in_allowance, allowance_used_up",
             "content": {
               "application/json": {
                 "schema": {
@@ -180,7 +180,7 @@
             }
           },
           "403": {
-            "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch, wrong_owner, not_in_allowance, allowance_used_up",
             "content": {
               "application/json": {
                 "schema": {
@@ -304,7 +304,7 @@
             }
           },
           "403": {
-            "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch, wrong_owner, not_in_allowance, allowance_used_up",
             "content": {
               "application/json": {
                 "schema": {
@@ -431,7 +431,7 @@
             }
           },
           "403": {
-            "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch, wrong_owner, not_in_allowance, allowance_used_up",
             "content": {
               "application/json": {
                 "schema": {
@@ -562,7 +562,7 @@
             }
           },
           "403": {
-            "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch, wrong_owner, not_in_allowance, allowance_used_up",
             "content": {
               "application/json": {
                 "schema": {
@@ -674,7 +674,7 @@
             }
           },
           "403": {
-            "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch, wrong_owner, not_in_allowance, allowance_used_up",
             "content": {
               "application/json": {
                 "schema": {
@@ -805,7 +805,7 @@
             }
           },
           "403": {
-            "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch, wrong_owner, not_in_allowance, allowance_used_up",
             "content": {
               "application/json": {
                 "schema": {
@@ -931,7 +931,7 @@
             }
           },
           "403": {
-            "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch, wrong_owner, not_in_allowance, allowance_used_up",
             "content": {
               "application/json": {
                 "schema": {
@@ -1053,7 +1053,7 @@
             }
           },
           "403": {
-            "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch, wrong_owner, not_in_allowance, allowance_used_up",
             "content": {
               "application/json": {
                 "schema": {
@@ -1158,7 +1158,7 @@
             }
           },
           "403": {
-            "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch, wrong_owner, not_in_allowance, allowance_used_up",
             "content": {
               "application/json": {
                 "schema": {
@@ -1274,7 +1274,7 @@
             }
           },
           "403": {
-            "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch, wrong_owner, not_in_allowance, allowance_used_up",
             "content": {
               "application/json": {
                 "schema": {
@@ -1404,7 +1404,7 @@
             }
           },
           "403": {
-            "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch, wrong_owner, not_in_allowance, allowance_used_up",
             "content": {
               "application/json": {
                 "schema": {
@@ -1520,7 +1520,7 @@
             }
           },
           "403": {
-            "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch, wrong_owner, not_in_allowance, allowance_used_up",
             "content": {
               "application/json": {
                 "schema": {
@@ -1654,7 +1654,7 @@
             }
           },
           "403": {
-            "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch, wrong_owner, not_in_allowance, allowance_used_up",
             "content": {
               "application/json": {
                 "schema": {
@@ -1770,7 +1770,7 @@
             }
           },
           "403": {
-            "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch, wrong_owner, not_in_allowance, allowance_used_up",
             "content": {
               "application/json": {
                 "schema": {
@@ -1897,7 +1897,7 @@
             }
           },
           "403": {
-            "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch, wrong_owner, not_in_allowance, allowance_used_up",
             "content": {
               "application/json": {
                 "schema": {
@@ -2009,7 +2009,7 @@
             }
           },
           "403": {
-            "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch, wrong_owner, not_in_allowance, allowance_used_up",
             "content": {
               "application/json": {
                 "schema": {
@@ -2129,7 +2129,7 @@
             }
           },
           "403": {
-            "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch, wrong_owner, not_in_allowance, allowance_used_up",
             "content": {
               "application/json": {
                 "schema": {
@@ -2245,7 +2245,7 @@
             }
           },
           "403": {
-            "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch, wrong_owner, not_in_allowance, allowance_used_up",
             "content": {
               "application/json": {
                 "schema": {
@@ -2358,7 +2358,7 @@
             }
           },
           "403": {
-            "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch, wrong_owner, not_in_allowance, allowance_used_up",
             "content": {
               "application/json": {
                 "schema": {
@@ -2473,7 +2473,7 @@
             }
           },
           "403": {
-            "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch, wrong_owner, not_in_allowance, allowance_used_up",
             "content": {
               "application/json": {
                 "schema": {
@@ -2603,7 +2603,7 @@
             }
           },
           "403": {
-            "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch, wrong_owner, not_in_allowance, allowance_used_up",
             "content": {
               "application/json": {
                 "schema": {
@@ -2719,7 +2719,7 @@
             }
           },
           "403": {
-            "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch, wrong_owner, not_in_allowance, allowance_used_up",
             "content": {
               "application/json": {
                 "schema": {
@@ -2839,7 +2839,7 @@
             }
           },
           "403": {
-            "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch, wrong_owner, not_in_allowance, allowance_used_up",
             "content": {
               "application/json": {
                 "schema": {
@@ -2956,7 +2956,7 @@
             }
           },
           "403": {
-            "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch, wrong_owner, not_in_allowance, allowance_used_up",
             "content": {
               "application/json": {
                 "schema": {
@@ -3078,7 +3078,7 @@
             }
           },
           "403": {
-            "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch, wrong_owner, not_in_allowance, allowance_used_up",
             "content": {
               "application/json": {
                 "schema": {
@@ -3195,7 +3195,7 @@
             }
           },
           "403": {
-            "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch, wrong_owner, not_in_allowance, allowance_used_up",
             "content": {
               "application/json": {
                 "schema": {
@@ -3317,7 +3317,7 @@
             }
           },
           "403": {
-            "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch, wrong_owner, not_in_allowance, allowance_used_up",
             "content": {
               "application/json": {
                 "schema": {
@@ -3829,6 +3829,7 @@
           "token_expired",
           "token_used",
           "token_mismatch",
+          "wrong_owner",
           "not_in_allowance",
           "allowance_used_up",
           "internal_error",

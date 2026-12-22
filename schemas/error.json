@@ -53,6 +53,7 @@
         "token_expired",
         "token_used",
         "token_mismatch",
+        "wrong_owner",
         "not_in_allowance",
         "allowance_used_up",
         "internal_error",

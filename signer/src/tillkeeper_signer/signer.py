@@ -12,7 +12,7 @@ import secrets
 import sqlite3
 import threading
 import time
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Collection, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -285,15 +285,18 @@ class Signer:
         token_key: Ed25519PublicKey,
         used: UsedTokens,
         *,
+        owners: Collection[str] | None = None,
         domains: Mapping[tuple[str, str], Domain] = DOMAINS,
         clock: Callable[[], float] = time.time,
     ) -> None:
+        """Set up. `owners` may spend from this wallet. None means every owner of the service."""
         unsafe = {network for network, _ in domains} - TEST_NETWORKS
         if unsafe:
             raise ValueError(f"this signer works on test networks only, not {sorted(unsafe)}")
         self._account = account
         self._token_key = token_key
         self._used = used
+        self._owners = owners
         self._domains = domains
         self._clock = clock
 
@@ -325,6 +328,9 @@ class Signer:
         return self._sign(allowance, payment, signature)
 
     def _new_signature(self, about: Token | Allowance, payment: Payment, now: float) -> _Signature:
+        # The core service signs tokens for all its owners. This wallet belongs to some of them.
+        if self._owners is not None and about.owner not in self._owners:
+            raise Refused("wrong_owner")
         if (about.network, about.asset) not in self._domains:
             raise Refused("token_mismatch")
         life = min(payment.max_timeout_seconds, LONGEST_SIGNATURE)

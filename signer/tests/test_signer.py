@@ -16,7 +16,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from eth_account import Account
 from eth_account.messages import encode_typed_data
 from eth_utils.address import to_checksum_address
-from tillkeeper_signer.app import make_app
+from tillkeeper_signer.app import make_app, read_owners
 from tillkeeper_signer.signer import (
     _TRANSFER,
     DOMAINS,
@@ -129,6 +129,33 @@ def test_any_change_to_the_payment_is_refused(signer: Signer, change: dict[str, 
     with pytest.raises(Refused, match="token_mismatch"):
         signer.sign(token(), Payment(**{**vars(PAYMENT), **change}))
     assert signer.sign(token(), PAYMENT), "a refused try does not use up the token"
+
+
+def test_a_wallet_pays_only_for_its_own_owners(tmp_path: Path) -> None:
+    """The core service signs tokens for all its owners, and any of them can approve any payee."""
+    with closing(UsedTokens(tmp_path / "tokens.db")) as used:
+        signer = Signer(
+            WALLET, TOKEN_KEY.public_key(), used, owners={"acme"}, clock=lambda: NOW + 1
+        )
+        with pytest.raises(Refused, match="wrong_owner"):
+            signer.sign(token(owner="somebody-else"), PAYMENT)
+        with pytest.raises(Refused, match="wrong_owner"):
+            signer.sign_from_allowance(allowance(owner="somebody-else"), order())
+        assert signer.sign(token(), PAYMENT)
+        assert signer.sign_from_allowance(allowance(), order())
+
+
+@pytest.mark.parametrize(
+    ("text", "owners"), [("acme", {"acme"}), (" acme, beta ,", {"acme", "beta"}), ("*", None)]
+)
+def test_the_owners_of_a_wallet(text: str, owners: set[str] | None) -> None:
+    assert read_owners(text) == owners
+
+
+@pytest.mark.parametrize("text", ["", " , ", "acme,*"])
+def test_the_owners_of_a_wallet_must_be_clear(text: str) -> None:
+    with pytest.raises(SystemExit, match="SIGNER_OWNERS"):
+        read_owners(text)
 
 
 def test_a_token_works_once_even_with_many_tries_at_once(signer: Signer) -> None:

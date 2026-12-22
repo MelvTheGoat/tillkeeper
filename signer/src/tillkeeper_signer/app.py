@@ -45,6 +45,11 @@ ERRORS = {
         "The payment is not the one that was approved.",
         "Ask for a check of the payment you want to make.",
     ),
+    "wrong_owner": (
+        403,
+        "This wallet belongs to another owner.",
+        "Use the signer of the owner that the agent works for.",
+    ),
     "not_in_allowance": (
         403,
         "The allowance for when Tillkeeper is down does not cover this payment.",
@@ -137,10 +142,18 @@ def read_domains(path: str | None) -> Mapping[tuple[str, str], Domain]:
     }
 
 
+def read_owners(text: str) -> frozenset[str] | None:
+    """Read the names of the owners of this wallet, with commas between them. "*" means all."""
+    owners = frozenset(name.strip() for name in text.split(",")) - {""}
+    if not owners or ("*" in owners and len(owners) > 1):
+        raise SystemExit('SIGNER_OWNERS: write the names of the owners, or "*" for all of them')
+    return None if owners == {"*"} else owners
+
+
 def from_environment() -> Starlette:
     """Build the API from environment variables and key files."""
     env = os.environ
-    needed = ["WALLET_KEY_FILE", "TOKEN_PUBLIC_KEY_FILE", "DATABASE_FILE", "CORE_SECRET"]
+    needed = ["WALLET_KEY_FILE", "TOKEN_PUBLIC_KEY_FILE", "DATABASE_FILE", "CORE_SECRET", "OWNERS"]
     missing = [f"SIGNER_{name}" for name in needed if not env.get(f"SIGNER_{name}")]
     if missing:
         raise SystemExit(f"Set these environment variables: {', '.join(missing)}")
@@ -149,6 +162,7 @@ def from_environment() -> Starlette:
         load_account(Path(env["SIGNER_WALLET_KEY_FILE"]).read_text().strip()),
         Ed25519PublicKey.from_public_bytes(public),
         UsedTokens(env["SIGNER_DATABASE_FILE"]),
+        owners=read_owners(env["SIGNER_OWNERS"]),
         domains=read_domains(env.get("SIGNER_EXTRA_TOKENS_FILE")),
     )
     return make_app(signer, env["SIGNER_CORE_SECRET"])

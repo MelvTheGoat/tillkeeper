@@ -9,6 +9,7 @@ Date: 21 December 2026
 - It knows the name and version of each token contract itself. Sellers send these too, and it ignores theirs.
 - It picks the one-time number and the end time of each payment. A payment is valid for at most 5 minutes.
 - It refuses to start with any network that is not a test network.
+- It pays only for the owners that its settings name. (Added on 22 December 2026.)
 - It keeps its records in SQLite, a small database in one file, on its own disk.
 
 ## Why
