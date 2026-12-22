@@ -7,6 +7,7 @@ from typing import Annotated, Literal, Self
 from pydantic import Field, ValidationError, field_validator, model_validator
 
 from tillkeeper.contracts.assets import find_asset
+from tillkeeper.contracts.keys import p256_key
 from tillkeeper.contracts.types import Contract, Currency, Money, Name, PositiveMoney, Share
 
 MAX_WINDOW_HOURS = 24 * 366
@@ -121,6 +122,42 @@ class Reviews(Contract):
     """How many paid payments we pick by chance. 0 turns this off."""
 
 
+class MandateKey(Contract):
+    """A public key whose mandates the owner trusts. It is a key for ES256, on the curve P-256."""
+
+    kid: Annotated[str, Field(min_length=1, max_length=200)]
+    """The name of the key in the header of the mandate."""
+    x: str
+    y: str
+
+    @model_validator(mode="after")
+    def _is_a_key(self) -> Self:
+        try:
+            p256_key(self.x, self.y)
+        except ValueError as error:
+            raise ValueError("x and y are not a public key on the curve P-256") from error
+        return self
+
+
+class Mandates(Contract):
+    """Signed documents that say what an agent may buy. A good one never makes a check less strict.
+
+    docs/other-payments.md explains them.
+    """
+
+    required: bool = False
+    """Block every payment that has no mandate."""
+    keys: tuple[MandateKey, ...] = ()
+
+    @model_validator(mode="after")
+    def _check_keys(self) -> Self:
+        if len({key.kid for key in self.keys}) != len(self.keys):
+            raise ValueError("keys: use each kid once")
+        if self.required and not self.keys:
+            raise ValueError("keys: add at least one, or no mandate could ever be valid")
+        return self
+
+
 class CostSettings(Contract):
     """What mistakes cost this owner, in the owner's currency.
 
@@ -156,6 +193,7 @@ class Policy(Contract):
     warnings: Warnings = Warnings()
     costs: CostSettings = CostSettings()
     reviews: Reviews = Reviews()
+    mandates: Mandates = Mandates()
     assets: Annotated[tuple[AssetAllowed, ...], Field(min_length=1)]
     rates: dict[Currency, PositiveMoney] = Field(default_factory=dict)
     """What one unit of another currency is worth in the owner's currency."""
@@ -174,6 +212,8 @@ class Policy(Contract):
                 raise ValueError(f"rates: set what one {asset.currency} is worth")
         for name in self.agents:
             self.family(name)
+        if self.mandates.required and self.when_down.allow_known_payees:
+            raise ValueError("mandates: when_down cannot check them, so use only one of the two")
         return self
 
     def family(self, agent: str) -> tuple[str, ...]:

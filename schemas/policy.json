@@ -236,6 +236,54 @@
       "title": "Limits",
       "type": "object"
     },
+    "MandateKey": {
+      "additionalProperties": false,
+      "description": "A public key whose mandates the owner trusts. It is a key for ES256, on the curve P-256.",
+      "properties": {
+        "kid": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Kid",
+          "type": "string"
+        },
+        "x": {
+          "title": "X",
+          "type": "string"
+        },
+        "y": {
+          "title": "Y",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kid",
+        "x",
+        "y"
+      ],
+      "title": "MandateKey",
+      "type": "object"
+    },
+    "Mandates": {
+      "additionalProperties": false,
+      "description": "Signed documents that say what an agent may buy. A good one never makes a check less strict.\n\ndocs/other-payments.md explains them.",
+      "properties": {
+        "required": {
+          "default": false,
+          "title": "Required",
+          "type": "boolean"
+        },
+        "keys": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/MandateKey"
+          },
+          "title": "Keys",
+          "type": "array"
+        }
+      },
+      "title": "Mandates",
+      "type": "object"
+    },
     "Payees": {
       "additionalProperties": false,
       "description": "Who may be paid.",
@@ -441,6 +489,13 @@
       "$ref": "#/$defs/Reviews",
       "default": {
         "payments_a_week": 5
+      }
+    },
+    "mandates": {
+      "$ref": "#/$defs/Mandates",
+      "default": {
+        "required": false,
+        "keys": []
       }
     },
     "assets": {
