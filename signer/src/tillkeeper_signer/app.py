@@ -123,8 +123,11 @@ def make_app(signer: Signer, core_secret: str) -> Starlette:
     async def look_up(request: Request) -> Response:
         if not from_core(request):
             return _error("not_logged_in")
-        token_id = request.path_params["token_id"]
-        return JSONResponse(await run_in_threadpool(signer.look_up, token_id))
+        owner, token_id = request.query_params.get("owner", ""), request.path_params["token_id"]
+        try:
+            return JSONResponse(await run_in_threadpool(signer.look_up, owner, token_id))
+        except Refused as refused:
+            return _error(refused.code)
 
     async def about(_: Request) -> Response:
         return JSONResponse({"status": "ok", "address": signer.address})

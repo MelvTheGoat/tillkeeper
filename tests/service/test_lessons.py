@@ -226,7 +226,7 @@ class Books:
     transfers: list[str]
     asked: list[dict[str, Any]] = field(default_factory=list)
 
-    async def look_up(self, token_id: str) -> Signed:
+    async def look_up(self, owner: str, token_id: str) -> Signed:
         return Signed(True, WALLET, BASE_SEPOLIA_USDC, BASE_SEPOLIA, "0x" + "3" * 64, 1)
 
     async def was_paid(self, signed: Signed) -> bool:

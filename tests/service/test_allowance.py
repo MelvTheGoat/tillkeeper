@@ -21,6 +21,7 @@ from tillkeeper.contracts import BASE_SEPOLIA, PaymentRequest, ScoredBy
 from tillkeeper.contracts.token import MOST_PAYEES
 from tillkeeper.service.allowance import collect, give
 from tillkeeper.service.checks import Checks
+from tillkeeper.service.config import SignerAddress
 from tillkeeper.service.db import Pool, log_event
 from tillkeeper.service.login import AgentCaller
 from tillkeeper.service.owner import OwnerActions, Stop, StopKind, read_budget
@@ -54,7 +55,7 @@ def signer(token_key: Ed25519PrivateKey, tmp_path: Path) -> Iterator[Signer]:
 async def link(signer: Signer) -> AsyncIterator[SignerClient]:
     transport = httpx.ASGITransport(app=make_app(signer, "core"))
     async with httpx.AsyncClient(transport=transport) as http:
-        yield SignerClient(http, "http://signer", "core")
+        yield SignerClient(http, SignerAddress("http://signer", "core"))
 
 
 async def _pay_often(pool: Pool, payee: str = SHOP, *names: str) -> None:
@@ -249,7 +250,9 @@ async def test_payments_are_recorded_when_we_are_back(
     log = await pool.fetchval("SELECT count(*) FROM events WHERE kind = 'paid_from_allowance'")
     assert log == 2
     assert await collect(pool, link, learn=True) == 0
-    assert (await link.look_up(f"tok_{nonces[0][2:26]}")).nonce == nonces[0], "it can be settled"
+    assert (await link.look_up("acme", f"tok_{nonces[0][2:26]}")).nonce == nonces[0], (
+        "it can be settled"
+    )
 
 
 @pytest.mark.usefixtures("_on")

@@ -77,8 +77,8 @@ async def _check(
 ) -> bool:
     request = PaymentRequest.model_validate(row["request"])
     try:
-        signed = await signer.look_up(row["token_id"])
-        if signed.payer is None:
+        signed = await signer.look_up(row["owner"], row["token_id"])
+        if signed is None or signed.payer is None:
             return False
         found = await chain.find_transfers(
             network=request.network,

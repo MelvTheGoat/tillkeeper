@@ -34,7 +34,7 @@ from tillkeeper.service.payees import load_facts
 from tillkeeper.service.refunds import keep_checking
 from tillkeeper.service.reviews import keep_picking
 from tillkeeper.service.sanctions import keep_fresh
-from tillkeeper.service.settle import EvmChain, make_settler, make_signer
+from tillkeeper.service.settle import EvmChain, Signers, make_settler
 from tillkeeper.service.state import keep_looking
 from tillkeeper.service.watch import keep_watching
 from tillkeeper.service.webhooks import Webhooks
@@ -111,11 +111,12 @@ async def settle_and_close(settings: Settings, pool: Pool, checks: Checks) -> No
 async def ask_the_signer(settings: Settings, pool: Pool) -> None:
     """Record payments that were made from an allowance, and look for refunds."""
     async with httpx.AsyncClient(timeout=10) as http:
-        if signer := make_signer(http, settings):
-            async with asyncio.TaskGroup() as jobs:
-                learn = load_model() is not None
+        signers = Signers(http, settings)
+        async with asyncio.TaskGroup() as jobs:
+            learn = load_model() is not None
+            for signer in signers:
                 jobs.create_task(keep_collecting(pool, signer, learn=learn))
-                jobs.create_task(keep_checking(pool, signer, EvmChain(http, settings.nodes)))
+            jobs.create_task(keep_checking(pool, signers, EvmChain(http, settings.nodes)))
 
 
 async def add_owner(owner: str, name: str, policy: str) -> None:

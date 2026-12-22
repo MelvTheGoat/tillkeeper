@@ -2,19 +2,23 @@
 
 import json
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import Any
 
 import httpx
 import pytest
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from tests.service.conftest import AGENT, PERSON, POLICY, TimeMachine
 from tillkeeper.contracts import PaymentRequest
+from tillkeeper.service.allowance import FromAllowance
 from tillkeeper.service.checks import Checks
+from tillkeeper.service.config import Settings, SignerAddress, _read_signers
 from tillkeeper.service.db import Pool
 from tillkeeper.service.owner import OwnerActions
-from tillkeeper.service.settle import AT_ONCE, EvmChain, Settler, Signed
+from tillkeeper.service.settle import AT_ONCE, EvmChain, Settler, Signed, Signers
 
 pytestmark = pytest.mark.anyio
 type Pay = Callable[..., PaymentRequest]
@@ -26,7 +30,7 @@ class FakeSigner:
     """With a time, it signed, and the signature ran out that long ago when it is asked."""
     asked: list[str] = field(default_factory=list)
 
-    async def look_up(self, token_id: str) -> Signed:
+    async def look_up(self, owner: str, token_id: str) -> Signed:
         self.asked.append(token_id)
         if self.signed is None:
             raise httpx.ConnectError("the signer is down")
@@ -131,7 +135,7 @@ async def test_stuck_payments_do_not_hold_up_the_others(
     }
 
     class OneWorks:
-        async def look_up(self, token_id: str) -> Signed:
+        async def look_up(self, owner: str, token_id: str) -> Signed:
             if token_id in stuck:
                 raise httpx.ConnectError("no answer")
             return Signed(False)
@@ -227,3 +231,53 @@ async def test_a_payment_that_is_said_to_have_failed_is_looked_up_at_once(
     decision = await checks.check(AGENT, pay(0.3))
     await Settler(pool, signer, chain).look_now(decision.decision_id)
     assert await pool.fetchval("SELECT state FROM ledger") == state
+
+
+async def test_each_owner_can_have_a_wallet_of_their_own(tmp_path: Path) -> None:
+    """The wrong signer would say "never used", and we would give back money that was paid."""
+    file = tmp_path / "signers.json"
+    file.write_text('{"acme": {"url": "http://acme-signer", "secret": "a"}}')
+    settings = Settings("", "", Ed25519PrivateKey.generate(), signers=_read_signers(str(file)))
+    asked = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        asked.append((str(request.url), request.headers["authorization"]))
+        if "allowance" in request.url.path:
+            told = dict.fromkeys(FromAllowance.__dataclass_fields__, "1") | {"owner": "beta"}
+            return httpx.Response(200, json=[told])
+        return httpx.Response(200, json={"used": False})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(answer)) as http:
+        signers = Signers(http, settings)
+        assert await signers.look_up("acme", "tok_1") == Signed(False)
+        assert await signers.look_up("beta", "tok_2") is None, "we know no signer for beta"
+        shared = replace(settings, signer=SignerAddress("http://shared", "s"))
+        both = Signers(http, shared)
+        await both.look_up("beta", "tok_2")
+        own, rest = both
+        with pytest.raises(ValueError, match="somebody else"):
+            await own.from_allowances(0)
+        assert [paid.owner for paid in await rest.from_allowances(0)] == ["beta"]
+    assert asked[:2] == [
+        ("http://acme-signer/tokens/tok_1?owner=acme", "Bearer a"),
+        ("http://shared/tokens/tok_2?owner=beta", "Bearer s"),
+    ]
+
+
+async def test_without_a_signer_for_this_owner_the_money_counts_as_spent(
+    checks: Checks, pay: Pay, pool: Pool, time_passes: TimeMachine
+) -> None:
+    await checks.check(AGENT, pay(0.02))
+    await time_passes(timedelta(minutes=10))
+    async with httpx.AsyncClient() as http:
+        signers = Signers(http, Settings("", "", Ed25519PrivateKey.generate()))
+        assert await Settler(pool, signers, None).run_once() == 1
+    assert await pool.fetchval("SELECT state FROM ledger") == "spent"
+
+
+def test_a_broken_list_of_signers_shows_no_secrets(tmp_path: Path) -> None:
+    file = tmp_path / "signers.json"
+    file.write_text('{"acme": {"url": 7, "secret": "do-not-show"}}')
+    with pytest.raises(SystemExit, match=r"acme\.url") as error:
+        _read_signers(str(file))
+    assert "do-not-show" not in str(error.value)

@@ -141,6 +141,8 @@ def test_a_wallet_pays_only_for_its_own_owners(tmp_path: Path) -> None:
             signer.sign(token(owner="somebody-else"), PAYMENT)
         with pytest.raises(Refused, match="wrong_owner"):
             signer.sign_from_allowance(allowance(owner="somebody-else"), order())
+        with pytest.raises(Refused, match="wrong_owner"):
+            signer.look_up("somebody-else", "tok_1")
         assert signer.sign(token(), PAYMENT)
         assert signer.sign_from_allowance(allowance(), order())
 
@@ -195,14 +197,14 @@ def test_an_expired_or_forged_token_is_refused(signer: Signer) -> None:
 
 
 def test_asking_about_an_unused_token_cancels_it(signer: Signer) -> None:
-    assert signer.look_up("tok_1")["used"] is False
+    assert signer.look_up("acme", "tok_1")["used"] is False
     with pytest.raises(Refused, match="token_used"):
         signer.sign(token(), PAYMENT)
 
 
 def test_a_used_token_can_be_looked_up(signer: Signer) -> None:
     signed = signer.sign(token(), PAYMENT)["authorization"]
-    found = signer.look_up("tok_1")
+    found = signer.look_up("acme", "tok_1")
     assert found["used"] is True
     assert (found["nonce"], found["payer"]) == (signed["nonce"], WALLET.address)
     assert found["valid_before"] == int(signed["validBefore"])
@@ -251,7 +253,7 @@ def test_one_retry_key_pays_once(signer: Signer) -> None:
         signer.sign_from_allowance(allowance(), two)
     with pytest.raises(Refused, match="token_used"):
         signer.sign(token(token_id="tok_2"), one)  # noqa: S106 - made up
-    assert signer.look_up("tok_2")["used"] is False
+    assert signer.look_up("acme", "tok_2")["used"] is False
     assert len(signer.tell(0)) == 1, "a refused payment is not counted"
     signer.sign(token(token_id="tok_3", agent="other"), one)  # noqa: S106 - made up
 
@@ -335,7 +337,7 @@ def test_the_core_service_hears_about_payments_from_an_allowance(signer: Signer)
     assert signer.tell(0) == [first, second], "it tells again until we say that it is recorded"
     assert signer.tell(first["number"]) == [second]
     assert signer.tell(0) == [second]
-    found = signer.look_up(first["token_id"])
+    found = signer.look_up("acme", first["token_id"])
     assert (found["used"], found["nonce"]) == (True, signed["nonce"])
 
 
@@ -395,10 +397,10 @@ async def test_an_endless_request_is_refused(signer: Signer) -> None:
 async def test_only_the_core_service_can_look_up_tokens(signer: Signer) -> None:
     transport = httpx.ASGITransport(app=make_app(signer, "core"))
     async with httpx.AsyncClient(transport=transport, base_url="http://signer") as http:
-        assert (await http.post("/tokens/tok_1")).status_code == 401
+        assert (await http.post("/tokens/tok_1?owner=acme")).status_code == 401
         wrong = {"Authorization": "Bearer nope"}
-        assert (await http.post("/tokens/tok_1", headers=wrong)).status_code == 401
+        assert (await http.post("/tokens/tok_1?owner=acme", headers=wrong)).status_code == 401
         right = {"Authorization": "Bearer core"}
-        assert (await http.post("/tokens/tok_1", headers=right)).json()["used"] is False
+        assert (await http.post("/tokens/tok_1?owner=acme", headers=right)).json()["used"] is False
         assert (await http.post("/allowance-payments/0", headers=wrong)).status_code == 401
         assert (await http.post("/allowance-payments/0", headers=right)).json() == []

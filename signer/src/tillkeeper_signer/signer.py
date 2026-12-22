@@ -369,8 +369,10 @@ class Signer:
         )
         return {"signature": "0x" + bytes(signed.signature).hex(), "authorization": message}
 
-    def look_up(self, token_id: str) -> dict[str, Any]:
-        """See UsedTokens.look_up."""
+    def look_up(self, owner: str, token_id: str) -> dict[str, Any]:
+        """See UsedTokens.look_up. Another signer may have used a token of another owner."""
+        if self._owners is not None and owner not in self._owners:
+            raise Refused("wrong_owner")
         return self._used.look_up(token_id)
 
     def tell(self, recorded: int) -> list[dict[str, Any]]:

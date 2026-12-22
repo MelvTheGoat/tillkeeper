@@ -235,6 +235,7 @@ async def _reach(http: httpx.AsyncClient, redis: Redis, settings: Settings) -> N
         found["redis"] = bool(await redis.ping())
     except (RedisError, OSError):
         found["redis"] = False
-    if settings.signer_url:
-        found["signer"] = await is_there(f"{settings.signer_url.rstrip('/')}/health")
+    signers = {s.url for s in (settings.signer, *settings.signers.values()) if s}
+    if signers:
+        found["signer"] = all([await is_there(f"{url.rstrip('/')}/health") for url in signers])
     _replace(REACHABLE, {(what,): float(up) for what, up in found.items()})

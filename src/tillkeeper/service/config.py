@@ -10,6 +10,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from pydantic import TypeAdapter, ValidationError
 
 from tillkeeper.contracts import BASE_SEPOLIA
 
@@ -40,14 +41,24 @@ class Shop:
 
 
 @dataclass(frozen=True)
+class SignerAddress:
+    """Where to find a signer, and the secret that opens it for us."""
+
+    url: str
+    secret: str
+
+
+@dataclass(frozen=True)
 class Settings:
     """Everything the core service needs to start."""
 
     database_url: str
     redis_url: str
     token_key: Ed25519PrivateKey
-    signer_url: str | None = None
-    signer_secret: str | None = None
+    signer: SignerAddress | None = None
+    """The signer of every owner who is not in the next list."""
+    signers: Mapping[str, SignerAddress] = field(default_factory=dict)
+    """The signers of owners with a wallet of their own."""
     nodes: Mapping[str, str] = field(default_factory=dict)
     """A blockchain node for each network."""
     webhook_key: bytes | None = None
@@ -80,6 +91,18 @@ def _read_secret(path: str | None) -> bytes | None:
     return secret
 
 
+def _read_signers(path: str | None) -> Mapping[str, SignerAddress]:
+    """Read a file with one entry for each owner who has a signer of their own."""
+    if not path:
+        return {}
+    try:
+        return TypeAdapter(dict[str, SignerAddress]).validate_json(Path(path).read_bytes())
+    except ValidationError as error:
+        # The file holds secrets, so the message must not show what is in it.
+        where = ", ".join(".".join(map(str, e["loc"])) or "file" for e in error.errors())
+        raise SystemExit(f"TILLKEEPER_SIGNERS_FILE: not in the right format: {where}") from None
+
+
 def _read_shop(env: Mapping[str, str]) -> Shop | None:
     names = [f"TILLKEEPER_PAID_CHECKS_{name}" for name in ("WALLET", "FACILITATOR", "PRICE")]
     wallet, facilitator, price = (env.get(name) for name in names)
@@ -110,8 +133,11 @@ def read_settings(env: Mapping[str, str] = os.environ) -> Settings:
         database_url=env["TILLKEEPER_DATABASE_URL"],
         redis_url=env["TILLKEEPER_REDIS_URL"],
         token_key=read_key(Path(env["TILLKEEPER_TOKEN_KEY_FILE"])),
-        signer_url=env.get("TILLKEEPER_SIGNER_URL"),
-        signer_secret=env.get("TILLKEEPER_SIGNER_SECRET"),
+        signer=SignerAddress(url, secret)
+        if (url := env.get("TILLKEEPER_SIGNER_URL"))
+        and (secret := env.get("TILLKEEPER_SIGNER_SECRET"))
+        else None,
+        signers=_read_signers(env.get("TILLKEEPER_SIGNERS_FILE")),
         nodes=nodes,
         webhook_key=_read_secret(env.get("TILLKEEPER_WEBHOOK_KEY_FILE")),
         private_webhooks=env.get("TILLKEEPER_PRIVATE_WEBHOOKS", "") == "yes",

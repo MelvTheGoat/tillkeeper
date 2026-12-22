@@ -12,7 +12,7 @@ enough.
 
 import asyncio
 import logging
-from collections.abc import Mapping
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Protocol
@@ -22,7 +22,7 @@ import httpx
 
 from tillkeeper.service import budget
 from tillkeeper.service.allowance import FromAllowance
-from tillkeeper.service.config import LOOK_AGAIN, SETTLE_DELAY, Settings
+from tillkeeper.service.config import LOOK_AGAIN, SETTLE_DELAY, Settings, SignerAddress
 from tillkeeper.service.db import Pool, log_event
 
 log = logging.getLogger("tillkeeper")
@@ -55,8 +55,8 @@ class Signed:
 class SignerRecords(Protocol):
     """Where to ask what was signed."""
 
-    async def look_up(self, token_id: str) -> Signed:
-        """Say if a token was used. An unused one is cancelled."""
+    async def look_up(self, owner: str, token_id: str) -> Signed | None:
+        """Say if a token was used. An unused one is cancelled. None if the owner has no signer."""
 
 
 class Chain(Protocol):
@@ -67,15 +67,29 @@ class Chain(Protocol):
 
 
 class SignerClient:
-    """Asks the signer service."""
+    """Asks one signer service."""
 
-    def __init__(self, http: httpx.AsyncClient, url: str, secret: str) -> None:
-        self._http, self._url, self._secret = http, url.rstrip("/"), secret
+    def __init__(
+        self,
+        http: httpx.AsyncClient,
+        address: SignerAddress,
+        *,
+        speaks_for: Callable[[str], bool] = lambda _: True,
+    ) -> None:
+        """Connect. `speaks_for` says for which owners we believe this signer."""
+        self._http, self._url, self._secret = http, address.url.rstrip("/"), address.secret
+        self._speaks_for = speaks_for
 
-    async def look_up(self, token_id: str) -> Signed:
-        """Ask the signer about one token."""
+    async def look_up(self, owner: str, token_id: str) -> Signed:
+        """Ask the signer about one token. It refuses if the wallet belongs to somebody else.
+
+        Else a signer that has never seen the token would say "not used", and we would give back
+        money that another signer has paid.
+        """
         reply = await self._http.post(
-            f"{self._url}/tokens/{token_id}", headers={"Authorization": f"Bearer {self._secret}"}
+            f"{self._url}/tokens/{token_id}",
+            params={"owner": owner},
+            headers={"Authorization": f"Bearer {self._secret}"},
         )
         reply.raise_for_status()
         return Signed(**reply.json())
@@ -87,7 +101,40 @@ class SignerClient:
             headers={"Authorization": f"Bearer {self._secret}"},
         )
         reply.raise_for_status()
-        return [FromAllowance(**payment) for payment in reply.json()]
+        found = [FromAllowance(**payment) for payment in reply.json()]
+        if not all(self._speaks_for(payment.owner) for payment in found):
+            raise ValueError("the signer tells of payments of somebody else's agents")
+        return found
+
+
+class Signers:
+    """Knows which signer to ask about whose payments."""
+
+    def __init__(self, http: httpx.AsyncClient, settings: Settings) -> None:
+        owners_of: dict[SignerAddress, set[str]] = {}
+        for owner, address in settings.signers.items():
+            owners_of.setdefault(address, set()).add(owner)
+        self._by_owner: dict[str, SignerClient] = {}
+        self._all: list[SignerClient] = []
+        for address, owners in owners_of.items():
+            client = SignerClient(http, address, speaks_for=owners.__contains__)
+            self._by_owner |= dict.fromkeys(owners, client)
+            self._all.append(client)
+        self._rest: SignerClient | None = None
+        if settings.signer:
+            self._rest = SignerClient(
+                http, settings.signer, speaks_for=lambda owner: owner not in settings.signers
+            )
+            self._all.append(self._rest)
+
+    def __iter__(self) -> Iterator[SignerClient]:
+        """Go through all signers."""
+        return iter(self._all)
+
+    async def look_up(self, owner: str, token_id: str) -> Signed | None:
+        """Ask the signer of this owner about a token."""
+        signer = self._by_owner.get(owner, self._rest)
+        return await signer.look_up(owner, token_id) if signer else None
 
 
 class EvmChain:
@@ -163,14 +210,7 @@ class EvmChain:
 
 def make_settler(pool: Pool, http: httpx.AsyncClient, settings: Settings) -> "Settler":
     """Build a settler that asks the signer and the nodes from the settings."""
-    return Settler(pool, make_signer(http, settings), EvmChain(http, settings.nodes))
-
-
-def make_signer(http: httpx.AsyncClient, settings: Settings) -> SignerClient | None:
-    """Connect to the signer from the settings."""
-    if not settings.signer_url or not settings.signer_secret:
-        return None
-    return SignerClient(http, settings.signer_url, settings.signer_secret)
+    return Settler(pool, Signers(http, settings), EvmChain(http, settings.nodes))
 
 
 class Settler:
@@ -220,7 +260,9 @@ class Settler:
             return
         try:
             async with asyncio.timeout(LOOK_NOW_LIMIT):
-                signed = await self._signer.look_up(row["token_id"])
+                signed = await self._signer.look_up(row["owner"], row["token_id"])
+                if signed is None:
+                    return
                 if not signed.used:
                     await self._finish(row, "released", "never_signed", row["now"])
                 elif await self._chain.was_paid(signed):  # It fails if it is too early to say no.
@@ -237,9 +279,11 @@ class Settler:
             return False
 
     async def _settle(self, row: asyncpg.Record, now: datetime) -> bool:
-        if self._signer is None or row["network"] in NOT_SIGNED_HERE:
+        signed = None
+        if self._signer and row["network"] not in NOT_SIGNED_HERE:
+            signed = await self._signer.look_up(row["owner"], row["token_id"])
+        if signed is None:
             return now > row["settle_by"] and await self._finish(row, "spent", "no_signer", now)
-        signed = await self._signer.look_up(row["token_id"])
         if not signed.used:
             return await self._finish(row, "released", "never_signed", now)
         if signed.valid_before is None or now.timestamp() < (
