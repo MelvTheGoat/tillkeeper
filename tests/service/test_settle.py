@@ -94,6 +94,21 @@ async def test_how_a_payment_ends(
     assert [e["kind"] for e in log][1:] == ([] if state == "held" else [f"money_{state}"])
 
 
+async def test_our_signer_cannot_free_the_money_of_a_card_payment(
+    checks: Checks, owner: OwnerActions, pay: Pay, pool: Pool, time_passes: TimeMachine
+) -> None:
+    card = 'assets = [{ network = "card", asset = "USD" }, '
+    await owner.set_policy(PERSON, POLICY.replace("assets = [", card))
+    paid = pay(network="card", asset="USD", amount="50", payee="merchant-1234567890")
+    decision = await checks.check(AGENT, paid)
+    assert decision.decision == "allow"
+    settler = Settler(pool, FakeSigner(Signed(False)), FakeChain(False))
+    await settler.look_now(decision.decision_id)
+    await time_passes(timedelta(minutes=10))
+    await settler.run_once()
+    assert await pool.fetchval("SELECT state FROM ledger") == "spent"
+
+
 async def test_a_live_token_is_left_alone(checks: Checks, pay: Pay, pool: Pool) -> None:
     await checks.check(AGENT, pay(0.5))
     signer = FakeSigner(Signed(False))

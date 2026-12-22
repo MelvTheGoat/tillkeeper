@@ -6,7 +6,8 @@ Money is freed only when we know that the payment can never happen:
 - the signature has expired and the blockchain says it was never used.
 
 If we cannot find out, the money stays set aside. If there is no signer to ask, we count it as
-spent. An agent's word is never enough.
+spent. So do card and bank payments, because our signer never sees them. An agent's word is never
+enough.
 """
 
 import asyncio
@@ -27,6 +28,8 @@ from tillkeeper.service.db import Pool, log_event
 log = logging.getLogger("tillkeeper")
 
 AT_ONCE = 20
+NOT_SIGNED_HERE = ("card", "bank")
+"""Somebody else makes these payments. Our signer knows nothing about them."""
 LOOK_NOW_LIMIT = 3
 """The most seconds that an agent waits for this when it reports a failed payment."""
 # The first 4 bytes of the hash of "authorizationState(address,bytes32)", from EIP-3009.
@@ -189,7 +192,9 @@ class Settler:
             " WHERE decision_id IN (SELECT decision_id FROM ledger"
             "  WHERE state = 'held' AND token_expires_at < $1 AND next_look_at < $1"
             "  ORDER BY next_look_at LIMIT $3 FOR UPDATE SKIP LOCKED)"
-            " RETURNING decision_id, owner, token_id, settle_by",
+            " RETURNING decision_id, owner, token_id, settle_by,"
+            "  (SELECT request->>'network' FROM decisions d"
+            "   WHERE d.decision_id = ledger.decision_id) AS network",
             now,
             LOOK_AGAIN,
             AT_ONCE,
@@ -205,9 +210,11 @@ class Settler:
         if self._signer is None or self._chain is None:
             return
         row = await self._pool.fetchrow(
-            "SELECT decision_id, owner, token_id, clock_timestamp() AS now FROM ledger"
-            " WHERE decision_id = $1 AND state = 'held'",
+            "SELECT decision_id, l.owner, token_id, clock_timestamp() AS now"
+            " FROM ledger l JOIN decisions USING (decision_id)"
+            " WHERE decision_id = $1 AND state = 'held' AND request->>'network' <> ALL ($2)",
             decision_id,
+            NOT_SIGNED_HERE,
         )
         if row is None:
             return
@@ -230,7 +237,7 @@ class Settler:
             return False
 
     async def _settle(self, row: asyncpg.Record, now: datetime) -> bool:
-        if self._signer is None:
+        if self._signer is None or row["network"] in NOT_SIGNED_HERE:
             return now > row["settle_by"] and await self._finish(row, "spent", "no_signer", now)
         signed = await self._signer.look_up(row["token_id"])
         if not signed.used:
