@@ -11,6 +11,7 @@ from typing import Any
 import asyncpg
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
+from tillkeeper.adapters.ap2 import Mandate
 from tillkeeper.contracts import (
     BudgetLeft,
     Decision,
@@ -35,7 +36,7 @@ from tillkeeper.risk.decide import Choice, Question, State
 from tillkeeper.risk.explain import Covers
 from tillkeeper.risk.memory import Asked
 from tillkeeper.risk.model import Risk, RiskModel
-from tillkeeper.service import budget, lessons, metrics, questions, risk
+from tillkeeper.service import budget, lessons, mandates, metrics, questions, risk
 from tillkeeper.service.config import (
     REPEAT_WINDOW,
     SIGNATURE_LIFE,
@@ -126,12 +127,20 @@ async def load_stops(connection: Connection, owner: str, payee: str) -> tuple[St
 
 
 def _hidden(request: PaymentRequest) -> dict[str, Any]:
-    """Return the request as we store it, with secrets and personal data hidden."""
+    """Return the request as we store it, with secrets and personal data hidden.
+
+    The mandate stays, because it is checked again when a person has said yes.
+    """
     data: dict[str, Any] = request.model_dump(mode="json", exclude_none=True)
     for name in ("resource", "task", "payee_name", "note"):
         if name in data:
             data[name] = hide(data[name])
     return data
+
+
+def _for_people(stored: dict[str, Any]) -> dict[str, Any]:
+    """Leave the mandate out of logs and messages. It can name a person or a card."""
+    return {name: value for name, value in stored.items() if name != "mandate"}
 
 
 def _next_step(request: PaymentRequest, policy: Policy, outcome: Outcome) -> NextStep:
@@ -169,6 +178,8 @@ class Judged:
     """What a person was asked about this agent."""
     model: str | None = None
     """The version of the model that was asked."""
+    mandate: Mandate | None = None
+    """The signed mandate, if there is a good one."""
 
 
 @dataclass(frozen=True)
@@ -250,7 +261,7 @@ class Checks:
                 kind="check",
                 actor=f"agent:{agent.agent}",
                 decision_id=decision.decision_id,
-                data={"request": stored, "answer": answer},
+                data={"request": _for_people(stored), "answer": answer},
             )
             if asked is not None:
                 await self._announce(connection, agent, stored, answer, asked, now)
@@ -391,6 +402,7 @@ class Checks:
             new_payee = await budget.read_new_payee(
                 connection, agent.owner, request.payee, amount, policy, now
             )
+        mandate, mandate_problem = await mandates.look(connection, request, policy, now)
         if model is not None:
             asked = await risk.look(connection, request, policy, now, agent.place)
             if asked is not None:
@@ -403,6 +415,7 @@ class Checks:
             stops=stops,
             payee_sanctioned=sanctioned,
             paid_before_at=await find_first_payment(connection, request, now),
+            mandate_problem=mandate_problem,
             risk=choice.risk if choice else None,
             lines=tuple(lines),
             new_payee=new_payee,
@@ -419,6 +432,7 @@ class Checks:
             is_new,
             tuple(known),
             model.version if model else None,
+            mandate,
         )
 
     async def _ask_person(
@@ -460,7 +474,7 @@ class Checks:
             "question_id": asked.question_id,
             "decision": answer,
             "agent": agent.agent,
-            "request": request,
+            "request": _for_people(request),
             "answer_by": asked.answer_by,
             "covers": asked.new,
         }
@@ -494,13 +508,16 @@ class Checks:
             fine = ReasonCode.APPROVED_BY_PERSON
         elif choice and choice.question:
             fine = ReasonCode.CLEARED_BY_PERSON
+        good = [make_reason(fine)]
+        if judged.mandate is not None:
+            good.append(make_reason(ReasonCode.MANDATE_MATCHES))
         asset = find_asset(request.network, request.asset)
         return Decision(
             decision_id=decision_id or f"dec_{secrets.token_hex(12)}",
             decision=outcome.verdict,
             currency=policy.currency,
             amount_shown=asset.show(request.amount) if asset else f"{request.amount} units",
-            reasons=outcome.reasons[:3] or (make_reason(fine),),
+            reasons=outcome.reasons[:3] or tuple(good),
             next_step=next_step,
             scored_by=ScoredBy.RULES if found is None else ScoredBy.MODEL,
             budget_left=_left_after(judged, policy) if outcome.verdict is Verdict.ALLOW else (),
@@ -537,6 +554,8 @@ class Checks:
             settle_by=now + life + SIGNATURE_LIFE,
             new_payee=judged.new_payee,
         )
+        if judged.mandate is not None:
+            await mandates.remember(connection, owner, decision.decision_id, judged.mandate, now)
         if judged.asked is not None:
             await risk.learn(connection, judged.asked)
         return self._with_token(decision, request, resource_hash, token_id, now, now + life)

@@ -56,7 +56,7 @@ SELECT agent, coalesce(
 FROM agent_keys WHERE owner = $1 GROUP BY agent ORDER BY agent
 """
 _NEWEST = """
-SELECT d.answer AS decision, d.agent, d.request, l.state AS money
+SELECT d.answer AS decision, d.agent, d.request - 'mandate' AS request, l.state AS money
 FROM decisions d LEFT JOIN ledger l USING (decision_id)
 WHERE d.owner = $1 ORDER BY d.decided_at DESC LIMIT $2
 """

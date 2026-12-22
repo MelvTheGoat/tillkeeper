@@ -29,6 +29,8 @@ class ReasonCode(StrEnum):
     IDENTITY_MISMATCH = "identity_mismatch"
     MANDATE_INVALID = "mandate_invalid"
     MANDATE_MISMATCH = "mandate_mismatch"
+    MANDATE_USED_UP = "mandate_used_up"
+    MANDATE_MISSING = "mandate_missing"
     SECRET_IN_PAYMENT = "secret_in_payment"  # noqa: S105 - a code, not a secret
     OVER_PAYMENT_LIMIT = "over_payment_limit"
     OVER_BUDGET = "over_budget"
@@ -90,8 +92,11 @@ SENTENCES: dict[ReasonCode, str] = {
     ReasonCode.OFFER_EXPIRED: "The seller's offer has expired.",
     ReasonCode.DUPLICATE_PAYMENT: "The same payment was made {ago} ago.",
     ReasonCode.IDENTITY_MISMATCH: "The request names a different agent from the one logged in.",
-    ReasonCode.MANDATE_INVALID: "The signature on the mandate is not valid.",
+    ReasonCode.MANDATE_INVALID: "The mandate has expired, or nobody that the owner trusts has"
+    " signed it.",
     ReasonCode.MANDATE_MISMATCH: "The payment does not match the signed mandate.",
+    ReasonCode.MANDATE_USED_UP: "The mandate was used before, or its own limits are used up.",
+    ReasonCode.MANDATE_MISSING: "The owner wants a signed mandate for every payment.",
     ReasonCode.SECRET_IN_PAYMENT: "The payment contains something that looks like a secret or"
     " personal data.",
     ReasonCode.OVER_PAYMENT_LIMIT: "The amount is over the limit of {limit} for one payment.",

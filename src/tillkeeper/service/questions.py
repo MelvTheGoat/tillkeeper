@@ -195,7 +195,8 @@ def show(data: Mapping[str, Any]) -> Held:
 
 _WAITING = """
 SELECT * FROM (
-    SELECT DISTINCT ON (question_id) question_id, d.answer AS decision, d.agent, d.request,
+    SELECT DISTINCT ON (question_id) question_id, d.answer AS decision, d.agent,
+        d.request - 'mandate' AS request,
            d.answer_by, q.covers, count(*) OVER (PARTITION BY question_id) AS waiting
     FROM decisions d JOIN questions q USING (question_id)
     WHERE d.owner = $1 AND d.verdict = 'hold' AND d.answer_by > clock_timestamp()

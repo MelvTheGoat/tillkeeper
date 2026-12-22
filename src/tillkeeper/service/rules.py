@@ -45,6 +45,8 @@ class Facts:
     """The payee is on the US sanctions list. No owner or person can allow it."""
     paid_before_at: datetime | None = None
     """When the same payment was made. The agent said that it failed, but the money left."""
+    mandate_problem: ReasonCode | None = None
+    """What is wrong with the signed mandate, or that there is none and the owner wants one."""
     risk: Risk | None = None
     """What the risk model thinks, if it was used."""
     lines: tuple[Line, ...] = ()
@@ -184,6 +186,12 @@ def _repeats(request: PaymentRequest, facts: Facts) -> Iterator[Finding]:
         yield Finding(Verdict.BLOCK, make_reason(ReasonCode.DUPLICATE_PAYMENT, ago=ago))
 
 
+def _mandate(request: PaymentRequest, facts: Facts) -> Iterator[Finding]:
+    del request
+    if facts.mandate_problem is not None:
+        yield _block(facts.mandate_problem)
+
+
 def _secrets(request: PaymentRequest, facts: Facts) -> Iterator[Finding]:
     words = [request.note or "", request.payee_name or ""]
     address = request.resource or ""
@@ -259,6 +267,7 @@ RULES: tuple[Rule, ...] = (
     _payee,
     _offer,
     _repeats,
+    _mandate,
     _secrets,
     _amount,
     _new_payee,

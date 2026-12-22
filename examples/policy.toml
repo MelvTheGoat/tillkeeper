@@ -51,6 +51,11 @@ slow_drain_days = 100
 [reviews]
 payments_a_week = 5
 
+# A mandate is a signed document that says what an agent may buy (AP2). With true, every payment
+# needs one, signed with a key that you list under [[mandates.keys]] with kid, x and y.
+[mandates]
+required = false
+
 # If Tillkeeper cannot be reached, nothing is paid, unless you turn this on. Then your agents may
 # pay payees that they know. The total is for all of them together, in any 24 hours.
 [when_down]

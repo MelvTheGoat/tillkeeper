@@ -127,6 +127,8 @@
         "identity_mismatch",
         "mandate_invalid",
         "mandate_mismatch",
+        "mandate_used_up",
+        "mandate_missing",
         "secret_in_payment",
         "over_payment_limit",
         "over_budget",

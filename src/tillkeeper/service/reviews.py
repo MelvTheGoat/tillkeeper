@@ -113,7 +113,7 @@ async def _pick(pool: Pool, owner: str, day: date, now: datetime) -> int:
 async def open_reviews(pool: Pool, owner: str) -> list[Review]:
     """List the payments that wait for a look back, the newest first."""
     rows = await pool.fetch(
-        "SELECT d.answer AS decision, d.agent, d.request, r.picked_at"
+        "SELECT d.answer AS decision, d.agent, d.request - 'mandate' AS request, r.picked_at"
         " FROM reviews r JOIN decisions d USING (decision_id)"
         " WHERE r.owner = $1 AND r.fine IS NULL AND r.picked_at > clock_timestamp() - $2::interval"
         " ORDER BY r.picked_at DESC, decision_id LIMIT 500",
