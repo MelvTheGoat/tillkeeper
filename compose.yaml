@@ -134,6 +134,7 @@ services:
   # The website, and the demo agents behind it. They start only with `make playground`.
   web:
     <<: *locked
+    tmpfs: [/tmp, /site/web/.next/cache]
     profiles: [playground]
     build: { context: ., dockerfile: web/Dockerfile }
     environment:
