@@ -8,7 +8,7 @@ An agent is software that uses an AI model to choose its own steps. Agents now p
 - `hold`: wait for a person.
 - `block`: do not pay.
 
-It will also forecast what each agent will spend, and warn the owner before a budget runs out.
+It also forecasts what each agent will spend, and warns the owner before a budget runs out or when money leaks away slowly.
 
 ## Where it stands
 
@@ -21,12 +21,12 @@ It will also forecast what each agent will spend, and warn the owner before a bu
 | [Payment request, decision, policy and token formats](docs/contracts.md) | Works |
 | [Core check with exact rules, budgets and signer](docs/service.md) | Works on one machine, not in the cloud yet |
 | [x402 payments, gateway, Python and TypeScript libraries](docs/x402.md) | Work on a local test chain. Not yet run with money on the public test network. |
-| [MCP server and command line tool](docs/for-agents.md) | Work. Forecasts and payee lookups come later. |
+| [MCP server and command line tool](docs/for-agents.md) | Work |
 | [Real payment data](docs/data.md) | Collected and cleaned, as totals |
 | [Simulator with 12 attacks](docs/simulator.md) | Works. Its results are always labelled as simulated |
 | [Benchmarks](docs/benchmarks.md) | Work for limits, exact rules and the risk model |
 | [Risk model](docs/models.md) | Works. It learned only from simulated payments |
-| Forecast and slow-drain detector | Planned |
+| [Forecast, slow-drain test and payee trust score](docs/forecast.md) | Work. Nothing sends the warnings to a person yet |
 | Website | Planned |
 
 ## The problem
@@ -80,6 +80,7 @@ make check
 - [For agents: MCP, command line and API](docs/for-agents.md)
 - [How it is built](docs/architecture.md)
 - [The risk model](docs/models.md)
+- [Forecasts, slow drains and payees](docs/forecast.md)
 - [The formats](docs/contracts.md)
 - [Other tools](docs/alternatives.md)
 - [Facts we rely on](docs/sources.md)

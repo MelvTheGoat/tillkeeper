@@ -11,7 +11,14 @@ from typing import Any
 from tillkeeper_research.acb import KINDS, PAPER, PAPER_HONEST, PAPER_LOSS
 
 type Table = str
-PAGES = ("README.md", "docs/data.md", "docs/simulator.md", "docs/benchmarks.md", "docs/models.md")
+PAGES = (
+    "README.md",
+    "docs/data.md",
+    "docs/simulator.md",
+    "docs/benchmarks.md",
+    "docs/models.md",
+    "docs/forecast.md",
+)
 _PLACE = re.compile(r"(<!-- table: ([a-z-]+) -->\n).*?(<!-- end -->)", re.DOTALL)
 _NAMES = {"base": "Base", "polygon": "Polygon"}
 
@@ -459,6 +466,135 @@ def _share(value: float) -> str:
     return f"{number(value * 100)}%"
 
 
+_AHEAD = {"1": "Next hour", "24": "Next day", "168": "Next 7 days", "720": "Next 30 days"}
+
+
+def _errors(found: Mapping[str, Any]) -> Table:
+    names = ("ours", "same_as_last_time", "average_of_7_days", "average_of_all_days")
+    return table(
+        ("Middle error (average error)", "Ours", "Same as last time", "Average of 7 days",
+         "Average of all days", "Real value inside our range", "Forecasts"),
+        (
+            (_AHEAD[ahead],
+             *(f"{one['middle_error'][name]:.2f} ({one['error'][name]:.2f})" for name in names),
+             f"{one['inside_range']['share']:.0%}", count(one["forecasts"]))
+            for ahead, one in found.items()
+        ),
+    )  # fmt: skip
+
+
+def _days(found: Mapping[str, Any]) -> str:
+    middle = found["middle_days"]
+    return "-" if middle is None else f"{middle:g}"
+
+
+def _forecast(folder: Path) -> dict[str, Table]:
+    """Make the tables about forecasts, slow drains and payees."""
+    results = json.loads((folder / "forecast.json").read_text())
+    drain, ahead = results["simulated_drain"], results["simulated_forecast"]
+    normal = next(one for one in drain["limits"] if one["limit"] == 100)
+    trust = results["public_trust"]
+
+    def extra(found: Mapping[str, Any]) -> str:
+        return f"{found['extra']:+.0%} spending" if found["extra"] else "By chance, no drain"
+
+    return {
+        "forecast-simulated": _errors(ahead["hours"]),
+        "forecast-public": _errors(results["public_forecast"]["hours"]),
+        "forecast-new": table(
+            ("Age of the agent", "Middle error alone", "Middle error with borrowing",
+             "Inside the range alone", "Inside the range with borrowing", "Agents"),
+            (
+                (f"{one['days']} day{'s' * (one['days'] > 1)}",
+                 *(f"{one[how]['middle_error']['ours']:.2f}" for how in ("alone", "borrowed")),
+                 *(f"{one[how]['inside_range']['share']:.0%}" for how in ("alone", "borrowed")),
+                 count(one["alone"]["forecasts"]))
+                for one in ahead["new_agents"]
+            ),
+        ),
+        "forecast-budgets": table(
+            ("Budget and rule", "Budgets that ran out", "Warned before", "Hours before, middle",
+             "Warnings", "Right"),
+            (
+                (f"{_window(one)}, {rule}",
+                 f"{found['ran_out']} of {found['budgets']}", _maybe(found["warned_before"]),
+                 number(found["middle_hours_before"] or 0), count(found["warnings"]),
+                 _maybe(found["right"]))
+                for one in results["simulated_budgets"]
+                for rule, found in one["rules"].items()
+            ),
+        ),
+        "forecast-chances": table(
+            ("Budget", "We said, on average", "It happened", "Forecasts"),
+            (
+                (_window(one), percent(group["said"]), percent(group["happened"]["share"]),
+                 count(group["happened"]["of"]))
+                for one in results["simulated_budgets"]
+                for group in one["chances"]
+            ),
+        ),
+        "drain-found": table(
+            ("Drain", "Found", "Days to find it, middle", "Weekly rule found",
+             "Days to find it, middle"),
+            (
+                (extra(one), _maybe(one["ours"]["found"]), _days(one["ours"]),
+                 _maybe(one["weekly_rule"]["found"]), _days(one["weekly_rule"]))
+                for one in normal["drains"]
+            ),
+        ),
+        "drain-others": table(
+            ("If a drain doubles the spending", "Result"),
+            _others(drain, results["simulated_drain_model"]),
+        ),
+        "drain-limits": table(
+            ("`slow_drain_days`", "Real days for each false warning", "A drain of +50%: found",
+             "Days to find it, middle"),
+            (
+                (str(one["limit"]), count(one["days_for_each_false_warning"]),
+                 _maybe(half["found"]), _days(half))
+                for one in drain["limits"]
+                for half in [next(d["ours"] for d in one["drains"] if d["extra"] == 0.5)]
+            ),
+        ),
+        "trust-cost": table(
+            ("Score", "Least cost, USDC"),
+            ((str(one["score"]), number(one["usdc"])) for one in trust["cost_to_fake"]),
+        ),
+        "trust-spread": table(
+            ("Score", "5%", "25%", "Middle", "75%", "95%"),
+            (
+                (label, *(count(value) for value in trust[name].values()))
+                for label, name in (
+                    (f"All {count(trust['sellers'])} sellers", "score"),
+                    (f"The {count(trust['sellers_with_many_buyers'])} with at least 10 buyers",
+                     "score_with_many_buyers"),
+                )
+            ),
+        ),
+    }  # fmt: skip
+
+
+def _maybe(found: Mapping[str, Any]) -> str:
+    return f"{found['share']:.0%}" if found["of"] else "-"
+
+
+def _window(one: Mapping[str, Any]) -> str:
+    return "24 hours" if one["window_days"] == 1 else "30 days"
+
+
+def _others(drain: Mapping[str, Any], models: Iterable[Any]) -> Iterable[tuple[str, str]]:
+    model = next(one for one in models if one["extra"] == 1.0)
+    limit = next(one for one in drain["over_daily_limit"] if one["extra"] == 1.0)
+    chance = next(one for one in drain["over_daily_limit"] if one["extra"] == 0.0)
+    yield (
+        "Extra payments that the risk model stops",
+        percent(model["extra_payments_stopped"]["share"]),
+    )
+    yield "Honest payments that it stops", percent(model["honest_payments_stopped"]["share"])
+    yield "Agents that go over their owner's limit for a day", f"{limit['share']:.0%}"
+    yield "The same agents without a drain", f"{chance['share']:.0%}"
+
+
 def write_tables(folder: Path) -> dict[str, Table]:
     """Make every table from the result files."""
     payments = json.loads((folder / "payments.json").read_text())
@@ -467,6 +603,7 @@ def write_tables(folder: Path) -> dict[str, Table]:
         _simulator(folder)
         | _benchmarks(folder)
         | _models(folder)
+        | _forecast(folder)
         | {
             "base-steps": _steps(payments, "base"),
             "polygon-steps": _steps(payments, "polygon"),

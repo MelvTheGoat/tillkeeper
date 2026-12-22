@@ -26,6 +26,8 @@ Every technical term in this project, in one short line each. Terms are in alpha
 
 **CLI** — a program you use by typing commands.
 
+**Conformal test martingale** — a score that grows only if new values keep being higher than older ones by more than chance allows. We use it to find slow drains.
+
 **Contract** — a program that runs on a blockchain. USDC is one: it keeps the list of who owns how much.
 
 **Decision tree** — a list of yes-or-no questions that ends in a number.
@@ -45,6 +47,8 @@ Every technical term in this project, in one short line each. Terms are in alpha
 **False alarm rate** — the share of honest payments or sessions that were flagged by mistake.
 
 **Feature** — one number that a model looks at, such as the time since the last payment.
+
+**Forecast** — an estimate of what will be spent, with a range.
 
 **Gate** — a test that a new model must pass before it may be used.
 
@@ -106,6 +110,8 @@ Every technical term in this project, in one short line each. Terms are in alpha
 
 **Simulator** — a program that makes up realistic data. Ours makes up agents, sellers, payments and attacks.
 
+**Slow drain** — a theft in many small amounts over days, each too small to notice.
+
 **Standard input and output** — the plain way for one program to send text to another on the same machine.
 
 **Stop switch** — a control that stops one agent, one payee or everything at once.
@@ -113,6 +119,8 @@ Every technical term in this project, in one short line each. Terms are in alpha
 **Test network** — a copy of a blockchain where the money has no value.
 
 **TOML** — a simple text format for settings.
+
+**Trust score** — a number from 0 to 100 that sums up what speaks for a payee.
 
 **USDC** — a digital token meant to be worth one US dollar.
 

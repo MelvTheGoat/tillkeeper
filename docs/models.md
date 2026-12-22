@@ -159,7 +159,7 @@ The network alone is no better. Both together catch a little more, but they also
 - **Tricks in text.** In [ACB](benchmarks.md) it finds few agents that plan to avoid the checks or say one thing and do another. We never let a model read an agent's reasons.
 - **It has never seen a real attack.** Our simulator and ACB are both made up by people.
 - **It needs a past.** For a new agent, almost everything is new, so the model lets much pass. In our demo (`make demo`), a new agent buys the same report 18 times in half a second, and the model sees nothing wrong. The budget stops it. **So limits matter most in the first days.**
-- **Facts from outside are not live yet.** The live service does not read the public blockchain, so it does not know the age of a payee. It uses what other owners pay only in an installation with many owners.
+- **Facts from outside are not live by themselves.** The live service does not read the public blockchain. It knows the age and the buyers of a payee only if you [load a file with public facts](forecast.md#load-the-public-facts). It uses what other owners pay only in an installation with many owners.
 - **Very slow attacks.** The simulated slow drain lasts days, and the model finds nearly all of them. An attack over weeks could look like a new habit. A tool for that is the next step.
 
 ## Train it again

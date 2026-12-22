@@ -12,7 +12,7 @@ This makes new keys in `.local`, then starts five parts:
 |---|---|---|
 | API | Checks payments and keeps the budgets | `127.0.0.1:8400` |
 | Signer | Holds the wallet key and signs approved payments | `127.0.0.1:8401` |
-| Worker | Gives back money for payments that never happened, closes holds that nobody answered, and loads the [sanctions list](decisions/0013-sanctions-list.md) | none |
+| Worker | Gives back money for payments that never happened, closes holds that nobody answered, loads the [sanctions list](decisions/0013-sanctions-list.md), and [warns the owner](forecast.md) about budgets and slow drains | none |
 | Postgres | The database | `127.0.0.1:55432` |
 | Redis | Counts requests for the rate limits | `127.0.0.1:56379` |
 
@@ -50,8 +50,8 @@ There are two kinds of caller, and they cannot do each other's work:
 
 | Who | Can do |
 |---|---|
-| An agent, with its key | Ask for a check, read its own decisions and budget, report what happened |
-| A person, after logging in | Everything else: answer holds, change the policy, use the stop switches, make and revoke agent keys |
+| An agent, with its key | Ask for a check, read its own decisions, budget and [forecast](forecast.md), look up a payee, report what happened |
+| A person, after logging in | Everything else: answer holds, read warnings, change the policy, use the stop switches, make and revoke agent keys |
 
 A login lasts 12 hours. A key is shown once. We store only a hash of it, which is a one-way code that cannot be turned back into the key.
 
@@ -94,5 +94,5 @@ The program that sends the checks ran on the same machine and used some of its p
 ## What is missing
 
 - It does not run in the cloud yet.
-- Nothing tells a person that a payment is waiting. They have to look.
+- Nothing tells a person that a payment is waiting or that there is a warning. They have to look.
 - If Tillkeeper is down, nothing gets paid. The setting `when_down` is read but does nothing yet.

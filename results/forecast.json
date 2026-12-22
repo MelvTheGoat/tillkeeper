@@ -1,0 +1,1145 @@
+{
+  "seeds": [
+    81,
+    82,
+    83
+  ],
+  "simulated_drain": {
+    "agents": 300,
+    "lasts_days": 30,
+    "limits": [
+      {
+        "limit": 30,
+        "days_watched": 29046,
+        "false_warnings": 101,
+        "days_for_each_false_warning": 288,
+        "weekly_rule_times": 7.95,
+        "weekly_rule_false_warnings": 101,
+        "drains": [
+          {
+            "extra": 0.0,
+            "ours": {
+              "found": {
+                "share": 0.1017,
+                "low": 0.0693,
+                "high": 0.1469,
+                "of": 236
+              },
+              "middle_days": 19.5,
+              "usual_days_of_money_gone": 9.1
+            },
+            "weekly_rule": {
+              "found": {
+                "share": 0.0847,
+                "low": 0.0555,
+                "high": 0.1273,
+                "of": 236
+              },
+              "middle_days": 13.0,
+              "usual_days_of_money_gone": 17.9
+            }
+          },
+          {
+            "extra": 0.25,
+            "ours": {
+              "found": {
+                "share": 0.6186,
+                "low": 0.5552,
+                "high": 0.6782,
+                "of": 236
+              },
+              "middle_days": 13.0,
+              "usual_days_of_money_gone": 3.8
+            },
+            "weekly_rule": {
+              "found": {
+                "share": 0.1144,
+                "low": 0.0798,
+                "high": 0.1613,
+                "of": 236
+              },
+              "middle_days": 12,
+              "usual_days_of_money_gone": 14.2
+            }
+          },
+          {
+            "extra": 0.5,
+            "ours": {
+              "found": {
+                "share": 0.8686,
+                "low": 0.8196,
+                "high": 0.9059,
+                "of": 236
+              },
+              "middle_days": 11,
+              "usual_days_of_money_gone": 5.8
+            },
+            "weekly_rule": {
+              "found": {
+                "share": 0.1186,
+                "low": 0.0834,
+                "high": 0.1661,
+                "of": 236
+              },
+              "middle_days": 10.5,
+              "usual_days_of_money_gone": 12.7
+            }
+          },
+          {
+            "extra": 1.0,
+            "ours": {
+              "found": {
+                "share": 0.9788,
+                "low": 0.9514,
+                "high": 0.9909,
+                "of": 236
+              },
+              "middle_days": 9,
+              "usual_days_of_money_gone": 7.6
+            },
+            "weekly_rule": {
+              "found": {
+                "share": 0.1186,
+                "low": 0.0834,
+                "high": 0.1661,
+                "of": 236
+              },
+              "middle_days": 9.5,
+              "usual_days_of_money_gone": 29.8
+            }
+          },
+          {
+            "extra": 2.0,
+            "ours": {
+              "found": {
+                "share": 0.9958,
+                "low": 0.9764,
+                "high": 0.9993,
+                "of": 236
+              },
+              "middle_days": 7,
+              "usual_days_of_money_gone": 12.6
+            },
+            "weekly_rule": {
+              "found": {
+                "share": 0.2415,
+                "low": 0.1913,
+                "high": 0.3,
+                "of": 236
+              },
+              "middle_days": 6,
+              "usual_days_of_money_gone": 18.2
+            }
+          }
+        ]
+      },
+      {
+        "limit": 100,
+        "days_watched": 29046,
+        "false_warnings": 35,
+        "days_for_each_false_warning": 830,
+        "weekly_rule_times": 16.07,
+        "weekly_rule_false_warnings": 35,
+        "drains": [
+          {
+            "extra": 0.0,
+            "ours": {
+              "found": {
+                "share": 0.0254,
+                "low": 0.0117,
+                "high": 0.0543,
+                "of": 236
+              },
+              "middle_days": 7.0,
+              "usual_days_of_money_gone": 2.2
+            },
+            "weekly_rule": {
+              "found": {
+                "share": 0.0381,
+                "low": 0.0202,
+                "high": 0.0709,
+                "of": 236
+              },
+              "middle_days": 12,
+              "usual_days_of_money_gone": 24.0
+            }
+          },
+          {
+            "extra": 0.25,
+            "ours": {
+              "found": {
+                "share": 0.5042,
+                "low": 0.4409,
+                "high": 0.5674,
+                "of": 236
+              },
+              "middle_days": 17,
+              "usual_days_of_money_gone": 5.0
+            },
+            "weekly_rule": {
+              "found": {
+                "share": 0.0254,
+                "low": 0.0117,
+                "high": 0.0543,
+                "of": 236
+              },
+              "middle_days": 10.0,
+              "usual_days_of_money_gone": 25.3
+            }
+          },
+          {
+            "extra": 0.5,
+            "ours": {
+              "found": {
+                "share": 0.7542,
+                "low": 0.6955,
+                "high": 0.8048,
+                "of": 236
+              },
+              "middle_days": 15.0,
+              "usual_days_of_money_gone": 6.9
+            },
+            "weekly_rule": {
+              "found": {
+                "share": 0.0424,
+                "low": 0.0232,
+                "high": 0.0762,
+                "of": 236
+              },
+              "middle_days": 7.0,
+              "usual_days_of_money_gone": 19.7
+            }
+          },
+          {
+            "extra": 1.0,
+            "ours": {
+              "found": {
+                "share": 0.9534,
+                "low": 0.9185,
+                "high": 0.9738,
+                "of": 236
+              },
+              "middle_days": 12,
+              "usual_days_of_money_gone": 11.1
+            },
+            "weekly_rule": {
+              "found": {
+                "share": 0.0339,
+                "low": 0.0173,
+                "high": 0.0655,
+                "of": 236
+              },
+              "middle_days": 7.0,
+              "usual_days_of_money_gone": 33.3
+            }
+          },
+          {
+            "extra": 2.0,
+            "ours": {
+              "found": {
+                "share": 0.9915,
+                "low": 0.9696,
+                "high": 0.9977,
+                "of": 236
+              },
+              "middle_days": 9.0,
+              "usual_days_of_money_gone": 16.8
+            },
+            "weekly_rule": {
+              "found": {
+                "share": 0.0508,
+                "low": 0.0293,
+                "high": 0.0868,
+                "of": 236
+              },
+              "middle_days": 4.5,
+              "usual_days_of_money_gone": 32.2
+            }
+          }
+        ]
+      },
+      {
+        "limit": 365,
+        "days_watched": 29046,
+        "false_warnings": 15,
+        "days_for_each_false_warning": 1936,
+        "weekly_rule_times": 39.98,
+        "weekly_rule_false_warnings": 15,
+        "drains": [
+          {
+            "extra": 0.0,
+            "ours": {
+              "found": {
+                "share": 0.0169,
+                "low": 0.0066,
+                "high": 0.0428,
+                "of": 236
+              },
+              "middle_days": 10.5,
+              "usual_days_of_money_gone": 7.2
+            },
+            "weekly_rule": {
+              "found": {
+                "share": 0.0212,
+                "low": 0.0091,
+                "high": 0.0486,
+                "of": 236
+              },
+              "middle_days": 9,
+              "usual_days_of_money_gone": 35.4
+            }
+          },
+          {
+            "extra": 0.25,
+            "ours": {
+              "found": {
+                "share": 0.3771,
+                "low": 0.3177,
+                "high": 0.4405,
+                "of": 236
+              },
+              "middle_days": 19,
+              "usual_days_of_money_gone": 5.8
+            },
+            "weekly_rule": {
+              "found": {
+                "share": 0.0127,
+                "low": 0.0043,
+                "high": 0.0367,
+                "of": 236
+              },
+              "middle_days": 7,
+              "usual_days_of_money_gone": 21.6
+            }
+          },
+          {
+            "extra": 0.5,
+            "ours": {
+              "found": {
+                "share": 0.6144,
+                "low": 0.5509,
+                "high": 0.6742,
+                "of": 236
+              },
+              "middle_days": 18,
+              "usual_days_of_money_gone": 8.1
+            },
+            "weekly_rule": {
+              "found": {
+                "share": 0.0169,
+                "low": 0.0066,
+                "high": 0.0428,
+                "of": 236
+              },
+              "middle_days": 5.5,
+              "usual_days_of_money_gone": 1.4
+            }
+          },
+          {
+            "extra": 1.0,
+            "ours": {
+              "found": {
+                "share": 0.9068,
+                "low": 0.8629,
+                "high": 0.9376,
+                "of": 236
+              },
+              "middle_days": 15.0,
+              "usual_days_of_money_gone": 14.1
+            },
+            "weekly_rule": {
+              "found": {
+                "share": 0.0085,
+                "low": 0.0023,
+                "high": 0.0304,
+                "of": 236
+              },
+              "middle_days": 17.0,
+              "usual_days_of_money_gone": 53.5
+            }
+          },
+          {
+            "extra": 2.0,
+            "ours": {
+              "found": {
+                "share": 0.9831,
+                "low": 0.9572,
+                "high": 0.9934,
+                "of": 236
+              },
+              "middle_days": 12.0,
+              "usual_days_of_money_gone": 21.5
+            },
+            "weekly_rule": {
+              "found": {
+                "share": 0.0254,
+                "low": 0.0117,
+                "high": 0.0543,
+                "of": 236
+              },
+              "middle_days": 6.0,
+              "usual_days_of_money_gone": 41.0
+            }
+          }
+        ]
+      }
+    ],
+    "over_daily_limit": [
+      {
+        "extra": 0.0,
+        "share": 0.0763,
+        "low": 0.0488,
+        "high": 0.1173,
+        "of": 236
+      },
+      {
+        "extra": 0.25,
+        "share": 0.072,
+        "low": 0.0455,
+        "high": 0.1123,
+        "of": 236
+      },
+      {
+        "extra": 0.5,
+        "share": 0.0763,
+        "low": 0.0488,
+        "high": 0.1173,
+        "of": 236
+      },
+      {
+        "extra": 1.0,
+        "share": 0.1102,
+        "low": 0.0763,
+        "high": 0.1565,
+        "of": 236
+      },
+      {
+        "extra": 2.0,
+        "share": 0.1144,
+        "low": 0.0798,
+        "high": 0.1613,
+        "of": 236
+      }
+    ]
+  },
+  "simulated_drain_model": [
+    {
+      "extra": 1.0,
+      "extra_payments_stopped": {
+        "share": 0.0002,
+        "low": 0.0002,
+        "high": 0.0002,
+        "of": 618373
+      },
+      "honest_payments_stopped": {
+        "share": 0.0008,
+        "low": 0.0007,
+        "high": 0.0009,
+        "of": 289031
+      }
+    }
+  ],
+  "simulated_forecast": {
+    "hours": {
+      "1": {
+        "forecasts": 1180,
+        "error": {
+          "ours": 0.836,
+          "same_as_last_time": 1.581,
+          "average_of_7_days": 1.676,
+          "average_of_all_days": 1.688
+        },
+        "middle_error": {
+          "ours": 0.0,
+          "same_as_last_time": 0.0,
+          "average_of_7_days": 0.89,
+          "average_of_all_days": 1.0
+        },
+        "inside_range": {
+          "share": 0.9525,
+          "low": 0.9389,
+          "high": 0.9633,
+          "of": 1180
+        },
+        "below_range": {
+          "share": 0.0025,
+          "low": 0.0009,
+          "high": 0.0074,
+          "of": 1180
+        },
+        "above_range": {
+          "share": 0.0449,
+          "low": 0.0345,
+          "high": 0.0583,
+          "of": 1180
+        }
+      },
+      "24": {
+        "forecasts": 1180,
+        "error": {
+          "ours": 1.084,
+          "same_as_last_time": 1.424,
+          "average_of_7_days": 1.265,
+          "average_of_all_days": 1.203
+        },
+        "middle_error": {
+          "ours": 0.45,
+          "same_as_last_time": 0.735,
+          "average_of_7_days": 0.728,
+          "average_of_all_days": 0.97
+        },
+        "inside_range": {
+          "share": 0.8475,
+          "low": 0.8258,
+          "high": 0.8668,
+          "of": 1180
+        },
+        "below_range": {
+          "share": 0.0263,
+          "low": 0.0186,
+          "high": 0.037,
+          "of": 1180
+        },
+        "above_range": {
+          "share": 0.1263,
+          "low": 0.1085,
+          "high": 0.1464,
+          "of": 1180
+        }
+      },
+      "720": {
+        "forecasts": 1180,
+        "error": {
+          "ours": 1.752,
+          "same_as_last_time": 1.839,
+          "average_of_7_days": 1.915,
+          "average_of_all_days": 1.758
+        },
+        "middle_error": {
+          "ours": 0.272,
+          "same_as_last_time": 0.357,
+          "average_of_7_days": 0.391,
+          "average_of_all_days": 0.295
+        },
+        "inside_range": {
+          "share": 0.8161,
+          "low": 0.793,
+          "high": 0.8372,
+          "of": 1180
+        },
+        "below_range": {
+          "share": 0.061,
+          "low": 0.0487,
+          "high": 0.0762,
+          "of": 1180
+        },
+        "above_range": {
+          "share": 0.1229,
+          "low": 0.1054,
+          "high": 0.1428,
+          "of": 1180
+        }
+      }
+    },
+    "new_agents": [
+      {
+        "days": 1,
+        "alone": {
+          "forecasts": 94,
+          "error": {
+            "ours": 1.126
+          },
+          "middle_error": {
+            "ours": 0.836
+          },
+          "inside_range": {
+            "share": 0.5,
+            "low": 0.4009,
+            "high": 0.5991,
+            "of": 94
+          },
+          "below_range": {
+            "share": 0.0426,
+            "low": 0.0167,
+            "high": 0.1044,
+            "of": 94
+          },
+          "above_range": {
+            "share": 0.4574,
+            "low": 0.3604,
+            "high": 0.5578,
+            "of": 94
+          }
+        },
+        "borrowed": {
+          "forecasts": 94,
+          "error": {
+            "ours": 1.341
+          },
+          "middle_error": {
+            "ours": 0.693
+          },
+          "inside_range": {
+            "share": 0.8404,
+            "low": 0.7533,
+            "high": 0.9008,
+            "of": 94
+          },
+          "below_range": {
+            "share": 0.0745,
+            "low": 0.0365,
+            "high": 0.1458,
+            "of": 94
+          },
+          "above_range": {
+            "share": 0.0851,
+            "low": 0.0438,
+            "high": 0.159,
+            "of": 94
+          }
+        }
+      },
+      {
+        "days": 3,
+        "alone": {
+          "forecasts": 94,
+          "error": {
+            "ours": 1.388
+          },
+          "middle_error": {
+            "ours": 0.599
+          },
+          "inside_range": {
+            "share": 0.617,
+            "low": 0.516,
+            "high": 0.7089,
+            "of": 94
+          },
+          "below_range": {
+            "share": 0.117,
+            "low": 0.0666,
+            "high": 0.1975,
+            "of": 94
+          },
+          "above_range": {
+            "share": 0.266,
+            "low": 0.1871,
+            "high": 0.3632,
+            "of": 94
+          }
+        },
+        "borrowed": {
+          "forecasts": 94,
+          "error": {
+            "ours": 1.231
+          },
+          "middle_error": {
+            "ours": 0.553
+          },
+          "inside_range": {
+            "share": 0.7021,
+            "low": 0.6032,
+            "high": 0.7852,
+            "of": 94
+          },
+          "below_range": {
+            "share": 0.1277,
+            "low": 0.0746,
+            "high": 0.21,
+            "of": 94
+          },
+          "above_range": {
+            "share": 0.1702,
+            "low": 0.1076,
+            "high": 0.2587,
+            "of": 94
+          }
+        }
+      },
+      {
+        "days": 7,
+        "alone": {
+          "forecasts": 92,
+          "error": {
+            "ours": 0.732
+          },
+          "middle_error": {
+            "ours": 0.421
+          },
+          "inside_range": {
+            "share": 0.6304,
+            "low": 0.5284,
+            "high": 0.722,
+            "of": 92
+          },
+          "below_range": {
+            "share": 0.1413,
+            "low": 0.0845,
+            "high": 0.2269,
+            "of": 92
+          },
+          "above_range": {
+            "share": 0.2283,
+            "low": 0.1544,
+            "high": 0.3239,
+            "of": 92
+          }
+        },
+        "borrowed": {
+          "forecasts": 92,
+          "error": {
+            "ours": 0.752
+          },
+          "middle_error": {
+            "ours": 0.406
+          },
+          "inside_range": {
+            "share": 0.6522,
+            "low": 0.5505,
+            "high": 0.7416,
+            "of": 92
+          },
+          "below_range": {
+            "share": 0.1522,
+            "low": 0.0929,
+            "high": 0.2394,
+            "of": 92
+          },
+          "above_range": {
+            "share": 0.1957,
+            "low": 0.1275,
+            "high": 0.2882,
+            "of": 92
+          }
+        }
+      }
+    ]
+  },
+  "simulated_budgets": [
+    {
+      "window_days": 1,
+      "rules": {
+        "10% chance": {
+          "budgets": 268,
+          "ran_out": 228,
+          "warned_before": {
+            "share": 0.5088,
+            "low": 0.4443,
+            "high": 0.573,
+            "of": 228
+          },
+          "middle_hours_before": 14.0,
+          "warnings": 779,
+          "right": {
+            "share": 0.1489,
+            "low": 0.1256,
+            "high": 0.1756,
+            "of": 779
+          }
+        },
+        "25% chance": {
+          "budgets": 268,
+          "ran_out": 228,
+          "warned_before": {
+            "share": 0.2237,
+            "low": 0.1744,
+            "high": 0.2821,
+            "of": 228
+          },
+          "middle_hours_before": 10,
+          "warnings": 194,
+          "right": {
+            "share": 0.2629,
+            "low": 0.206,
+            "high": 0.329,
+            "of": 194
+          }
+        },
+        "50% chance": {
+          "budgets": 268,
+          "ran_out": 228,
+          "warned_before": {
+            "share": 0.0395,
+            "low": 0.0209,
+            "high": 0.0733,
+            "of": 228
+          },
+          "middle_hours_before": 4,
+          "warnings": 20,
+          "right": {
+            "share": 0.45,
+            "low": 0.2582,
+            "high": 0.6579,
+            "of": 20
+          }
+        },
+        "80% used": {
+          "budgets": 268,
+          "ran_out": 228,
+          "warned_before": {
+            "share": 0.1491,
+            "low": 0.1087,
+            "high": 0.2012,
+            "of": 228
+          },
+          "middle_hours_before": 9.0,
+          "warnings": 146,
+          "right": {
+            "share": 0.2329,
+            "low": 0.1717,
+            "high": 0.3077,
+            "of": 146
+          }
+        }
+      },
+      "chances": [
+        {
+          "from": 0.0,
+          "to": 0.05,
+          "said": 0.012,
+          "happened": {
+            "share": 0.0487,
+            "low": 0.0442,
+            "high": 0.0536,
+            "of": 8029
+          }
+        },
+        {
+          "from": 0.05,
+          "to": 0.25,
+          "said": 0.11,
+          "happened": {
+            "share": 0.0999,
+            "low": 0.0904,
+            "high": 0.1102,
+            "of": 3545
+          }
+        },
+        {
+          "from": 0.25,
+          "to": 0.5,
+          "said": 0.324,
+          "happened": {
+            "share": 0.2655,
+            "low": 0.224,
+            "high": 0.3115,
+            "of": 388
+          }
+        },
+        {
+          "from": 0.5,
+          "to": 0.75,
+          "said": 0.583,
+          "happened": {
+            "share": 0.3636,
+            "low": 0.2219,
+            "high": 0.5338,
+            "of": 33
+          }
+        },
+        {
+          "from": 0.75,
+          "to": 1.0,
+          "said": 0.821,
+          "happened": {
+            "share": 1.0,
+            "low": 0.3424,
+            "high": 1.0,
+            "of": 2
+          }
+        }
+      ],
+      "likely_date": {
+        "forecasts": 3019,
+        "middle_days_off": 5.3
+      }
+    },
+    {
+      "window_days": 30,
+      "rules": {
+        "10% chance": {
+          "budgets": 281,
+          "ran_out": 208,
+          "warned_before": {
+            "share": 0.7933,
+            "low": 0.7332,
+            "high": 0.8427,
+            "of": 208
+          },
+          "middle_hours_before": 15,
+          "warnings": 730,
+          "right": {
+            "share": 0.226,
+            "low": 0.1972,
+            "high": 0.2578,
+            "of": 730
+          }
+        },
+        "25% chance": {
+          "budgets": 281,
+          "ran_out": 208,
+          "warned_before": {
+            "share": 0.5769,
+            "low": 0.509,
+            "high": 0.6421,
+            "of": 208
+          },
+          "middle_hours_before": 12.0,
+          "warnings": 352,
+          "right": {
+            "share": 0.3409,
+            "low": 0.2933,
+            "high": 0.3919,
+            "of": 352
+          }
+        },
+        "50% chance": {
+          "budgets": 281,
+          "ran_out": 208,
+          "warned_before": {
+            "share": 0.351,
+            "low": 0.2893,
+            "high": 0.418,
+            "of": 208
+          },
+          "middle_hours_before": 15,
+          "warnings": 120,
+          "right": {
+            "share": 0.6083,
+            "low": 0.5189,
+            "high": 0.691,
+            "of": 120
+          }
+        },
+        "80% used": {
+          "budgets": 281,
+          "ran_out": 208,
+          "warned_before": {
+            "share": 0.8317,
+            "low": 0.775,
+            "high": 0.8765,
+            "of": 208
+          },
+          "middle_hours_before": 16,
+          "warnings": 1157,
+          "right": {
+            "share": 0.1495,
+            "low": 0.1301,
+            "high": 0.1712,
+            "of": 1157
+          }
+        }
+      },
+      "chances": [
+        {
+          "from": 0.0,
+          "to": 0.05,
+          "said": 0.003,
+          "happened": {
+            "share": 0.0088,
+            "low": 0.0075,
+            "high": 0.0104,
+            "of": 16397
+          }
+        },
+        {
+          "from": 0.05,
+          "to": 0.25,
+          "said": 0.118,
+          "happened": {
+            "share": 0.1049,
+            "low": 0.0934,
+            "high": 0.1176,
+            "of": 2469
+          }
+        },
+        {
+          "from": 0.25,
+          "to": 0.5,
+          "said": 0.346,
+          "happened": {
+            "share": 0.2796,
+            "low": 0.2485,
+            "high": 0.3129,
+            "of": 744
+          }
+        },
+        {
+          "from": 0.5,
+          "to": 0.75,
+          "said": 0.608,
+          "happened": {
+            "share": 0.6214,
+            "low": 0.559,
+            "high": 0.68,
+            "of": 243
+          }
+        },
+        {
+          "from": 0.75,
+          "to": 1.0,
+          "said": 0.857,
+          "happened": {
+            "share": 0.686,
+            "low": 0.5818,
+            "high": 0.7744,
+            "of": 86
+          }
+        }
+      ],
+      "likely_date": {
+        "forecasts": 6617,
+        "middle_days_off": 2.8
+      }
+    }
+  ],
+  "public_forecast": {
+    "wallets": 1341,
+    "fewest_days": 12,
+    "hours": {
+      "1": {
+        "forecasts": 2328,
+        "error": {
+          "ours": 0.816,
+          "same_as_last_time": 1.208,
+          "average_of_7_days": 1.381,
+          "average_of_all_days": 1.471
+        },
+        "middle_error": {
+          "ours": 0.0,
+          "same_as_last_time": 0.0,
+          "average_of_7_days": 0.827,
+          "average_of_all_days": 1.0
+        },
+        "inside_range": {
+          "share": 0.9545,
+          "low": 0.9452,
+          "high": 0.9622,
+          "of": 2328
+        },
+        "below_range": {
+          "share": 0.0043,
+          "low": 0.0023,
+          "high": 0.0079,
+          "of": 2328
+        },
+        "above_range": {
+          "share": 0.0412,
+          "low": 0.0339,
+          "high": 0.0501,
+          "of": 2328
+        }
+      },
+      "24": {
+        "forecasts": 2328,
+        "error": {
+          "ours": 3.378,
+          "same_as_last_time": 3.457,
+          "average_of_7_days": 3.48,
+          "average_of_all_days": 3.547
+        },
+        "middle_error": {
+          "ours": 0.217,
+          "same_as_last_time": 0.153,
+          "average_of_7_days": 0.451,
+          "average_of_all_days": 0.666
+        },
+        "inside_range": {
+          "share": 0.8668,
+          "low": 0.8524,
+          "high": 0.88,
+          "of": 2328
+        },
+        "below_range": {
+          "share": 0.0515,
+          "low": 0.0433,
+          "high": 0.0613,
+          "of": 2328
+        },
+        "above_range": {
+          "share": 0.0816,
+          "low": 0.0712,
+          "high": 0.0934,
+          "of": 2328
+        }
+      },
+      "168": {
+        "forecasts": 2328,
+        "error": {
+          "ours": 1.618,
+          "same_as_last_time": 1.651,
+          "average_of_7_days": 1.651,
+          "average_of_all_days": 1.659
+        },
+        "middle_error": {
+          "ours": 0.305,
+          "same_as_last_time": 0.305,
+          "average_of_7_days": 0.305,
+          "average_of_all_days": 0.382
+        },
+        "inside_range": {
+          "share": 0.698,
+          "low": 0.6791,
+          "high": 0.7163,
+          "of": 2328
+        },
+        "below_range": {
+          "share": 0.207,
+          "low": 0.1911,
+          "high": 0.224,
+          "of": 2328
+        },
+        "above_range": {
+          "share": 0.0949,
+          "low": 0.0837,
+          "high": 0.1075,
+          "of": 2328
+        }
+      }
+    }
+  },
+  "public_trust": {
+    "sellers": 3055,
+    "sellers_with_many_buyers": 748,
+    "score": {
+      "p5": 33.0,
+      "p25": 38.0,
+      "p50": 52.0,
+      "p75": 71.0,
+      "p95": 85.0
+    },
+    "score_with_many_buyers": {
+      "p5": 61.0,
+      "p25": 74.0,
+      "p50": 79.0,
+      "p75": 84.0,
+      "p95": 91.0
+    },
+    "careful_buyers_with_many_buyers": {
+      "p5": 3.6447,
+      "p25": 5.68198,
+      "p50": 7.25368,
+      "p75": 10.5544,
+      "p95": 22.6652
+    },
+    "anchors": 50,
+    "middle_anchor_buyers": 82.0,
+    "fewest_anchor_buyers": 39,
+    "unknown": 33,
+    "thousand_fake_buyers": 33,
+    "cost_to_fake": [
+      {
+        "score": 50,
+        "usdc": 1.0
+      },
+      {
+        "score": 80,
+        "usdc": 7.0
+      },
+      {
+        "score": 95,
+        "usdc": 37.0
+      }
+    ]
+  }
+}
