@@ -16,7 +16,7 @@ This makes new keys in `.local`, then starts five parts:
 | Postgres | The database | `127.0.0.1:55432` |
 | Redis | Counts requests for the rate limits | `127.0.0.1:56379` |
 
-The passwords in `compose.yaml` are public. Never use that file on a server.
+The passwords in `compose.yaml` are public. Never use that file on a server. [This page](operations.md) says what a server needs.
 
 ## Try to cheat it
 

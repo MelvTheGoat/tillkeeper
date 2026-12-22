@@ -96,7 +96,11 @@ Every technical term in this project, in one short line each. Terms are in alpha
 
 **JWT** — the most common format for signed tokens on the web. Tillkeeper does not use it.
 
+**Kafka** — a program that passes many messages between many systems. We do not use it.
+
 **Label** — what we know about a payment afterwards: it was fine, or it was wrong.
+
+**Load balancer** — a server in front that shares out requests among several others, and often ends HTTPS.
 
 **Lock** — a way to make two pieces of work take turns, so that they cannot both change the same thing at once.
 
@@ -127,6 +131,8 @@ Every technical term in this project, in one short line each. Terms are in alpha
 **Payee** — whoever receives the money.
 
 **Playground** — the service that runs our demo agents for visitors of the website.
+
+**Point-in-time recovery** — a kind of backup that can bring a database back to any minute.
 
 **Policy** — the file where the owner writes what agents may spend.
 
@@ -160,6 +166,8 @@ Every technical term in this project, in one short line each. Terms are in alpha
 
 **SD-JWT** — a signed list of facts in which some facts can be left out when it is shown.
 
+**Secret manager** — a service that keeps keys and passwords, and gives each program only its own.
+
 **Seed** — a number that starts a random process. The same seed always gives the same result.
 
 **Settle** — to find out what became of an allowed payment, then count it as spent or give its money back to the budget.
@@ -174,11 +182,15 @@ Every technical term in this project, in one short line each. Terms are in alpha
 
 **Slow drain** — a theft in many small amounts over days, each too small to notice.
 
+**SQLite** — a small database in one file.
+
 **Standard input and output** — the plain way for one program to send text to another on the same machine.
 
 **Stop switch** — a control that stops one agent, one payee or everything at once.
 
 **Test network** — a copy of a blockchain where the money has no value.
+
+**Threat model** — a list of who could attack a system, how, and what stops them.
 
 **Token (AI)** — a piece of a word. AI models read and write tokens, and are paid by the token.
 

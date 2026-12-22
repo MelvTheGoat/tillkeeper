@@ -1,6 +1,6 @@
 # How Tillkeeper is built
 
-This page describes the whole plan. [This guide](service.md) shows how to run what works today. The [README](../README.md#where-it-stands) says which parts work today.
+[This guide](service.md) shows how to run it. The [README](../README.md#where-it-stands) says which parts work today. [This page](threat-model.md) says who could attack it and what stops them.
 
 ## The path of a payment
 
@@ -25,7 +25,10 @@ This page describes the whole plan. [This guide](service.md) shows how to run wh
 | `src/tillkeeper` | The main package: the service, the MCP server and the command line tool |
 | `signer` | The signer, kept separate on purpose ([decision 0001](decisions/0001-one-repo-separate-signer.md)) |
 | `clients` | The Python and TypeScript libraries, and the gateway |
-| `demo` | A demo shop, a facilitator and a local test chain |
+| `demo` | A demo shop, a facilitator, a local test chain and demo agents |
+| `web` | The website |
+| `playground` | The service behind the parts of the website that visitors can try |
+| `monitoring` | Dashboards and alerts |
 | `research` | Everything around data and models. The service does not need it. |
 | `results` | The numbers we publish, as files that scripts write |
 | `tests` | Tests for the main package and the docs. The other folders have their own. |
@@ -33,5 +36,3 @@ This page describes the whole plan. [This guide](service.md) shows how to run wh
 | `schemas` | The formats and the API as JSON files. Rebuild them with `make generate`. |
 | `docs` | Guides, sources and decisions |
 | `data` | Downloaded and generated data. Git ignores it. |
-
-These folders come with later milestones: `web` for the website, and `infra` for cloud setup and dashboards.

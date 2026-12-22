@@ -30,8 +30,10 @@ Rules for an agent: ask before every payment. Pay only after "allow". After "hol
 - [Benchmarks](docs/benchmarks.md): what limits, exact rules and the risk model catch and miss, on a public benchmark and in the simulator
 - [The risk model](docs/models.md): what it learned from, what it sees, how honest its chances are and where it is weak
 - [How the model learns](docs/learning.md): what became of payments, training, silent runs, tests and going back
+- [On a server](docs/operations.md): settings, keys, backups, new versions, and what to do when it gets full
 - [Runbook](docs/runbook.md): every alert, what it means and what to do
-- [The website](docs/website.md): pages for owners, and a demo that visitors can attack
+- [Attacks on Tillkeeper itself](docs/threat-model.md): who could try what, what stops them and what is left
+- [The website](docs/website.md): pages for owners, results, and a demo that visitors can attack
 - [Forecasts, slow drains and payees](docs/forecast.md): what an agent will spend, warnings for the owner, and what speaks for a payee
 - [Other tools](docs/alternatives.md): what else exists and how it differs
 - [Facts we rely on](docs/sources.md): each with a source and a date
