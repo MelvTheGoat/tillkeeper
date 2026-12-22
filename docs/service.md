@@ -78,6 +78,10 @@ act = false
 
 `http://127.0.0.1:8400/health` shows the date of the sanctions list in use. The first download starts with the worker and takes up to a minute.
 
+## See your agents and their payments
+
+`GET /v1/agents` lists the agents and their keys, and `GET /v1/decisions?limit=50` the newest answers, with what became of the money. Both need the login of a person.
+
 ## Watch it
 
 ```bash

@@ -1130,6 +1130,232 @@
         }
       }
     },
+    "/v1/agents": {
+      "get": {
+        "tags": [
+          "people"
+        ],
+        "summary": "Get Agents",
+        "description": "List your agents and their keys. The keys themselves are not shown.",
+        "operationId": "get_agents_v1_agents_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AgentView"
+                  },
+                  "type": "array",
+                  "title": "Response Get Agents V1 Agents Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not_logged_in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "retry_key_reused, already_answered, token_used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "invalid_request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "too_many_requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal_error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/decisions": {
+      "get": {
+        "tags": [
+          "people"
+        ],
+        "summary": "Get Newest Decisions",
+        "description": "List the newest payments that your agents asked for, with our answers.",
+        "operationId": "get_newest_decisions_v1_decisions_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PastDecision"
+                  },
+                  "title": "Response Get Newest Decisions V1 Decisions Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not_logged_in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "retry_key_reused, already_answered, token_used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "invalid_request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "too_many_requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal_error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/holds": {
       "get": {
         "tags": [
@@ -2774,6 +3000,30 @@
   },
   "components": {
     "schemas": {
+      "AgentView": {
+        "properties": {
+          "agent": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{0,127}$",
+            "title": "Agent"
+          },
+          "keys": {
+            "items": {
+              "$ref": "#/components/schemas/KeyView"
+            },
+            "type": "array",
+            "title": "Keys"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "agent",
+          "keys"
+        ],
+        "title": "AgentView",
+        "description": "One agent of the owner."
+      },
       "AllowanceReply": {
         "properties": {
           "allowance": {
@@ -3312,6 +3562,32 @@
         "title": "KeyReply",
         "description": "A new key. It is shown only once."
       },
+      "KeyView": {
+        "properties": {
+          "key_id": {
+            "type": "string",
+            "title": "Key Id"
+          },
+          "made_by": {
+            "type": "string",
+            "title": "Made By"
+          },
+          "made_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Made At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "key_id",
+          "made_by",
+          "made_at"
+        ],
+        "title": "KeyView",
+        "description": "A key that works. The key itself is never shown again."
+      },
       "LoginBody": {
         "properties": {
           "owner": {
@@ -3376,6 +3652,16 @@
         ],
         "title": "Me",
         "description": "The agent that a key belongs to, and its owner."
+      },
+      "MoneyState": {
+        "type": "string",
+        "enum": [
+          "held",
+          "spent",
+          "released"
+        ],
+        "title": "MoneyState",
+        "description": "What became of the money of a payment that we allowed."
       },
       "NewWebhook": {
         "properties": {
@@ -3548,6 +3834,43 @@
         ],
         "title": "OwnerWarning",
         "description": "Something the owner should look at. A warning never stops a payment."
+      },
+      "PastDecision": {
+        "properties": {
+          "decision": {
+            "$ref": "#/components/schemas/Decision"
+          },
+          "agent": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{0,127}$",
+            "title": "Agent"
+          },
+          "request": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Request"
+          },
+          "money": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "decision",
+          "agent",
+          "request",
+          "money"
+        ],
+        "title": "PastDecision",
+        "description": "One answer, with what the agent asked for."
       },
       "PayeeSource": {
         "type": "string",

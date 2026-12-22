@@ -39,6 +39,7 @@ from tillkeeper.service import allowance, login, reviews
 from tillkeeper.service.checks import Checks
 from tillkeeper.service.config import Settings, read_settings
 from tillkeeper.service.db import Pool, connect, migrate
+from tillkeeper.service.history import AgentView, PastDecision, list_agents, newest_decisions
 from tillkeeper.service.limits import RateLimits
 from tillkeeper.service.login import AgentCaller, PersonCaller
 from tillkeeper.service.metrics import Timed
@@ -287,6 +288,20 @@ async def log_out(service: ServiceArg, person: Person) -> None:
     """End this session."""
     async with service.pool.acquire() as connection:
         await login.log_out(connection, person)
+
+
+@people.get("/agents")
+async def get_agents(service: ServiceArg, person: Person) -> list[AgentView]:
+    """List your agents and their keys. The keys themselves are not shown."""
+    return await list_agents(service.pool, person.owner)
+
+
+@people.get("/decisions")
+async def get_newest_decisions(
+    service: ServiceArg, person: Person, limit: Annotated[int, Query(ge=1, le=200)] = 50
+) -> list[PastDecision]:
+    """List the newest payments that your agents asked for, with our answers."""
+    return await newest_decisions(service.pool, person.owner, limit)
 
 
 @people.get("/holds")

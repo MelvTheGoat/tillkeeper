@@ -20,6 +20,8 @@ type Pay = Callable[..., PaymentRequest]
 NOBODY = "dec_" + "0" * 24
 
 PERSON_ONLY: list[tuple[str, str, Any]] = [
+    ("GET", "/v1/agents", None),
+    ("GET", "/v1/decisions", None),
     ("POST", "/v1/logout", None),
     ("GET", "/v1/holds", None),
     ("GET", "/v1/warnings", None),
@@ -98,6 +100,37 @@ async def test_every_path_for_people_is_in_the_list_above() -> None:
             path = path.replace(example, name)
         listed.add((method, path))
     assert found == listed
+
+
+async def test_a_person_sees_the_newest_payments_and_what_became_of_them(
+    api: Api, pay: Pay
+) -> None:
+    for usd in (0.2, 0.8, 5):
+        await api.http.post("/v1/checks", json=body(pay(usd)), headers=api.agent)
+    newest = (await api.http.get("/v1/decisions", headers=api.person)).json()
+    assert [(p["decision"]["decision"], p["money"]) for p in newest] == [
+        ("block", None),
+        ("hold", None),
+        ("allow", "held"),
+    ]
+    assert all(p["agent"] == "research-bot" for p in newest)
+    assert all(p["decision"]["approval_token"] is None for p in newest)
+    assert newest[0]["request"]["payee"] == "0x" + "ab" * 20
+    one = (await api.http.get("/v1/decisions?limit=1", headers=api.person)).json()
+    assert one == newest[:1]
+
+
+async def test_a_person_sees_their_agents_but_never_a_key(api: Api) -> None:
+    made = (await api.http.post("/v1/keys", json={"agent": "other-bot"}, headers=api.person)).json()
+    reply = await api.http.get("/v1/agents", headers=api.person)
+    assert made["key"] not in reply.text
+    other, first = reply.json()
+    assert (other["agent"], first["agent"]) == ("other-bot", "research-bot")
+    assert [key["key_id"] for key in other["keys"]] == [made["key_id"]]
+    assert other["keys"][0]["made_by"] == "ada"
+    await api.http.delete(f"/v1/keys/{made['key_id']}", headers=api.person)
+    other, _ = (await api.http.get("/v1/agents", headers=api.person)).json()
+    assert other == {"agent": "other-bot", "keys": []}, "a revoked key is not listed"
 
 
 async def test_a_key_can_ask_who_it_belongs_to(api: Api) -> None:
