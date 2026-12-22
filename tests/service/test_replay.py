@@ -1,7 +1,8 @@
 """Past payments get the answers that the live service would give."""
 
 import random
-from collections.abc import Callable
+import re
+from collections.abc import Callable, Sequence
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import Any, cast
@@ -13,6 +14,7 @@ from tests.service.conftest import AGENT, HELPER, PERSON, POLICY
 from tillkeeper.contracts import (
     ErrorCode,
     PaymentRequest,
+    Reason,
     ReasonCode,
     TillkeeperError,
     Verdict,
@@ -159,8 +161,17 @@ async def test_the_live_service_gives_the_same_answers(
         # Nobody has answered the held payments, so they use no budget on either side.
         answer: Answer = keeper.ask(past)
         assert answer.verdict is live.decision, (n, request, live.reasons, answer.reasons)
-        assert answer.known or answer.reasons[:3] == live.reasons or not answer.reasons
+        assert (
+            answer.known
+            or not answer.reasons
+            or timeless(answer.reasons[:3]) == timeless(live.reasons)
+        )
         made.append((past, live.decision_id))
+
+
+def timeless(reasons: Sequence[Reason]) -> list[tuple[ReasonCode, str]]:
+    """Leave out how long ago something was. A slow machine takes longer than the replay."""
+    return [(r.code, re.sub(r"\b\d+ seconds? ago", "just now", r.text)) for r in reasons]
 
 
 class TaskModel:
