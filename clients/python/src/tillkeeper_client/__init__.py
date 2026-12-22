@@ -6,6 +6,7 @@ from tillkeeper_client.client import (
     PaymentBlocked,
     PaymentHeld,
     PaymentStopped,
+    PriceTooOld,
     Tillkeeper,
 )
 
@@ -15,5 +16,6 @@ __all__ = [
     "PaymentBlocked",
     "PaymentHeld",
     "PaymentStopped",
+    "PriceTooOld",
     "Tillkeeper",
 ]

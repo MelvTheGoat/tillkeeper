@@ -14,7 +14,7 @@ from collections import deque
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager, suppress
 from contextvars import ContextVar
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from typing import Any, Self
 
@@ -71,6 +71,14 @@ class CannotPay(PaymentAbortedError, PaymentError):
         self.code = code
 
 
+class PriceTooOld(CannotPay):
+    """A person said yes, but it took a while. Ask the seller for the price again."""
+
+    def __init__(self, approved: "_Approved") -> None:
+        super().__init__("A person said yes, but the price may be old. Ask the seller again.")
+        self._approved = approved
+
+
 class PaymentStopped(CannotPay):
     """Tillkeeper did not allow the payment. See `decision` for the reasons."""
 
@@ -96,13 +104,28 @@ class _About:
     retry_key: str | None = None
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, eq=False)
+class _Request:
+    """What we asked Tillkeeper about."""
+
+    payment: Mapping[str, Any]
+    retry_key: str
+
+    def fits(self, payment: Mapping[str, Any]) -> bool:
+        """Say if a new price is for the same order, and not higher."""
+        changes = {"amount": None, "note": None}
+        same = {**payment, **changes} == {**self.payment, **changes}
+        return same and int(payment["amount"]) <= int(self.payment["amount"])
+
+
+@dataclass
 class _Approved:
     """A payment that may now be signed."""
 
-    decision: Decision
     offer: str
-    resource: str | None
+    request: _Request
+    decision: Decision | None = None
+    """Empty until Tillkeeper says yes."""
 
 
 def _fingerprint(data: Mapping[str, Any]) -> str:
@@ -157,14 +180,20 @@ class _Outside(httpx.AsyncBaseTransport):
     async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
         self._keeper._unreported.set(None)
         mark = self._keeper._address.set(str(request.url))
+        patient = self._keeper._can_ask_again.set(True)
         try:
-            response = await self._inner.handle_async_request(request)
+            try:
+                response = await self._inner.handle_async_request(request)
+            except PriceTooOld as late:
+                with self._keeper._after(late):
+                    response = await self._inner.handle_async_request(request)
         except CannotPay:
             raise
         except PaymentError as error:
             raise CannotPay(NO_OFFER) from error
         finally:
             self._keeper._address.reset(mark)
+            self._keeper._can_ask_again.reset(patient)
         if response.is_error:
             await self._keeper._report_once("not_delivered")
         return response
@@ -198,11 +227,13 @@ class Tillkeeper:
         self._http = http or httpx.AsyncClient(timeout=10)
         self._signer_http = signer_http or httpx.Client(timeout=10)
         self._me: dict[str, str] | None = None
-        self._unfinished: deque[tuple[str, str]] = deque(maxlen=REMEMBER)
+        self._unfinished: deque[_Request] = deque(maxlen=REMEMBER)
         self._about: ContextVar[_About] = ContextVar("about", default=_About())  # noqa: B039
         self._address: ContextVar[str | None] = ContextVar("address", default=None)
         self._approved: ContextVar[_Approved | None] = ContextVar("approved", default=None)
-        self._unreported: ContextVar[Decision | None] = ContextVar("unreported", default=None)
+        self._unreported: ContextVar[_Approved | None] = ContextVar("unreported", default=None)
+        self._can_ask_again: ContextVar[bool] = ContextVar("can_ask_again", default=False)
+        self._late: ContextVar[_Approved | None] = ContextVar("late", default=None)
 
     async def aclose(self) -> None:
         """Close the connections."""
@@ -253,28 +284,54 @@ class Tillkeeper:
         finally:
             self._about.reset(mark)
 
-    async def pay(self, required: PaymentRequired, address: str) -> tuple[dict[str, Any], str]:
+    async def pay(
+        self,
+        required: PaymentRequired,
+        address: str,
+        *,
+        can_ask_again: bool = False,
+        after: PriceTooOld | None = None,
+    ) -> tuple[dict[str, Any], str]:
         """Check and sign one payment, for a seller that does not ask for it over plain HTTP.
 
         `address` says where the price came from. Returns the signed payment and the decision ID.
+        With `can_ask_again`, we raise `PriceTooOld` if we had to wait for a person. Then get the
+        price again, and call this again with that error as `after`.
         """
         client = self.attach(x402Client())
         client.set_spend_controls(False)
         mark = self._address.set(address)
+        patient = self._can_ask_again.set(can_ask_again)
         try:
-            payment = await client.create_payment_payload(required)
+            with self._after(after):
+                payment = await client.create_payment_payload(required)
         except CannotPay:
             raise
         except SchemaError as error:
             raise CannotPay(NO_OFFER) from error
         finally:
             self._address.reset(mark)
-        decision = self._unreported.get()
+            self._can_ask_again.reset(patient)
+        approved = self._unreported.get()
         self._unreported.set(None)
-        if decision is None:
+        if approved is None or approved.decision is None:
             raise CannotPay("This payment was not checked")
         signed = payment.model_dump(mode="json", by_alias=True, exclude_none=True)
-        return signed, decision.decision_id
+        return signed, approved.decision.decision_id
+
+    @contextmanager
+    def _after(self, late: PriceTooOld | None) -> Iterator[None]:
+        """A person said yes, and now we have a fresh price."""
+        if late is None:
+            yield
+            return
+        mark = self._late.set(late._approved)
+        patient = self._can_ask_again.set(False)  # Once is enough.
+        try:
+            yield
+        finally:
+            self._can_ask_again.reset(patient)
+            self._late.reset(mark)
 
     # Calls to the API.
 
@@ -326,20 +383,34 @@ class Tillkeeper:
             "payee_source": about.payee_source,
             "note": note[:LONGEST_TEXT] if note else None,
         }
-        same = _fingerprint(payment)
-        retry_key = about.retry_key or self._take_unfinished(same) or secrets.token_hex(16)
+        late = self._late.get()
+        if late is not None and late.request.fits(payment):
+            approved = replace(late, offer=_offer_of(offer))
+        else:
+            retry_key = about.retry_key or self._take_unfinished(payment) or secrets.token_hex(16)
+            approved = _Approved(_offer_of(offer), _Request(payment, retry_key))
+            await self._get_approval(approved)
+        self._approved.set(approved)
+        self._unreported.set(approved)
+
+    async def _get_approval(self, approved: _Approved) -> None:
+        """Ask for the check. Raise an error unless the answer is yes."""
+        request = approved.request
         try:
-            decision = await self._wait_for_answer(await self.check(retry_key=retry_key, **payment))
-        except CannotPay:
-            self._remember(same, retry_key)
+            first = await self.check(retry_key=request.retry_key, **request.payment)
+            decision = await self._wait_for_answer(first)
+            if decision.decision == "hold":
+                raise PaymentHeld(decision)
+            if decision.decision != "allow" or not decision.token:
+                raise PaymentBlocked(decision)
+            approved.decision = decision
+            if first.decision == "hold" and self._can_ask_again.get():
+                raise PriceTooOld(approved)
+        except (PaymentBlocked, PriceTooOld):
             raise
-        if decision.decision == "hold":
-            self._remember(same, retry_key)
-            raise PaymentHeld(decision)
-        if decision.decision != "allow" or not decision.token:
-            raise PaymentBlocked(decision)
-        self._approved.set(_Approved(decision, _offer_of(offer), resource))
-        self._unreported.set(decision)
+        except CannotPay:
+            self._unfinished.append(request)
+            raise
 
     async def _wait_for_answer(self, decision: Decision) -> Decision:
         """Wait for a person, for as long as the program allows."""
@@ -353,28 +424,25 @@ class Tillkeeper:
                 decision = Decision.read(await self._call("GET", path))
         return decision
 
-    def _remember(self, same: str, retry_key: str) -> None:
-        self._unfinished.append((same, retry_key))
-
-    def _take_unfinished(self, same: str) -> str | None:
+    def _take_unfinished(self, payment: Mapping[str, Any]) -> str | None:
         """Take the key of an earlier try. Two orders at the same time never get the same key."""
-        for entry in self._unfinished:
-            if entry[0] == same:
-                self._unfinished.remove(entry)
-                return entry[1]
+        for request in self._unfinished:
+            if request.payment == payment:
+                self._unfinished.remove(request)
+                return request.retry_key
         return None
 
     def _sign(self, offer: PaymentRequirements) -> dict[str, Any]:
         """Ask the signer to sign what was approved. This runs in its own thread."""
         approved = self._approved.get()
-        if approved is None or approved.offer != _offer_of(offer):
+        if approved is None or approved.decision is None or approved.offer != _offer_of(offer):
             raise CannotPay("This payment was not checked")
         payment = {
             "network": offer.network,
             "asset": offer.asset,
             "payee": offer.pay_to,
             "amount": offer.amount,
-            "resource": approved.resource,
+            "resource": approved.request.payment["resource"],
             "max_timeout_seconds": offer.max_timeout_seconds,
         }
         body = {"token": approved.decision.token, "payment": payment}
@@ -388,10 +456,10 @@ class Tillkeeper:
 
     async def _report_once(self, outcome: str) -> None:
         """Report a payment that was not reported yet."""
-        if (decision := self._unreported.get()) is None:
-            return
+        approved = self._unreported.get()
         self._unreported.set(None)
-        await self.report_quietly(decision.decision_id, outcome)
+        if approved is not None and approved.decision is not None:
+            await self.report_quietly(approved.decision.decision_id, outcome)
 
 
 class _SignedByTillkeeper:

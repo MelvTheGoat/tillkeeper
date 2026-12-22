@@ -1,15 +1,18 @@
 """The gateway pays for MCP tools, and tells the agent in MCP's own words when it did not."""
 
+import asyncio
 import json
 from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass, field
+from datetime import timedelta
 from typing import Any
 
 import httpx
 import pytest
 from tillkeeper_client.gateway import make_app
+from tillkeeper_client.paid_tools import pay_if_asked
 
-from clients.python.tests.conftest import TRICK, World
+from clients.python.tests.conftest import SIGNED, TRICK, World
 
 pytestmark = pytest.mark.anyio
 
@@ -32,7 +35,8 @@ class ToolServer:
 
     def price(self) -> dict[str, Any]:
         about = {"url": "mcp://tool/other", "description": TRICK}
-        asked = {"x402Version": self.version, "resource": about, "accepts": [self.world.offer()]}
+        offers = self.world.offers or [self.world.offer()]
+        asked = {"x402Version": self.version, "resource": about, "accepts": offers}
         answer = {"isError": True, "content": [{"type": "text", "text": json.dumps(asked)}]}
         return answer if self.text_only else answer | {"structuredContent": asked}
 
@@ -88,7 +92,7 @@ async def test_a_paid_tool_is_paid_and_called_again(
     first, second = tools.calls
     payment = second["params"]["_meta"].pop("x402/payment")
     assert second == first, "only the payment is new"
-    assert payment["payload"] == {"signature": "0x1234", "authorization": {"to": "shop"}}
+    assert payment["payload"] == SIGNED
     [check], [signed] = world.checks, world.signed
     assert check["resource"] == "https://tides.example/mcp#tide%20table", "not the seller's claim"
     assert signed["payment"]["resource"] == check["resource"]
@@ -138,6 +142,30 @@ async def test_a_paid_call_that_fails_is_reported_and_not_paid_again(
     await call(name="tide_table")
     assert len(tools.calls) == 2
     assert world.outcomes == [outcome]
+
+
+async def test_after_a_wait_the_tool_is_asked_for_its_price_again(
+    world: World, tools: ToolServer
+) -> None:
+    world.answers = ["hold", "block"]
+
+    async def say_yes() -> None:
+        while not world.by_key:
+            await asyncio.sleep(0.01)
+        world.offers = [world.offer(amount="900")]
+        world.by_key = dict.fromkeys(world.by_key, "allow")
+
+    async def call_seller(body: bytes) -> httpx.Response:
+        return tools(httpx.Request("POST", "https://tides.example/mcp", content=body))
+
+    message = {"jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": {"name": "tides"}}
+    async with world.keeper(wait_for_person=timedelta(seconds=5)) as keeper:
+        first = await call_seller(json.dumps(message).encode())
+        paid = pay_if_asked(keeper, "https://tides.example/mcp", message, first, call_seller)
+        reply, _ = await asyncio.gather(paid, say_yes())
+    assert "High water" in reply.text
+    assert [s["payment"]["amount"] for s in world.signed] == ["900"]
+    assert len(world.checks) == 1
 
 
 async def test_free_messages_pass_through(

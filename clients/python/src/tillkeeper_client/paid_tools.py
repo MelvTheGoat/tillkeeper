@@ -14,7 +14,7 @@ import httpx
 from pydantic import ValidationError
 from x402.schemas import PaymentRequired
 
-from tillkeeper_client.client import CannotPay, PaymentStopped, Tillkeeper
+from tillkeeper_client.client import CannotPay, PaymentStopped, PriceTooOld, Tillkeeper
 
 PAYMENT = "x402/payment"
 RECEIPT = "x402/payment-response"
@@ -105,7 +105,13 @@ async def pay_if_asked(
         return reply
     params = call["params"]
     tool = f"{address}#{quote(params['name'], safe='')}"
-    payment, decision_id = await keeper.pay(required, tool)
+    try:
+        payment, decision_id = await keeper.pay(required, tool, can_ask_again=True)
+    except PriceTooOld as late:
+        reply = await send(json.dumps(call).encode())
+        if not reply.is_success or (required := _price(_result(reply, call))) is None:
+            return reply
+        payment, decision_id = await keeper.pay(required, tool, after=late)
     meta = {**(params.get("_meta") or {}), PAYMENT: payment}
     again = await send(json.dumps({**call, "params": {**params, "_meta": meta}}).encode())
     outcome = _outcome(_result(again, call)) if again.is_success else "not_delivered"

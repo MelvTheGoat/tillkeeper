@@ -11,7 +11,7 @@ from tillkeeper_client.client import _SignedByTillkeeper
 from x402 import x402Client
 from x402.schemas import PaymentRequired, PaymentRequirements
 
-from clients.python.tests.conftest import TRICK, World, decode
+from clients.python.tests.conftest import SIGNED, TRICK, World, decode
 
 pytestmark = pytest.mark.anyio
 URL = "https://shop.example/report?day=1"
@@ -37,7 +37,7 @@ async def test_an_allowed_payment_is_signed_and_sent(world: World, http: httpx.A
     assert signed["token"] == f"token-{check['retry_key']}"
     assert signed["payment"]["amount"] == "1000"
     sent = decode(world.shop_requests[1].headers["payment-signature"])
-    assert sent["payload"] == {"signature": "0x1234", "authorization": {"to": "shop"}}
+    assert sent["payload"] == SIGNED
     assert world.outcomes == ["delivered"]
 
 
@@ -94,6 +94,52 @@ async def test_it_can_wait_for_a_person(world: World) -> None:
     ):
         reply, _ = await asyncio.gather(http.get(URL), say_yes())
     assert reply.status_code == 200
+
+
+class Patient:
+    """A seller, and a person who says yes after a while."""
+
+    def __init__(self, world: World, *prices: dict[str, str]) -> None:
+        self.world, self.prices = world, list(prices)
+        world.answers = ["hold", "block"]
+        world.offers = [world.offer(amount="5000")]
+
+    async def buy(self) -> httpx.Response:
+        settings = {"wait_for_person": timedelta(seconds=5)}
+        async with (
+            self.world.keeper(**settings) as keeper,
+            keeper.httpx(httpx.MockTransport(self.world.shop)) as http,
+        ):
+            reply, _ = await asyncio.gather(http.get(URL), self._say_yes())
+        return reply
+
+    async def _say_yes(self) -> None:
+        while not self.world.by_key:
+            await asyncio.sleep(0.01)
+        self.world.offers = [self.world.offer(**price) for price in self.prices]
+        self.world.by_key = dict.fromkeys(self.world.by_key, "allow")
+
+
+@pytest.mark.parametrize("amount", ["5000", "4000"])
+async def test_after_a_wait_the_price_is_asked_again(world: World, amount: str) -> None:
+    reply = await Patient(world, {"amount": amount}).buy()
+    assert reply.status_code == 200
+    assert [s["payment"]["amount"] for s in world.signed] == [amount]
+    assert len(world.checks) == 1, "the person already said yes to this order"
+    unpaid = [r for r in world.shop_requests if "payment-signature" not in r.headers]
+    assert len(unpaid) == 2
+
+
+@pytest.mark.parametrize(
+    "change",
+    [{"amount": "5001"}, {"amount": "5000", "payTo": "0x" + "cd" * 20}],
+    ids=["a higher price", "another payee"],
+)
+async def test_a_yes_does_not_cover_a_worse_offer(world: World, change: dict[str, str]) -> None:
+    with pytest.raises(PaymentBlocked):
+        await Patient(world, change).buy()
+    assert not world.signed
+    assert len(world.checks) == 2, "it is a new payment, with a check of its own"
 
 
 @pytest.mark.parametrize("trouble", ["core_is_down", "core_talks_nonsense"])
@@ -163,7 +209,7 @@ async def test_it_fits_into_an_x402_client_you_already_have(
     client = keeper.attach(x402Client())
     offer = PaymentRequirements.model_validate(world.offer())
     paid = await client.create_payment_payload(PaymentRequired(accepts=[offer]))
-    assert paid.payload == {"signature": "0x1234", "authorization": {"to": "shop"}}
+    assert paid.payload == SIGNED
     assert len(world.checks) == 1
 
 
