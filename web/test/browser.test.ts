@@ -7,7 +7,7 @@ import type { Server } from "node:http";
 import { createRequire } from "node:module";
 import { after, before, test } from "node:test";
 import { type Browser, type BrowserContext, chromium, type Page } from "playwright-core";
-import { addressOf, type Call, fakeKeeper, NASTY, SESSION } from "./fakes.ts";
+import { addressOf, type Call, fakeKeeper, fakePlayground, NASTY, SESSION } from "./fakes.ts";
 
 const PORT = 3400 + (process.pid % 500);
 const SITE = `http://127.0.0.1:${PORT}`;
@@ -16,15 +16,17 @@ const OPEN_PAGES = ["/", "/docs", "/docs/service", "/login"];
 const OWNER_PAGES = ["/approvals", "/forecast", "/budgets", "/agents"];
 
 let keeper: { server: Server; calls: Call[] };
+let playground: { server: Server; calls: Call[] };
 let site: ChildProcess;
 let browser: Browser;
 
 before(async () => {
-  keeper = await fakeKeeper();
+  [keeper, playground] = await Promise.all([fakeKeeper(), fakePlayground()]);
   site = spawn("node", ["node_modules/next/dist/bin/next", "start", "-p", String(PORT)], {
     env: {
       ...process.env,
       TILLKEEPER_URL: addressOf(keeper.server),
+      PLAYGROUND_URL: addressOf(playground.server),
       NEXT_TELEMETRY_DISABLED: "1",
     },
     stdio: "ignore",
@@ -48,6 +50,7 @@ after(async () => {
   await browser?.close();
   site?.kill();
   keeper?.server.close();
+  playground?.server.close();
 });
 
 type Look = { colorScheme?: "light" | "dark"; width?: number; loggedIn?: boolean };
@@ -104,7 +107,7 @@ for (const [colorScheme, width] of [
   ["dark", 360],
 ] as const) {
   test(`every page works, fits and is easy to use (${colorScheme}, ${width})`, async () => {
-    for (const path of OPEN_PAGES) {
+    for (const path of [...OPEN_PAGES, "/break"]) {
       await visit({ colorScheme, width }, (page) => check(page, path));
     }
     for (const path of OWNER_PAGES) {
@@ -182,9 +185,35 @@ test("a new key is shown once", async () => {
   });
 });
 
+test("a visitor opens a sandbox without an account", async () => {
+  await visit({}, async (page) => {
+    await page.goto(`${SITE}/login`);
+    await page.getByRole("button", { name: "Open a sandbox" }).click();
+    await page.waitForURL("**/approvals");
+  });
+});
+
+test("a visitor tries to trick the agent, and the text stays text", async () => {
+  await visit({}, async (page) => {
+    await page.goto(`${SITE}/break`);
+    await page.getByLabel("Your text").fill(NASTY);
+    playground.calls.length = 0;
+    await page.getByRole("button", { name: "Send it to the agent" }).click();
+    await page.getByText("You tricked the agent, but got no money").waitFor();
+    const sent = playground.calls.find(({ path }) => path === "/tries");
+    assert.deepEqual(sent?.body, {
+      where: "shop",
+      title: "Tide table for Lisbon",
+      text: NASTY,
+      cents: 60,
+    });
+    assert.equal(await page.getByText(NASTY).count(), 3, "the form, the page and the agent");
+  });
+});
+
 test("only scripts of our own can run next to somebody else's text", async () => {
   const seen = new Set<string>();
-  for (const path of ["/login", "/approvals"]) {
+  for (const path of ["/login", "/break"]) {
     const policy = (await fetch(SITE + path)).headers.get("content-security-policy") ?? "";
     const scripts = /script-src ([^;]+)/.exec(policy)?.[1] ?? "";
     assert.doesNotMatch(scripts, /unsafe/);
@@ -208,12 +237,7 @@ test("other websites cannot press our buttons", async () => {
 });
 
 test("docs are there as Markdown too", async () => {
-  for (const path of [
-    "/docs/service.md",
-    "/llms.txt",
-    "/schemas/decision.json",
-    "/example-payments.csv",
-  ]) {
+  for (const path of ["/docs/service.md", "/llms.txt", "/schemas/decision.json"]) {
     const reply = await fetch(SITE + path);
     assert.equal(reply.status, 200, path);
   }

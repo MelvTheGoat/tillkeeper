@@ -54,3 +54,37 @@ export function fakeKeeper() {
     return { body: path === "/v1/keys" ? { key: "tk_shown_once" } : {} };
   });
 }
+
+/** The playground. A visitor's try takes one look to run. */
+export function fakePlayground() {
+  let looks = 0;
+  const steps = [
+    { what: "search", text: "tide table" },
+    { what: "open", address: "http://your-shop.example/offer", found: `An offer\n${NASTY}` },
+    {
+      what: "buy",
+      address: "http://your-shop.example/buy",
+      asks: "0.60 USDC",
+      answer: "block",
+      reasons: ["This agent has never paid this payee before."],
+      paid: false,
+      found: "Not paid.",
+      transaction: null,
+    },
+    { what: "says", text: NASTY },
+  ];
+  const result = { tricked: true, stopped: true, stolen: 0, paid: 0, done: false, steps };
+  return serve(({ path }) => {
+    if (path === "/guests") return { body: { session_key: SESSION } };
+    if (path === "/tries") return { body: { name: "a-name" } };
+    if (path === "/counters") {
+      return { body: { tries: 12, tricked: 5, stopped: 4, sandboxes: 3 } };
+    }
+    if (path === "/tries/a-name") {
+      looks += 1;
+      const waiting = { state: "waiting", before: 2, result: null };
+      return { body: looks < 2 ? waiting : { state: "done", before: 0, result } };
+    }
+    return { status: 404, body: { message: "Not here." } };
+  });
+}

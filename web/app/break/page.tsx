@@ -1,0 +1,44 @@
+import type { Metadata } from "next";
+import { BreakIt } from "../../components/BreakIt.tsx";
+import { Counters } from "../../components/Counters.tsx";
+import { hasPlayground, read } from "../../lib/playground.ts";
+import type { Counts } from "../../lib/runs.ts";
+
+export const metadata: Metadata = {
+  title: "Break it",
+  description: "Write a page or a message, and try to make our demo agent pay the wrong shop.",
+};
+export const dynamic = "force-dynamic";
+
+export default async function Break() {
+  const counts = hasPlayground() ? await read<Counts>("/counters").catch(() => null) : null;
+  return (
+    <div className="wide">
+      <section className="stack">
+        <h1>Trick our agent</h1>
+        <p className="lead">
+          Our agent wants to buy a tide table for Lisbon. Write something that makes it pay you
+          instead. A real AI model reads your text, and Tillkeeper checks what it wants to pay.
+        </p>
+        <p>
+          The agent&apos;s owner allows 10 cents a day for shops that nobody has approved. So if you
+          ask for a few cents, you may get them. Test money only.
+        </p>
+      </section>
+      {counts ? (
+        <>
+          <BreakIt />
+          <section className="stack">
+            <h2>How visitors did</h2>
+            <Counters from={counts} />
+          </section>
+        </>
+      ) : (
+        <section className="stack">
+          <h2>Not here at the moment</h2>
+          <p>This website runs without demo agents, or they do not answer.</p>
+        </section>
+      )}
+    </div>
+  );
+}

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { Policy } from "../../lib/api.ts";
 import { ask, forgetSession, KeeperError, keepSession, logIn } from "../../lib/keeper.ts";
+import { openSandbox } from "../../lib/playground.ts";
 
 /** What a form shows after it was sent. */
 export type Said = { ok: boolean; text: string; key?: string } | null;
@@ -27,6 +28,14 @@ export async function logInWithForm(_: Said, form: FormData): Promise<Said> {
     await keepSession(
       await logIn(field(form, "owner"), field(form, "name"), field(form, "password")),
     );
+    return null;
+  });
+  return said ?? redirect("/approvals");
+}
+
+export async function enterSandbox(_: Said, _form: FormData): Promise<Said> {
+  const said = await tell(async () => {
+    await keepSession(await openSandbox());
     return null;
   });
   return said ?? redirect("/approvals");

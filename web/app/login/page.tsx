@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Form } from "../../components/Form.tsx";
-import { logInWithForm } from "../(owner)/actions.ts";
+import { hasPlayground } from "../../lib/playground.ts";
+import { enterSandbox, logInWithForm } from "../(owner)/actions.ts";
 
 export const metadata: Metadata = { title: "Log in" };
 export const dynamic = "force-dynamic";
@@ -8,8 +9,25 @@ export const dynamic = "force-dynamic";
 export default function LogIn() {
   return (
     <div className="wide login">
+      {hasPlayground() && (
+        <section className="stack">
+          <h1>Try it as an owner</h1>
+          <p className="lead">
+            You get a made-up agent that spends test money. It asks you before the odd payments. See
+            what it will spend, and change its limits.
+          </p>
+          <Form action={enterSandbox}>
+            <button type="submit" className="button">
+              Open a sandbox
+            </button>
+          </Form>
+          <p className="small soft">
+            No account and no email. The sandbox closes after 12 hours. Nobody else sees it.
+          </p>
+        </section>
+      )}
       <section className="stack">
-        <h1>Log in to your own Tillkeeper</h1>
+        <h2>Log in to your own Tillkeeper</h2>
         <Form action={logInWithForm}>
           <label>
             Owner
@@ -29,7 +47,7 @@ export default function LogIn() {
               maxLength={256}
             />
           </label>
-          <button type="submit" className="button">
+          <button type="submit" className={hasPlayground() ? "button quiet" : "button"}>
             Log in
           </button>
         </Form>
