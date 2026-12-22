@@ -35,6 +35,7 @@ from tillkeeper.service.refunds import keep_checking
 from tillkeeper.service.reviews import keep_picking
 from tillkeeper.service.sanctions import keep_fresh
 from tillkeeper.service.settle import EvmChain, make_settler, make_signer
+from tillkeeper.service.state import keep_looking
 from tillkeeper.service.watch import keep_watching
 from tillkeeper.service.webhooks import Webhooks
 
@@ -77,6 +78,7 @@ async def work() -> None:
     if settings.metrics_port:
         serve(settings.metrics_port)
     async with asyncio.TaskGroup() as jobs:
+        jobs.create_task(keep_looking(pool, settings))
         jobs.create_task(keep_comparing(pool))
         jobs.create_task(keep_current(pool, checks.use))
         jobs.create_task(keep_scoring(pool))

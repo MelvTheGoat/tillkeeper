@@ -44,6 +44,8 @@ class Settings:
     """How many requests one key may make each second."""
     metrics_port: int | None = None
     """Where to serve the numbers for Prometheus."""
+    usd_per_hour: float | None = None
+    """What all machines of this installation cost in an hour, for the dashboard."""
 
 
 def read_key(path: Path) -> Ed25519PrivateKey:
@@ -80,4 +82,5 @@ def read_settings(env: Mapping[str, str] = os.environ) -> Settings:
         private_webhooks=env.get("TILLKEEPER_PRIVATE_WEBHOOKS", "") == "yes",
         checks_per_second=int(env.get("TILLKEEPER_CHECKS_PER_SECOND", "50")),
         metrics_port=int(port) if (port := env.get("TILLKEEPER_METRICS_PORT")) else None,
+        usd_per_hour=float(price) if (price := env.get("TILLKEEPER_USD_PER_HOUR")) else None,
     )
