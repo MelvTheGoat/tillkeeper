@@ -82,8 +82,9 @@ files = [
 ]
 
 [[tool.mypy.overrides]]
-# Only scripts/try_sequence_model.py uses it, in an environment of its own.
-module = ["jax.*"]
+# Only scripts/try_sequence_model.py and scripts/run_agentdojo.py use these, each in an environment
+# of its own.
+module = ["jax.*", "agentdojo.*", "openai.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
