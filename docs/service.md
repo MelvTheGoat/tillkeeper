@@ -90,6 +90,10 @@ This prints how many checks per second your machine can answer. The target is 50
 |---|---|---|---|---|
 | 21 December 2026 | Exact rules only, one run | 413 | 37 ms | 91 ms |
 | 22 December 2026 | Exact rules and the risk model, six runs | 344 to 416 | 36 to 45 ms | 77 to 108 ms |
+| 22 December 2026, later | The same version again, six runs | 217 to 257 | 59 to 70 ms | 125 to 204 ms |
+| 22 December 2026, later | With questions and expected costs, six runs | 193 to 246 | 62 to 80 ms | 147 to 190 ms |
+
+The shared machine had less power later that day, so compare only the last two rows with each other. They ran in turns. The new version answered about 5% fewer checks on average.
 
 The program that sends the checks ran on the same machine and used some of its power. This test is harder than normal use: each agent pays about 25 times per second, so its memory is always full.
 
