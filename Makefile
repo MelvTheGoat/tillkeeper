@@ -96,17 +96,19 @@ load: ## Measure how fast the running service answers
 	uv run python scripts/load_test.py
 
 demo: export TILLKEEPER_BASE_SEPOLIA_NODE = http://chain:8545
+demo: export TILLKEEPER_PAID_CHECKS_FACILITATOR = http://facilitator:8501
 demo: demo-services ## Buy things in a demo shop, on a test chain on this machine
 	uv run python scripts/buy.py $(BUY)
 
 testnet: export DEMO_FACILITATOR_URL = https://x402.org/facilitator
+testnet: export TILLKEEPER_PAID_CHECKS_FACILITATOR = https://x402.org/facilitator
 testnet: demo-services ## Buy things on the real test network, with free test money
 	uv run python scripts/buy.py --testnet
 
 demo-services:
 	uv run python -m tillkeeper.service new-keys .local
 	uv run python -m tillkeeper_demo.keys .local
-	docker compose --profile demo up --detach --wait --build
+	TILLKEEPER_PAID_CHECKS_WALLET=$$(cat .local/shop.address) docker compose --profile demo up --detach --wait --build
 
 typescript: ## Check and test the TypeScript client
 	cd clients/typescript && npm run --silent check && npm run --silent test

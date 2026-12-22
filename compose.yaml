@@ -9,6 +9,9 @@ x-core: &core
     TILLKEEPER_SIGNER_URL: http://signer:8401
     TILLKEEPER_SIGNER_SECRET: local-core-secret
     TILLKEEPER_BASE_SEPOLIA_NODE: ${TILLKEEPER_BASE_SEPOLIA_NODE:-https://sepolia.base.org}
+    # Without a wallet, nobody can pay for a check. `make demo` sets both.
+    TILLKEEPER_PAID_CHECKS_WALLET: ${TILLKEEPER_PAID_CHECKS_WALLET:-}
+    TILLKEEPER_PAID_CHECKS_FACILITATOR: ${TILLKEEPER_PAID_CHECKS_FACILITATOR:-}
     TILLKEEPER_METRICS_PORT: 9400
     TILLKEEPER_USD_PER_HOUR: ${TILLKEEPER_USD_PER_HOUR:-}
   secrets: [token_key, webhook_key]

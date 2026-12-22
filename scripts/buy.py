@@ -11,14 +11,20 @@ import subprocess
 import sys
 import tempfile
 import time
+from collections import Counter
 from pathlib import Path
 
 import httpx
+from eth_account import Account
 from mcp import Client
 from mcp_types import TextContent
 from stack import CORE, SIGNER, Headers, new_key, new_owner
 from tillkeeper_client import CannotPay, PaymentBlocked, PaymentHeld, Tillkeeper
 from tillkeeper_demo.chain import USDC, balance, give_usdc, is_local
+from x402 import x402Client
+from x402.http.clients.httpx import x402AsyncTransport
+from x402.mechanisms.evm import EthAccountSigner
+from x402.mechanisms.evm.exact import register_exact_evm_client
 
 SHOP = "http://127.0.0.1:8500"
 NODE = "http://127.0.0.1:8545"
@@ -55,7 +61,7 @@ async def try_to_buy(http: httpx.AsyncClient, product: str) -> str:
     except PaymentBlocked:
         return "blocked"
     except CannotPay as error:
-        return str(error.code)
+        return str(error.code or error)
     return "bought" if reply.status_code == 200 else f"status {reply.status_code}"
 
 
@@ -83,7 +89,7 @@ async def buy_things(key: str, person: Headers) -> None:
         # 1.051 of 2.00 dollars are gone, so 18 more reports at 0.05 fit, and no more.
         results = await asyncio.gather(*(try_to_buy(http, "report") for _ in range(30)))
         expect("30 orders at once: 18 fit the budget", results.count("bought"), 18)
-        expect("the other 12 are blocked", results.count("blocked"), 12)
+        expect("the other 12 are blocked", Counter(results), {"bought": 18, "blocked": 12})
 
 
 def compose(*words: str) -> None:
@@ -169,6 +175,46 @@ def buy_with_typescript(settings: dict[str, str]) -> None:
     expect("TypeScript: 25 dollars is over the limit", buy("archive").startswith("block"), True)
 
 
+async def buy_a_check() -> None:
+    """Pay for one check with a new wallet, without any account."""
+    account = Account.create()
+    wallet = x402Client()
+    register_exact_evm_client(wallet, EthAccountSigner(account))
+    order = {"payee": "0x" + "ab" * 20, "network": "eip155:84532", "asset": USDC, "amount": "5000"}
+    sent: list[str] = []
+
+    async def remember(request: httpx.Request) -> None:
+        sent.append(request.headers.get("PAYMENT-SIGNATURE", ""))
+
+    async with (
+        httpx.AsyncClient(event_hooks={"request": [remember]}) as inner,
+        httpx.AsyncClient(transport=x402AsyncTransport(wallet, Through(inner)), timeout=30) as http,
+        httpx.AsyncClient(timeout=30) as plain,
+    ):
+        address = f"{CORE}/v1/paid-checks"
+        poor = await http.post(address, json=order)
+        expect("no account: an empty wallet gets no answer", poor.status_code, 402)
+        with httpx.Client(timeout=10) as node:
+            give_usdc(node, NODE, account.address, 1_500)
+            reply = await http.post(address, json=order)
+            expect("no account: buy one check", reply.json().get("decision"), "allow")
+            left = balance(node, NODE, account.address)
+            expect("no account: it cost a tenth of a cent", 1_500 - left, 1_000)
+            again = await plain.post(address, json=order, headers={"PAYMENT-SIGNATURE": sent[-1]})
+            expect("no account: the same payment works once", again.status_code, 402)
+
+
+class Through(httpx.AsyncBaseTransport):
+    """Send requests with another client, so that we can see them."""
+
+    def __init__(self, http: httpx.AsyncClient) -> None:
+        self._http = http
+
+    async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+        """Send one request."""
+        return await self._http.send(request)
+
+
 def ask_on_the_command_line(settings: dict[str, str]) -> None:
     """Ask for a check with the command line tool, without paying."""
     order = ["--payee", "0x" + "ab" * 20, "--network", "eip155:84532", "--asset", USDC]
@@ -230,11 +276,12 @@ def buy_on_the_local_chain(key: str, person: Headers, wallet: str) -> None:
         asyncio.run(buy_things(key, person))
         buy_through_the_gateway(settings)
         buy_with_typescript(settings)
+        asyncio.run(buy_a_check())
         buy_while_tillkeeper_is_down(shop_wallet)
         paid = 100_000_000 - balance(node, NODE, wallet)
         got = balance(node, NODE, shop_wallet) - shop_before
     expect("the wallet paid exactly 2.007 USDC", paid, 2_007_000)
-    expect("the shop got exactly that", got, paid)
+    expect("the shop got that, and 0.001 for the check", got, paid + 1_000)
 
 
 def wait_for_the_worker(owner: str) -> None:
