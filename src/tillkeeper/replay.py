@@ -10,8 +10,10 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from heapq import heappop, heappush
+from typing import Protocol
 
 from tillkeeper.contracts import ErrorCode, PaymentRequest, Policy, Reason, Verdict
+from tillkeeper.risk.model import Risk
 from tillkeeper.service.budget import Line, levels
 from tillkeeper.service.config import (
     LOOK_AGAIN,
@@ -46,6 +48,18 @@ class Past:
     reported: str | None = None
     """What the agent said about it later."""
     reported_at: datetime | None = None
+    place: str | None = None
+    """Where the request came from."""
+
+
+class Desk(Protocol):
+    """Judges the risk of past payments, and remembers those that were let through."""
+
+    def judge(self, past: Past) -> Risk:
+        """Return the risk of a payment that is about to be made."""
+
+    def learn(self, past: Past) -> None:
+        """Remember a payment that was let through."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -88,8 +102,10 @@ class Replay:
         person: Callable[[Past], bool] = lambda past: True,
         sanctioned: Collection[str] = (),
         retry_keys: bool = True,
+        desk: Desk | None = None,
     ) -> None:
         """Set up one owner. Without `retry_keys`, every request counts as a new payment."""
+        self._desk = desk
         self._owner, self._policy, self._rules = owner, policy, tuple(rules)
         self._person, self._sanctioned = person, sanctioned
         self._retry_keys = retry_keys
@@ -113,6 +129,7 @@ class Replay:
             policy=self._policy,
             payee_sanctioned=request.payee in self._sanctioned,
             paid_before_at=self._first_payment(past),
+            risk=self._desk.judge(past) if self._desk else None,
             lines=tuple(lines),
         )
         outcome = apply_rules(request, facts, self._rules)
@@ -144,6 +161,8 @@ class Replay:
             until = past.at + (SETTLE_BY + line.window if past.settled else KNOWN_AFTER)
             self._windows[line.agent, line.window].add(amount, until)
         self._made[_same(past)].append(past)
+        if self._desk:
+            self._desk.learn(past)
 
     def _first_payment(self, past: Past) -> datetime | None:
         """Return when the same payment went through, if the agent said that it failed."""

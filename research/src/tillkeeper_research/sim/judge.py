@@ -9,7 +9,7 @@ import polars as pl
 
 from tillkeeper.contracts import PayeeSource, PaymentRequest, Policy, Verdict
 from tillkeeper.contracts.assets import BASE_SEPOLIA, BASE_SEPOLIA_USDC
-from tillkeeper.replay import Past, Replay, when
+from tillkeeper.replay import Desk, Past, Replay, when
 from tillkeeper.service.rules import LIMITS, RULES, Rule
 from tillkeeper_research.numbers import share
 from tillkeeper_research.sim.attacks import ATTACKS
@@ -86,6 +86,7 @@ def past_payments(payments: pl.DataFrame) -> Iterator[Past]:
             settled=row["settled"],
             reported=row["reported"],
             reported_at=None if said is None else when(said),
+            place=row["place"],
         )
 
 
@@ -94,12 +95,13 @@ def ask_rules(
     agents: pl.DataFrame,
     rules: Sequence[Rule] = RULES,
     *,
+    desk: Desk | None = None,
     person: Callable[[bool], bool] = lambda attack: not attack,
 ) -> pl.Series:
     """Return the verdict for each payment.
 
-    `person` says if someone approves a held payment. By default they always decide rightly,
-    which is better than any real person.
+    `desk` is the risk model, if there is one. `person` says if someone approves a held payment.
+    By default they always decide rightly, which is better than any real person.
     """
     attacks: Iterable[str] = payments["attack"]
     asked = zip(past_payments(payments), attacks, strict=True)
@@ -112,7 +114,7 @@ def ask_rules(
 
     for owner, policy in policies(agents).items():
         owners[owner] = Replay(
-            owner, policy, rules=rules, person=answer, retry_keys=tuple(rules) != LIMITS
+            owner, policy, rules=rules, person=answer, retry_keys=tuple(rules) != LIMITS, desk=desk
         )
     for past, attack in asked:
         current = attack != ""
@@ -143,6 +145,8 @@ def summary(payments: pl.DataFrame, verdict: pl.Series) -> dict[str, Any]:
             "lost_usdc": round(lost / USDC, 2),
             "loss_stopped": round(saved / lost, 4) if lost else None,
         }
+    day = asked.filter(pl.col("attack") == "").group_by("agent", pl.col("at") // 86400)
+    days = day.agg(pl.col("stopped").any())["stopped"]
     lost_all, saved_all = int(bad["lost"].sum()), int(bad.filter("stopped")["lost"].sum())
     held = honest.filter(pl.col("verdict") == Verdict.HOLD.value).height
     blocked = honest.filter(pl.col("verdict") == Verdict.BLOCK.value).height
@@ -152,4 +156,5 @@ def summary(payments: pl.DataFrame, verdict: pl.Series) -> dict[str, Any]:
         "loss_stopped": round(saved_all / lost_all, 4),
         "honest_held": share(held, len(honest)),
         "honest_blocked": share(blocked, len(honest)),
+        "honest_days_bothered": share(int(days.sum()), len(days)),
     }

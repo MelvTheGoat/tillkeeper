@@ -14,9 +14,11 @@ from tillkeeper.contracts import (
     ReasonCode,
     TillkeeperError,
     Verdict,
+    make_reason,
     read_policy,
 )
 from tillkeeper.replay import Answer, Past, Replay
+from tillkeeper.risk.model import Risk
 from tillkeeper.service import budget
 from tillkeeper.service.checks import Checks
 from tillkeeper.service.db import Pool
@@ -80,6 +82,30 @@ def test_limits_alone_do_not_look_at_who_asks(pay: Pay) -> None:
     other = _past(pay(agent="another"))
     assert make().ask(other).verdict is Verdict.BLOCK
     assert make(limits_only=True).ask(other).verdict is Verdict.ALLOW
+
+
+class Desk:
+    """A risk model that holds large payments, and notes what it is told."""
+
+    def __init__(self) -> None:
+        self.learned: list[int] = []
+
+    def judge(self, past: Past) -> Risk:
+        large = past.request.amount > 100_000
+        reasons = (make_reason(ReasonCode.MODEL_RISK),)
+        return Risk(0.9, Verdict.HOLD, reasons) if large else Risk(0.1)
+
+    def learn(self, past: Past) -> None:
+        self.learned.append(past.request.amount)
+
+
+@pytest.mark.parametrize("person", [True, False])
+def test_a_model_learns_only_from_payments_that_are_let_through(pay: Pay, person: bool) -> None:
+    desk = Desk()
+    keeper = Replay("acme", read_policy(POLICY), person=lambda _: person, desk=desk)
+    verdicts = [keeper.ask(_past(pay(dollars))).verdict for dollars in (0.01, 0.2, 5.0)]
+    assert verdicts == [Verdict.ALLOW, Verdict.HOLD, Verdict.BLOCK]
+    assert desk.learned == ([10_000, 200_000] if person else [10_000])
 
 
 def _past(request: PaymentRequest, minutes: float = 0) -> Past:

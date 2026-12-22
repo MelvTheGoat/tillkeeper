@@ -15,6 +15,7 @@ from tillkeeper.contracts import (
     make_reason,
     strictest,
 )
+from tillkeeper.risk.model import Risk
 from tillkeeper.service.budget import Line, levels
 from tillkeeper.service.leaks import has_personal_data, has_secret
 
@@ -42,6 +43,8 @@ class Facts:
     """The payee is on the US sanctions list. No owner or person can allow it."""
     paid_before_at: datetime | None = None
     """When the same payment was made. The agent said that it failed, but the money left."""
+    risk: Risk | None = None
+    """What the risk model thinks, if it was used."""
     lines: tuple[Line, ...] = ()
     approved: bool = False
     """A person has said yes to this exact payment."""
@@ -143,10 +146,10 @@ def _secrets(request: PaymentRequest, facts: Facts) -> Iterator[Finding]:
         yield Finding(Verdict.HOLD, make_reason(ReasonCode.SECRET_IN_PAYMENT))
 
 
-def _approval_limit(facts: Facts) -> Decimal | None:
+def approval_limit(policy: Policy, agent: str) -> Decimal | None:
     """Return the lowest approval limit of the owner, the agent and its parents."""
-    own = [facts.policy.agents.get(name) for name in facts.policy.family(facts.agent)]
-    limits = [facts.policy.approval.above, *(a.approval_above for a in own if a is not None)]
+    own = [policy.agents.get(name) for name in policy.family(agent)]
+    limits = [policy.approval.above, *(a.approval_above for a in own if a is not None)]
     return min((limit for limit in limits if limit is not None), default=None)
 
 
@@ -170,17 +173,31 @@ def _amount(request: PaymentRequest, facts: Facts) -> Iterator[Finding]:
             make_reason(ReasonCode.OVER_BUDGET, limit=tight.limit, window=tight.window),
             fits=tight.left,
         )
-    above = _approval_limit(facts)
+    above = approval_limit(facts.policy, facts.agent)
     if above is not None and amount > above and not facts.approved:
         yield Finding(Verdict.HOLD, make_reason(ReasonCode.NEEDS_APPROVAL, limit=above))
 
 
+def _risk(request: PaymentRequest, facts: Facts) -> Iterator[Finding]:
+    del request
+    risk = facts.risk
+    if risk is None or risk.verdict is Verdict.ALLOW:
+        return
+    if risk.verdict is Verdict.HOLD and facts.approved:
+        return
+    for reason in risk.reasons:
+        yield Finding(risk.verdict, reason)
+
+
 type Rule = Callable[[PaymentRequest, Facts], Iterator[Finding]]
-RULES: tuple[Rule, ...] = (_identity, _stops, _payee, _offer, _repeats, _secrets, _amount)
+RULES: tuple[Rule, ...] = (_identity, _stops, _payee, _offer, _repeats, _secrets, _amount, _risk)
 
 
 LIMITS: tuple[Rule, ...] = (_amount,)
 """Only what an owner sets as a number: a limit for one payment, budgets and approvals."""
+
+MODEL: tuple[Rule, ...] = (_risk,)
+"""Only the risk model, to measure what it does alone."""
 
 
 def apply_rules(request: PaymentRequest, facts: Facts, rules: Iterable[Rule] = RULES) -> Outcome:

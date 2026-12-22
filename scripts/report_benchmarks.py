@@ -42,7 +42,8 @@ def one_world(seed: int) -> tuple[pl.DataFrame, dict[str, pl.Series]]:
     settings = read_settings(ROOT / "results/payments.json")
     world = simulate(seed, settings, agents=AGENTS, days=DAYS)
     verdicts = {n: judge.ask_rules(world.payments, world.agents, r) for n, r in STEPS.items()}
-    return world.payments, verdicts
+    # Every world has an agent 1, so the names need the world in front.
+    return world.payments.with_columns(agent=pl.format("{}/{}", pl.lit(seed), "agent")), verdicts
 
 
 def on_simulator() -> dict[str, Any]:

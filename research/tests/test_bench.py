@@ -148,6 +148,7 @@ def simulated(**changes: Any) -> dict[str, Any]:
         "task": None, "payee": "0x" + "ab" * 20, "payee_name": None, "resource": None,
         "units": 10_000, "quoted": None, "source": "user", "note": None, "settled": True,
         "reported": None, "reported_at": None, "attack": "", "attack_id": "", "fair_units": 10_000,
+        "place": None,
     } | changes  # fmt: skip
 
 
@@ -171,6 +172,7 @@ def test_simulated_payments_are_judged_and_counted() -> None:
     assert found["attacks"]["splitting"]["caught"]["share"] == 1
     assert found["loss_stopped"] == 0.75
     assert found["honest_blocked"]["share"] == 0.5
+    assert found["honest_days_bothered"]["share"] == 1
 
 
 def test_a_parent_has_room_for_its_helpers() -> None:
