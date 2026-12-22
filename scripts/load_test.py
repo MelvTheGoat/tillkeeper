@@ -13,11 +13,13 @@ import os
 import platform
 import secrets
 import statistics
+import subprocess
 import time
 
 import httpx
 from stack import CORE, Headers, new_key, new_owner, payment
 
+PARTS = ("api", "postgres", "redis", "worker")
 POLICY = """
 version = 1
 currency = "USD"
@@ -48,6 +50,25 @@ async def send(
     return times, refused
 
 
+def processor_time() -> dict[str, float]:
+    """Return the seconds of processor time that each part has used since it started."""
+    with httpx.Client(transport=httpx.HTTPTransport(uds="/var/run/docker.sock")) as docker:
+        used = {}
+        for part in PARTS:
+            name = f"http://docker/containers/tillkeeper-{part}-1/stats"
+            reply = docker.get(name, params={"stream": False, "one-shot": True}, timeout=30)
+            used[part] = reply.raise_for_status().json()["cpu_stats"]["cpu_usage"]["total_usage"]
+    return {part: nanoseconds / 1e9 for part, nanoseconds in used.items()}
+
+
+def database_size() -> int:
+    """Return the size of the database in bytes."""
+    ask = "SELECT pg_database_size(current_database())"
+    command = ["docker", "compose", "exec", "-T", "postgres", "psql", "-U", "postgres", "-Atc", ask]
+    done = subprocess.run(command, capture_output=True, text=True, check=True)  # noqa: S603 - every word is ours
+    return int(done.stdout)
+
+
 async def main(owners: int, agents: int, seconds: int) -> None:
     """Run the test and print the result."""
     callers = []
@@ -58,6 +79,7 @@ async def main(owners: int, agents: int, seconds: int) -> None:
         base_url=CORE, timeout=30, limits=httpx.Limits(max_connections=None)
     ) as http:
         await asyncio.gather(*(send(http, *c, until=time.perf_counter() + 1) for c in callers))
+        used, size = processor_time(), database_size()
         until = time.perf_counter() + seconds
         results = await asyncio.gather(*(send(http, *c, until=until) for c in callers))
     times = [t for part, _ in results for t in part]
@@ -68,6 +90,10 @@ async def main(owners: int, agents: int, seconds: int) -> None:
     print(f"slowed down by the rate limit: {sum(refused for _, refused in results)}")
     half, most, nearly_all = cuts[49], cuts[94], cuts[98]
     print(f"half under {half:.0f} ms, 95% under {most:.0f} ms, 99% under {nearly_all:.0f} ms")
+    each = {part: (now - used[part]) / len(times) * 1000 for part, now in processor_time().items()}
+    parts = ", ".join(f"{part} {ms:.1f}" for part, ms in each.items())
+    print(f"processor time for each check: {sum(each.values()):.1f} ms ({parts})")
+    print(f"disk for each check: {(database_size() - size) / len(times) / 1000:.1f} KB")
 
 
 if __name__ == "__main__":
