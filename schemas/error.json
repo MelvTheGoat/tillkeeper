@@ -42,6 +42,7 @@
       "description": "What went wrong. Codes never change their meaning.",
       "enum": [
         "invalid_request",
+        "too_large",
         "not_logged_in",
         "payment_needed",
         "not_allowed",

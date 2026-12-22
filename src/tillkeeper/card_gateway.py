@@ -18,6 +18,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from starlette.applications import Starlette
+from starlette.middleware import Middleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
@@ -25,6 +26,7 @@ from starlette.routing import Route
 from tillkeeper.adapters import CannotRead, Fields
 from tillkeeper.adapters.cards import NotSigned, check_signature, read_event
 from tillkeeper.contracts import Decision, Verdict
+from tillkeeper.limit_body import LimitBody
 from tillkeeper.remote import LOCAL, Refused, Remote
 
 log = logging.getLogger("tillkeeper")
@@ -53,8 +55,6 @@ class CardGateway:
     async def answer(self, request: Request) -> Response:
         """Answer one message of the card company."""
         body = await request.body()
-        if len(body) > LARGEST_BODY:
-            return JSONResponse({"error": "too large"}, status_code=413)
         try:
             header = request.headers.get("stripe-signature", "")
             check_signature(body, header, self._secret, time.time())
@@ -135,7 +135,8 @@ def make_app(gateway: CardGateway) -> Starlette:
         return JSONResponse({"status": "ok"})
 
     routes = [Route("/health", health), Route("/cards", gateway.answer, methods=["POST"])]
-    return Starlette(routes=routes, lifespan=run)
+    limit = Middleware(LimitBody, largest=LARGEST_BODY)
+    return Starlette(routes=routes, lifespan=run, middleware=[limit])
 
 
 def from_environment(env: Mapping[str, str] = os.environ) -> Starlette:

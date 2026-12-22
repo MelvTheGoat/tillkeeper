@@ -5,7 +5,7 @@ import hashlib
 import json
 import secrets
 import threading
-from collections.abc import Iterator
+from collections.abc import AsyncIterator, Iterator
 from contextlib import closing
 from pathlib import Path
 from typing import Any
@@ -378,6 +378,17 @@ async def test_the_api_reads_requests_strictly(signer: Signer, body: bytes, code
     transport = httpx.ASGITransport(app=make_app(signer, "core"))
     async with httpx.AsyncClient(transport=transport, base_url="http://signer") as http:
         assert (await http.post("/sign", content=body)).status_code == code
+
+
+@pytest.mark.anyio
+async def test_an_endless_request_is_refused(signer: Signer) -> None:
+    async def endless() -> AsyncIterator[bytes]:
+        while True:
+            yield b"x" * 1000
+
+    transport = httpx.ASGITransport(app=make_app(signer, "core"))
+    async with httpx.AsyncClient(transport=transport, base_url="http://signer") as http:
+        assert (await http.post("/sign", content=endless())).status_code == 422
 
 
 @pytest.mark.anyio

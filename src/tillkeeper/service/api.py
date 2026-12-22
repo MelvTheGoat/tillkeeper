@@ -35,6 +35,7 @@ from tillkeeper.contracts import (
     not_in_format,
 )
 from tillkeeper.contracts.types import Contract, Name
+from tillkeeper.limit_body import LimitBody
 from tillkeeper.mcp_server import McpOverHttp
 from tillkeeper.service import allowance, login, reviews
 from tillkeeper.service.checks import Checks
@@ -70,6 +71,8 @@ from tillkeeper.service.watch import list_warnings
 from tillkeeper.service.webhooks import NewWebhook, Webhook, WebhookBody, Webhooks
 
 log = logging.getLogger("tillkeeper")
+LARGEST_BODY = 1_000_000
+"""In bytes. A policy can be the largest: up to 200,000 characters."""
 ANSWERS_PER_CONNECTION = 100
 """On average. After about this many, a caller is asked to connect again."""
 
@@ -499,7 +502,7 @@ def make_app(settings: Settings | None = None) -> FastAPI:
             "model": ErrorResponse,
             "description": ", ".join(c.value for c, i in ERRORS.items() if i.status == status),
         }
-        for status in (401, 402, 403, 404, 409, 422, 429, 500, 503)
+        for status in (401, 402, 403, 404, 409, 413, 422, 429, 500, 503)
     }
     app = FastAPI(
         title="Tillkeeper",
@@ -514,6 +517,7 @@ def make_app(settings: Settings | None = None) -> FastAPI:
     app.add_exception_handler(Exception, handler)
     app.add_exception_handler(404, _outside_paths)
     app.add_exception_handler(405, _outside_paths)
+    app.add_middleware(LimitBody, largest=LARGEST_BODY)
     app.add_middleware(Timed)
     app.include_router(agents)
     app.include_router(people)

@@ -75,6 +75,16 @@
               }
             }
           },
+          "413": {
+            "description": "too_large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "invalid_request",
             "content": {
@@ -209,6 +219,16 @@
               }
             }
           },
+          "413": {
+            "description": "too_large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "invalid_request",
             "content": {
@@ -325,6 +345,16 @@
           },
           "409": {
             "description": "retry_key_reused, already_answered, token_used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "too_large",
             "content": {
               "application/json": {
                 "schema": {
@@ -452,6 +482,16 @@
           },
           "409": {
             "description": "retry_key_reused, already_answered, token_used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "too_large",
             "content": {
               "application/json": {
                 "schema": {
@@ -591,6 +631,16 @@
               }
             }
           },
+          "413": {
+            "description": "too_large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "invalid_request",
             "content": {
@@ -695,6 +745,16 @@
           },
           "409": {
             "description": "retry_key_reused, already_answered, token_used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "too_large",
             "content": {
               "application/json": {
                 "schema": {
@@ -834,6 +894,16 @@
               }
             }
           },
+          "413": {
+            "description": "too_large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "invalid_request",
             "content": {
@@ -952,6 +1022,16 @@
           },
           "409": {
             "description": "retry_key_reused, already_answered, token_used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "too_large",
             "content": {
               "application/json": {
                 "schema": {
@@ -1082,6 +1162,16 @@
               }
             }
           },
+          "413": {
+            "description": "too_large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "invalid_request",
             "content": {
@@ -1179,6 +1269,16 @@
           },
           "409": {
             "description": "retry_key_reused, already_answered, token_used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "too_large",
             "content": {
               "application/json": {
                 "schema": {
@@ -1295,6 +1395,16 @@
           },
           "409": {
             "description": "retry_key_reused, already_answered, token_used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "too_large",
             "content": {
               "application/json": {
                 "schema": {
@@ -1433,6 +1543,16 @@
               }
             }
           },
+          "413": {
+            "description": "too_large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "invalid_request",
             "content": {
@@ -1541,6 +1661,16 @@
           },
           "409": {
             "description": "retry_key_reused, already_answered, token_used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "too_large",
             "content": {
               "application/json": {
                 "schema": {
@@ -1683,6 +1813,16 @@
               }
             }
           },
+          "413": {
+            "description": "too_large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "invalid_request",
             "content": {
@@ -1791,6 +1931,16 @@
           },
           "409": {
             "description": "retry_key_reused, already_answered, token_used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "too_large",
             "content": {
               "application/json": {
                 "schema": {
@@ -1926,6 +2076,16 @@
               }
             }
           },
+          "413": {
+            "description": "too_large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "invalid_request",
             "content": {
@@ -2030,6 +2190,16 @@
           },
           "409": {
             "description": "retry_key_reused, already_answered, token_used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "too_large",
             "content": {
               "application/json": {
                 "schema": {
@@ -2158,6 +2328,16 @@
               }
             }
           },
+          "413": {
+            "description": "too_large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "invalid_request",
             "content": {
@@ -2266,6 +2446,16 @@
           },
           "409": {
             "description": "retry_key_reused, already_answered, token_used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "too_large",
             "content": {
               "application/json": {
                 "schema": {
@@ -2387,6 +2577,16 @@
               }
             }
           },
+          "413": {
+            "description": "too_large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "invalid_request",
             "content": {
@@ -2494,6 +2694,16 @@
           },
           "409": {
             "description": "retry_key_reused, already_answered, token_used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "too_large",
             "content": {
               "application/json": {
                 "schema": {
@@ -2632,6 +2842,16 @@
               }
             }
           },
+          "413": {
+            "description": "too_large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "invalid_request",
             "content": {
@@ -2740,6 +2960,16 @@
           },
           "409": {
             "description": "retry_key_reused, already_answered, token_used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "too_large",
             "content": {
               "application/json": {
                 "schema": {
@@ -2868,6 +3098,16 @@
               }
             }
           },
+          "413": {
+            "description": "too_large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "invalid_request",
             "content": {
@@ -2977,6 +3217,16 @@
           },
           "409": {
             "description": "retry_key_reused, already_answered, token_used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "too_large",
             "content": {
               "application/json": {
                 "schema": {
@@ -3107,6 +3357,16 @@
               }
             }
           },
+          "413": {
+            "description": "too_large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "invalid_request",
             "content": {
@@ -3216,6 +3476,16 @@
           },
           "409": {
             "description": "retry_key_reused, already_answered, token_used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "too_large",
             "content": {
               "application/json": {
                 "schema": {
@@ -3338,6 +3608,16 @@
           },
           "409": {
             "description": "retry_key_reused, already_answered, token_used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "too_large",
             "content": {
               "application/json": {
                 "schema": {
@@ -3818,6 +4098,7 @@
         "type": "string",
         "enum": [
           "invalid_request",
+          "too_large",
           "not_logged_in",
           "payment_needed",
           "not_allowed",

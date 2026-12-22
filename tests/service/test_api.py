@@ -1,7 +1,7 @@
 """The API: who may do what, and what every error looks like."""
 
 import json
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable
 from dataclasses import replace
 from datetime import timedelta
 from pathlib import Path
@@ -12,7 +12,7 @@ from redis.asyncio import Redis
 
 from tests.service.conftest import PASSWORD, POLICY, Api, TimeMachine
 from tillkeeper.contracts import ERRORS, Decision, ErrorCode, ErrorResponse, PaymentRequest
-from tillkeeper.service.api import make_app
+from tillkeeper.service.api import LARGEST_BODY, make_app
 from tillkeeper.service.limits import RateLimits
 
 pytestmark = pytest.mark.anyio
@@ -205,6 +205,22 @@ async def test_guessing_passwords_is_slowed_down(api: Api) -> None:
         ErrorCode.TOO_MANY_REQUESTS
     ]
     assert replies[-1].headers["retry-after"]
+
+
+async def test_a_large_request_is_refused_before_all_of_it_is_read(api: Api) -> None:
+    sent = 0
+
+    async def endless() -> AsyncIterator[bytes]:
+        nonlocal sent
+        while True:
+            sent += 100_000
+            yield b"x" * 100_000
+
+    for path in ("/v1/login", "/v1/checks", "/mcp"):
+        sent = 0
+        reply = await api.http.post(path, content=endless(), headers=api.agent)
+        assert (reply.status_code, error_of(reply)) == (413, ErrorCode.TOO_LARGE)
+        assert sent <= LARGEST_BODY + 200_000
 
 
 async def test_a_key_that_asks_too_often_is_slowed_down(api: Api) -> None:

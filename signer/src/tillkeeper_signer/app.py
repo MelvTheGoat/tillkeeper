@@ -69,10 +69,18 @@ def _error(code: str) -> JSONResponse:
     return JSONResponse({"error": body}, status_code=status)
 
 
+async def _body(request: Request) -> bytes:
+    """Read the body, and stop as soon as it is too large."""
+    body = b""
+    async for part in request.stream():
+        body += part
+        if len(body) > MAX_BODY:
+            raise Refused("invalid_request")
+    return body
+
+
 def _read(body: bytes) -> tuple[str, str, Payment]:
     """Read the request strictly: a token or an allowance, and the payment."""
-    if len(body) > MAX_BODY:
-        raise Refused("invalid_request")
     try:
         data: Any = json.loads(body)
         [kind] = data.keys() - {"payment"}
@@ -96,7 +104,7 @@ def make_app(signer: Signer, core_secret: str) -> Starlette:
 
     async def sign(request: Request) -> Response:
         try:
-            kind, text, payment = _read(await request.body())
+            kind, text, payment = _read(await _body(request))
             do = signer.sign if kind == "token" else signer.sign_from_allowance
             return JSONResponse(await run_in_threadpool(do, text, payment))
         except Refused as refused:
