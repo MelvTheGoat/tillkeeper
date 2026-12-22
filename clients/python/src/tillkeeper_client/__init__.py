@@ -3,6 +3,7 @@
 from tillkeeper_client.client import (
     CannotPay,
     Decision,
+    NoAnswer,
     PaymentBlocked,
     PaymentHeld,
     PaymentStopped,
@@ -13,6 +14,7 @@ from tillkeeper_client.client import (
 __all__ = [
     "CannotPay",
     "Decision",
+    "NoAnswer",
     "PaymentBlocked",
     "PaymentHeld",
     "PaymentStopped",

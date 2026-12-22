@@ -17,6 +17,10 @@ const LONGEST_TEXT = 4000;
 /** How many unfinished payments to remember, so that a retry continues the same one. */
 const REMEMBER = 1000;
 const TIMEOUT_MS = 10_000;
+/** How long to wait before we ask for a fresh allowance. */
+const RENEW_ALLOWANCE_MS = 600_000;
+const FROM_ALLOWANCE =
+  "Tillkeeper could not be reached, so this came from the owner's allowance for known payees.";
 
 export type PayeeSource = "user" | "known_list" | "tool_result" | "web_page" | "unknown";
 export type Outcome =
@@ -60,6 +64,11 @@ export class CannotPay extends Error {
     super(message);
     this.code = code;
   }
+}
+
+/** Tillkeeper or the signer cannot be reached. Nobody said no. */
+export class NoAnswer extends CannotPay {
+  override name = "NoAnswer";
 }
 
 /** A person said yes, but it took a while. We ask the seller for the price again. */
@@ -113,7 +122,8 @@ interface Asked {
 interface Approved {
   payment: Asked;
   retryKey: string;
-  answer: Answer;
+  /** Empty while we have only the allowance. */
+  answer?: Answer;
 }
 
 /** What one request is about, and the first thing that went wrong in it. */
@@ -155,6 +165,10 @@ export class Tillkeeper {
   readonly #fetch: typeof globalThis.fetch;
   #me: Record<string, unknown> | undefined;
   #unfinished: { same: string; retryKey: string }[] = [];
+  /** Payees for which the last answer was not a yes. The allowance is not for them. */
+  readonly #doubtful = new Set<string>();
+  #allowance: string | undefined;
+  #renewAt = Number.NEGATIVE_INFINITY;
 
   constructor(settings: Settings) {
     this.#settings = settings;
@@ -240,7 +254,7 @@ export class Tillkeeper {
       }
     });
     client.onAfterPaymentCreation(async ({ selectedRequirements, paymentPayload }) => {
-      const id = approved.get(selectedRequirements)?.answer.decision.decision_id;
+      const id = approved.get(selectedRequirements)?.answer?.decision.decision_id;
       approved.delete(selectedRequirements);
       if (id !== undefined) unreported.set(paymentPayload, id);
     });
@@ -277,14 +291,20 @@ export class Tillkeeper {
     if (purchase.late && fits(payment, purchase.late.payment)) return purchase.late;
     const retryKey =
       purchase.retryKey ?? this.#takeUnfinished(payment) ?? randomBytes(16).toString("hex");
+    const payee = payment.payee.toLowerCase();
     let first: Answer;
     let answer: Answer;
     try {
       this.#me ??= await this.#call("GET", "/v1/me");
       const body = { ...this.#me, ...payment, retry_key: retryKey };
       first = readAnswer(await this.#call("POST", "/v1/checks", body));
+      this.#doubtful.add(payee);
+      await this.#renewAllowance();
       answer = await this.#waitForPerson(first);
     } catch (error) {
+      if (error instanceof NoAnswer && this.#allowance && !this.#doubtful.has(payee)) {
+        return { payment, retryKey };
+      }
       this.#remember(payment, retryKey);
       throw error;
     }
@@ -295,9 +315,18 @@ export class Tillkeeper {
     if (answer.decision.decision !== "allow" || !answer.token) {
       throw new PaymentBlocked(answer.decision);
     }
+    this.#doubtful.delete(payee);
     const approved = { payment, retryKey, answer };
     if (first.decision.decision === "hold" && purchase.canAskAgain) throw new PriceTooOld(approved);
     return approved;
+  }
+
+  /** Get a fresh allowance now and then, while Tillkeeper can be reached. */
+  async #renewAllowance(): Promise<void> {
+    if (performance.now() < this.#renewAt) return;
+    this.#renewAt = performance.now() + RENEW_ALLOWANCE_MS;
+    const reply = await this.#call("GET", "/v1/allowance").catch(() => undefined);
+    if (reply) this.#allowance = typeof reply.allowance === "string" ? reply.allowance : undefined;
   }
 
   async #waitForPerson(first: Answer): Promise<Answer> {
@@ -325,7 +354,7 @@ export class Tillkeeper {
     return place < 0 ? undefined : this.#unfinished.splice(place, 1)[0]?.retryKey;
   }
 
-  #sign(offer: PaymentRequirements, approved?: Approved): Promise<Record<string, unknown>> {
+  async #sign(offer: PaymentRequirements, approved?: Approved): Promise<Record<string, unknown>> {
     if (!approved) throw new CannotPay("This payment was not checked");
     const payment = {
       network: offer.network,
@@ -334,9 +363,29 @@ export class Tillkeeper {
       amount: offer.amount,
       resource: approved.payment.resource ?? null,
       max_timeout_seconds: offer.maxTimeoutSeconds,
+      retry_key: approved.retryKey,
     };
     const url = `${this.#settings.signerUrl.replace(/\/$/, "")}/sign`;
-    return this.#send("The signer", url, "POST", {}, { token: approved.answer.token, payment });
+    if (approved.answer) {
+      return this.#send("The signer", url, "POST", {}, { token: approved.answer.token, payment });
+    }
+    try {
+      const body = { allowance: this.#allowance, payment };
+      const signed = await this.#send("The signer", url, "POST", {}, body);
+      const { nonce } = signed.authorization as { nonce: string };
+      const decision: Decision = {
+        decision: "allow",
+        decision_id: `dec_${nonce.slice(2, 26)}`,
+        reasons: [{ code: "from_allowance", text: FROM_ALLOWANCE }],
+        next_step: { action: "pay" },
+        scored_by: "allowance",
+      };
+      approved.answer = { decision, token: undefined };
+      return signed;
+    } catch (error) {
+      this.#remember(approved.payment, approved.retryKey);
+      throw error;
+    }
   }
 
   #call(method: string, path: string, body?: unknown): Promise<Record<string, unknown>> {
@@ -365,7 +414,10 @@ export class Tillkeeper {
       });
       text = await reply.text();
     } catch {
-      throw new CannotPay(`${who} did not answer`);
+      throw new NoAnswer(`${who} did not answer`);
+    }
+    if (reply.status >= 500) {
+      throw new NoAnswer(`${who} does not work right now: status ${reply.status}`);
     }
     try {
       const data = text ? JSON.parse(text) : {};

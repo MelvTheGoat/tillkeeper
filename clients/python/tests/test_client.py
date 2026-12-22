@@ -6,7 +6,7 @@ from datetime import timedelta
 
 import httpx
 import pytest
-from tillkeeper_client import CannotPay, PaymentBlocked, PaymentHeld, Tillkeeper
+from tillkeeper_client import CannotPay, NoAnswer, PaymentBlocked, PaymentHeld, Tillkeeper
 from tillkeeper_client.client import _SignedByTillkeeper
 from x402 import x402Client
 from x402.schemas import PaymentRequired, PaymentRequirements
@@ -140,6 +140,84 @@ async def test_a_yes_does_not_cover_a_worse_offer(world: World, change: dict[str
         await Patient(world, change).buy()
     assert not world.signed
     assert len(world.checks) == 2, "it is a new payment, with a check of its own"
+
+
+async def test_the_allowance_is_only_for_when_tillkeeper_is_down(
+    world: World, http: httpx.AsyncClient
+) -> None:
+    world.allowance = "al1.x.y"
+    await http.get(URL)
+    assert "allowance" not in world.signed[0]
+    world.core_is_down = True
+    reply = await http.get(URL)
+    assert reply.status_code == 200
+    paid = world.signed[1]
+    assert paid["allowance"] == "al1.x.y"
+    assert "token" not in paid
+    assert paid["payment"]["retry_key"] != world.signed[0]["payment"]["retry_key"]
+    await http.get(URL)
+    assert len({s["payment"]["retry_key"] for s in world.signed}) == 3, "each order is a new one"
+
+
+@pytest.mark.parametrize("status", [500, 502, 503])
+async def test_a_broken_tillkeeper_counts_as_down(
+    world: World, http: httpx.AsyncClient, status: int
+) -> None:
+    world.allowance = "al1.x.y"
+    await http.get(URL)
+    world.core_status = status
+    await http.get(URL)
+    assert "allowance" in world.signed[1]
+
+
+@pytest.mark.parametrize("answer", ["hold", "block"])
+async def test_a_no_stays_a_no_when_tillkeeper_goes_down(
+    world: World, http: httpx.AsyncClient, answer: str
+) -> None:
+    world.allowance = "al1.x.y"
+    world.answers = [answer]
+    with pytest.raises((PaymentHeld, PaymentBlocked)):
+        await http.get(URL)
+    world.core_is_down = True
+    with pytest.raises(NoAnswer):
+        await http.get(URL)
+    assert not world.signed
+
+
+async def test_nonsense_and_refusals_do_not_open_the_allowance(
+    world: World, http: httpx.AsyncClient
+) -> None:
+    world.allowance = "al1.x.y"
+    await http.get(URL)
+    world.core_talks_nonsense = True
+    with pytest.raises(CannotPay):
+        await http.get(URL)
+    assert len(world.signed) == 1
+
+
+async def test_a_payment_that_the_allowance_does_not_cover_goes_on_later(
+    world: World, http: httpx.AsyncClient
+) -> None:
+    world.allowance = "al1.x.y"
+    await http.get(URL)
+    world.core_is_down, world.signer_error = True, "not_in_allowance"
+    with pytest.raises(CannotPay) as caught:
+        await http.get(URL)
+    assert caught.value.code == "not_in_allowance"
+    world.core_is_down, world.signer_error = False, None
+    await http.get(URL)
+    assert world.signed[1]["token"] == f"token-{world.checks[1]['retry_key']}"
+
+
+async def test_the_program_gets_a_decision_for_a_payment_from_the_allowance(
+    world: World, keeper: Tillkeeper
+) -> None:
+    world.allowance = "al1.x.y"
+    await keeper.check(retry_key="first")
+    world.core_is_down = True
+    required = PaymentRequired(accepts=[PaymentRequirements.model_validate(world.offer())])
+    _, decision_id = await keeper.pay(required, URL)
+    assert decision_id == "dec_" + "5a" * 12
 
 
 @pytest.mark.parametrize("trouble", ["core_is_down", "core_talks_nonsense"])
