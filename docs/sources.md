@@ -32,6 +32,13 @@ Each fact was checked on 21 December 2026 against the source named. Check again 
 | Coinbase's public list of x402 sellers had 52,374 entries, and PayAI's had 24,043. Neither needs an account. | [Coinbase](https://api.cdp.coinbase.com/platform/v2/x402/discovery/resources), [PayAI](https://facilitator.payai.network/discovery/resources) |
 | Our own numbers from public blockchain data are on [this page](data.md). | `scripts/collect_payments.py` and `scripts/report_payments.py` |
 
+## Sanctions
+
+| Fact | Source |
+|---|---|
+| The US Treasury publishes its sanctions list as a file that anyone can download. The one of 18 December 2026 holds 1,065 wallet addresses, and 127 of them are in the form that Ethereum-style networks use. | [OFAC file](https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN_ADVANCED.XML), read by our own code |
+| The Treasury says that its listings of wallet addresses "are not likely to be exhaustive". | [OFAC question 562](https://ofac.treasury.gov/faqs/562) |
+
 ## Benchmarks
 
 | Fact | Source |

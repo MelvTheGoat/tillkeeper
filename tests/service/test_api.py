@@ -201,7 +201,7 @@ async def test_an_error_names_the_field_and_never_repeats_the_value(api: Api, pa
 
 async def test_unknown_pages_use_the_same_error_format(api: Api) -> None:
     assert error_of(await api.http.get("/nope")) is ErrorCode.NOT_FOUND
-    assert (await api.http.get("/health")).json() == {"status": "ok"}
+    assert (await api.http.get("/health")).json() == {"status": "ok", "sanctions_list": None}
 
 
 async def test_the_openapi_file_is_up_to_date() -> None:

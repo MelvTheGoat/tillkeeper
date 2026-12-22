@@ -38,6 +38,8 @@ class Facts:
     """The agent that is logged in."""
     policy: Policy
     stops: Stops = Stops()
+    payee_sanctioned: bool = False
+    """The payee is on the US sanctions list. No owner or person can allow it."""
     lines: tuple[Line, ...] = ()
     approved: bool = False
     """A person has said yes to this exact payment."""
@@ -110,6 +112,8 @@ def _stops(request: PaymentRequest, facts: Facts) -> Iterator[Finding]:
 
 
 def _payee(request: PaymentRequest, facts: Facts) -> Iterator[Finding]:
+    if facts.payee_sanctioned:
+        yield _block(ReasonCode.PAYEE_SANCTIONED)
     if request.payee in facts.policy.payees.blocked:
         yield _block(ReasonCode.PAYEE_BLOCKED)
     if facts.policy.payees.only_allowed and request.payee not in facts.policy.payees.allowed:

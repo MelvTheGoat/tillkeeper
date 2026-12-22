@@ -39,6 +39,7 @@ from tillkeeper.service.owner import (
     Stop,
     read_budget,
 )
+from tillkeeper.service.sanctions import loaded_list
 
 log = logging.getLogger("tillkeeper")
 
@@ -367,8 +368,8 @@ def make_app(settings: Settings | None = None) -> FastAPI:
     app.router.routes.append(Route("/mcp", mcp, include_in_schema=False))
 
     @app.get("/health", include_in_schema=False)
-    async def health(service: ServiceArg) -> dict[str, str]:
-        await service.pool.fetchval("SELECT 1")
-        return {"status": "ok"}
+    async def health(service: ServiceArg) -> dict[str, str | None]:
+        published = await loaded_list(service.pool)
+        return {"status": "ok", "sanctions_list": published.isoformat() if published else None}
 
     return app

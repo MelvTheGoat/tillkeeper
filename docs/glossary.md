@@ -82,6 +82,8 @@ Every technical term in this project, in one short line each. Terms are in alpha
 
 **Rule** — an exact check, such as "this payee is on the blocked list".
 
+**Sanctions list** — a government's list of people and companies that nobody may do business with.
+
 **Settle** — to find out what became of an allowed payment, then count it as spent or give its money back to the budget.
 
 **Signer** — the service that holds the wallet key and signs payments.

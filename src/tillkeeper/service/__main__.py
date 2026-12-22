@@ -14,10 +14,11 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from tillkeeper.contracts import TillkeeperError
 from tillkeeper.service.checks import Checks
-from tillkeeper.service.config import read_settings
-from tillkeeper.service.db import connect, migrate
+from tillkeeper.service.config import Settings, read_settings
+from tillkeeper.service.db import Pool, connect, migrate
 from tillkeeper.service.login import PersonCaller
 from tillkeeper.service.owner import OwnerActions, create_owner
+from tillkeeper.service.sanctions import keep_fresh
 from tillkeeper.service.settle import make_settler
 
 log = logging.getLogger("tillkeeper")
@@ -46,10 +47,17 @@ def new_keys(folder: Path) -> None:
 
 
 async def work() -> None:
-    """Settle old payments and close late holds, again and again."""
+    """Settle old payments, close late holds and keep the sanctions list fresh."""
     settings = read_settings()
     pool = await connect(settings.database_url, size=4)
     await migrate(pool)
+    async with asyncio.TaskGroup() as jobs:
+        jobs.create_task(settle_and_close(settings, pool))
+        jobs.create_task(keep_fresh(pool))
+
+
+async def settle_and_close(settings: Settings, pool: Pool) -> None:
+    """Settle old payments and close late holds, again and again."""
     async with httpx.AsyncClient(timeout=10) as http:
         settler = make_settler(pool, http, settings)
         checks = Checks(pool, settings.token_key)
@@ -95,7 +103,7 @@ def main() -> None:
     api.add_argument("--host", default="127.0.0.1")
     api.add_argument("--port", type=int, default=8400)
     api.add_argument("--workers", type=int, default=1)
-    commands.add_parser("worker", help="settle payments and close late holds")
+    commands.add_parser("worker", help="settle payments, close late holds, load sanctions")
     keys = commands.add_parser("new-keys", help="make the keys for a new installation")
     keys.add_argument("folder", type=Path)
     owner = commands.add_parser("create-owner", help="add an owner, with the password on stdin")

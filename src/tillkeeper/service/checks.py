@@ -29,11 +29,16 @@ from tillkeeper.contracts import (
 )
 from tillkeeper.contracts.token import hash_resource
 from tillkeeper.service import budget
-from tillkeeper.service.config import SIGNATURE_LIFE, TOKEN_LIFE, TOKEN_LIFE_AFTER_APPROVAL
+from tillkeeper.service.config import (
+    SIGNATURE_LIFE,
+    TOKEN_LIFE,
+    TOKEN_LIFE_AFTER_APPROVAL,
+)
 from tillkeeper.service.db import Connection, Pool, log_event
 from tillkeeper.service.leaks import hide
 from tillkeeper.service.login import AgentCaller, PersonCaller
 from tillkeeper.service.rules import Facts, Outcome, Stops, apply_rules, value_of
+from tillkeeper.service.sanctions import same_form
 
 CHECK_AGAIN = timedelta(seconds=15)
 DRY_RUN = "dry_run"
@@ -53,13 +58,19 @@ async def load_policy(connection: Connection, owner: str) -> Policy:
     return read_policy_once(text)
 
 
-async def load_stops(connection: Connection, owner: str) -> Stops:
-    """Return what the owner has stopped."""
-    rows = await connection.fetch("SELECT kind, target FROM stops WHERE owner = $1", owner)
-    by_kind: dict[str, set[str]] = {"all": set(), "agent": set(), "payee": set()}
+async def load_stops(connection: Connection, owner: str, payee: str) -> tuple[Stops, bool]:
+    """Return what the owner has stopped, and whether the payee is on the sanctions list."""
+    rows = await connection.fetch(
+        "SELECT kind, target FROM stops WHERE owner = $1"
+        " UNION ALL SELECT 'sanctioned', address FROM sanctioned WHERE address = $2",
+        owner,
+        same_form(payee),
+    )
+    by_kind: dict[str, set[str]] = {k: set() for k in ("all", "agent", "payee", "sanctioned")}
     for row in rows:
         by_kind[row["kind"]].add(row["target"])
-    return Stops(bool(by_kind["all"]), by_kind["agent"], by_kind["payee"])
+    stops = Stops(bool(by_kind["all"]), by_kind["agent"], by_kind["payee"])
+    return stops, bool(by_kind["sanctioned"])
 
 
 def _hidden(request: PaymentRequest) -> dict[str, Any]:
@@ -208,12 +219,14 @@ class Checks:
         approved: bool,
     ) -> Outcome:
         lines = await budget.read_lines(connection, agent.owner, agent.agent, policy, now)
+        stops, sanctioned = await load_stops(connection, agent.owner, request.payee)
         facts = Facts(
             now=now,
             owner=agent.owner,
             agent=agent.agent,
             policy=policy,
-            stops=await load_stops(connection, agent.owner),
+            stops=stops,
+            payee_sanctioned=sanctioned,
             lines=tuple(lines),
             approved=approved,
         )
