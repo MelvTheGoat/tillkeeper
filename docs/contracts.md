@@ -76,6 +76,7 @@ There is one limit. An agent that leaves out a warning gets the score of an agen
 | Decision | Next step | What the agent does |
 |---|---|---|
 | `allow` | `pay` | Gives the approval token to the signer. |
+| `allow` | `get_new_quote` | Only after a hold, if the offer has run out by then. Asks the seller again, and pays only the same payee and no more than `max_amount`. |
 | `hold` | `wait` | Asks again at `check_again_at`. This is a normal answer, not an error. |
 | `block` | `stop` | Does not pay. |
 | `block` | `ask_lower_price` | May ask the seller for a price of `max_amount` or less. |
@@ -90,10 +91,17 @@ An allowed payment comes with a token. The signer signs a payment only with a va
 
 - It looks like `tk1.<payload>.<signature>`. Both parts are base64url, a way to write bytes as plain text.
 - The signature is Ed25519, a common public-key method. There is no setting to change the method, so nobody can ask for a weaker one.
-- It names the exact network, token, payee and amount. It holds a hash of the resource address, because an address can contain private data.
+- It names the exact network, token and payee, and the highest amount. It holds a hash of the resource address, because an address can contain private data.
+- The signer also signs a lower amount, as a seller can lower its price while a person thinks. The budget still counts the approved amount.
 - It expires quickly and works once.
 
+Send the payment's `retry_key` to the signer too. It never signs twice for the same key.
+
 `tests/data/tokens.json` has good and bad examples for anyone who writes their own reader. [Decision 0004](decisions/0004-approval-token.md) explains the choices.
+
+## Allowance
+
+For the time when Tillkeeper cannot be reached, an owner can allow small payments to known payees. The agent then gives the signer an allowance in place of a token. It looks like `al1.<payload>.<signature>`, is signed in the same way and works for one hour. It names the agent, the network, the token, up to 40 payees, the most for one payment and the most for a whole day. The signer counts what was spent. [More about it](holds.md#if-tillkeeper-is-down).
 
 ## Policy file
 
@@ -103,7 +111,8 @@ The owner writes the policy as a TOML file, a simple text format for settings. S
 - At least one time limit is required.
 - Limits for one agent can only tighten the owner's limits. An agent with a parent also uses up the parent's budget.
 - `approval_above` for one agent works the same way: a person must say yes above the lowest amount that applies.
-- If Tillkeeper is down, nothing is paid unless the owner sets a small allowance for known payees.
+- If Tillkeeper is down, nothing is paid unless the owner sets [a small allowance](holds.md#if-tillkeeper-is-down) for known payees.
+- `[costs]` says what mistakes cost you, and so [when a person is asked](holds.md).
 
 ## Errors
 

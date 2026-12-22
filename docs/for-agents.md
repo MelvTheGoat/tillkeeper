@@ -23,9 +23,9 @@ A key belongs to one agent. It can ask, but it cannot change a limit or approve 
 | Answer | What it means | What the agent does |
 |---|---|---|
 | `allow` | The money is set aside for 60 seconds | Give `approval_token` to the signer, which signs this one payment |
-| `hold` | A person must say yes first | Ask for the same decision again at `next_step.check_again_at` |
+| `hold` | A person must say yes first | Ask for the same decision again at `next_step.check_again_at`. After a yes, ask the seller for the price again. Pay only if the payee is the same and the price is not higher |
 | `block` | Do not pay | Stop. If `next_step.action` is `ask_lower_price`, a price up to `max_amount` could be allowed. |
-| An error, or no answer | Nothing was decided | Do not pay |
+| An error, or no answer | Nothing was decided | Do not pay. Our libraries can use [an allowance](holds.md#if-tillkeeper-is-down) if the owner set one |
 
 Every new payment needs its own `retry_key`. Send the same key again only to repeat the same request, for example after a lost answer. It then counts as one payment.
 

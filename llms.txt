@@ -9,6 +9,7 @@ Rules for an agent: ask before every payment. Pay only after "allow". After "hol
 - [For agents](docs/for-agents.md): the MCP tools, the command line tool, the API and what to do with each answer
 - [Pay with x402](docs/x402.md): the Python and TypeScript libraries, and the gateway for agents that cannot change their code
 - [Run it](docs/service.md): start the service on one machine, make an owner and a key
+- [Holds](docs/holds.md): when a person is asked, what an answer counts for, webhooks, and what happens when Tillkeeper is down
 
 ## Formats
 

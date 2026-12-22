@@ -30,14 +30,22 @@ asset = "0x036CbD53842c5426634e7929541eC2318f3dCF7e"
 [risk]
 act = true
 
+# What mistakes cost you, in your currency. It decides when a person is asked about a high risk.
+# Leave a line out to use our number. docs/holds.md explains them.
+[costs]
+stopped_task = "7.90"
+
 # Warnings never stop a payment. The worker looks once an hour.
 [warnings]
 budget_chance = 0.5
 slow_drain_days = 100
 
-# If Tillkeeper cannot be reached, nothing is paid, unless you turn this on.
+# If Tillkeeper cannot be reached, nothing is paid, unless you turn this on. Then your agents may
+# pay payees that they know. The total is for all of them together, in any 24 hours.
 [when_down]
 allow_known_payees = false
+per_payment = "0.05"
+total = "1.00"
 
 # Extra limits for one agent. They can only be tighter than the limits above.
 [agents.research-bot]

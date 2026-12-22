@@ -20,7 +20,7 @@ budget_chance = 0.5    # Warn if a budget will run out within 24 hours with at l
 slow_drain_days = 100  # Expect about one false slow-drain warning per agent in this many days. 0 turns them off.
 ```
 
-**A warning never stops a payment.** Nothing sends the warnings to a person yet. That comes with milestone 10.
+**A warning never stops a payment.** A [webhook](holds.md#webhooks) can send warnings to your own systems.
 
 ## The forecast
 

@@ -6,6 +6,8 @@ Every technical term in this project, in one short line each. Terms are in alpha
 
 **Agent** — software that uses an AI model to choose and carry out its own steps, including payments.
 
+**Allowance** — a signed note that lets the signer pay a few known payees a little while Tillkeeper cannot be reached.
+
 **AP2** — Agent Payments Protocol, a way for a person to sign what an agent may buy.
 
 **API** — a way for one program to ask another program to do something.
@@ -39,6 +41,8 @@ Every technical term in this project, in one short line each. Terms are in alpha
 **EIP-3009** — a standard for a signed note that lets anyone move a set amount of a token to a set address, once, until a set time. x402 pays with these notes.
 
 **Exit code** — the number that a command gives back when it ends. Scripts use it to see how it went.
+
+**Expected cost** — what an answer costs on average: each thing that can go wrong, times how likely it is.
 
 **Expected loss** — the chance of a loss times the amount.
 
@@ -125,6 +129,8 @@ Every technical term in this project, in one short line each. Terms are in alpha
 **USDC** — a digital token meant to be worth one US dollar.
 
 **Wallet** — the address and key that hold and send digital money.
+
+**Webhook** — a message that a service sends to a web address of yours when something happens.
 
 **Worker** — a program that runs in the background and does regular jobs, such as settling payments.
 

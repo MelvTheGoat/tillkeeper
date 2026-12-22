@@ -1,6 +1,6 @@
 # Facts we rely on
 
-Each fact was checked on 21 December 2026 against the source named. Check again before you rely on one.
+Each fact was checked on 21 or 22 December 2026 against the source named. Check again before you rely on one.
 
 ## Protocols and packages
 
@@ -38,6 +38,18 @@ Each fact was checked on 21 December 2026 against the source named. Check again 
 |---|---|
 | The US Treasury publishes its sanctions list as a file that anyone can download. The one of 18 December 2026 holds 1,065 wallet addresses, and 127 of them are in the form that Ethereum-style networks use. | [OFAC file](https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN_ADVANCED.XML), read by our own code |
 | The Treasury says that its listings of wallet addresses "are not likely to be exhaustive". | [OFAC question 562](https://ofac.treasury.gov/faqs/562) |
+
+## What a person's time costs
+
+| Fact | Source |
+|---|---|
+| Employers in US private industry paid $47.39 on average for each hour that somebody worked in September 2026, with wages and benefits. That is $0.79 a minute. | [US Bureau of Labor Statistics](https://www.bls.gov/news.release/ecec.htm), released on 16 December 2026 |
+
+## Webhooks
+
+| Fact | Source |
+|---|---|
+| Standard Webhooks 1.0.0 names the three headers and says how a message is signed. | [Specification](https://github.com/standard-webhooks/standard-webhooks/blob/main/spec/standard-webhooks.md) |
 
 ## Benchmarks
 

@@ -26,7 +26,8 @@ It also forecasts what each agent will spend, and warns the owner before a budge
 | [Simulator with 12 attacks](docs/simulator.md) | Works. Its results are always labelled as simulated |
 | [Benchmarks](docs/benchmarks.md) | Work for limits, exact rules and the risk model |
 | [Risk model](docs/models.md) | Works. It learned only from simulated payments |
-| [Forecast, slow-drain test and payee trust score](docs/forecast.md) | Work. Nothing sends the warnings to a person yet |
+| [Forecast, slow-drain test and payee trust score](docs/forecast.md) | Work |
+| [Holds, costs, webhooks and downtime](docs/holds.md) | Work. There is no web page for people yet |
 | Website | Planned |
 
 ## The problem

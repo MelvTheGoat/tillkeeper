@@ -12,7 +12,7 @@ This makes new keys in `.local`, then starts five parts:
 |---|---|---|
 | API | Checks payments and keeps the budgets | `127.0.0.1:8400` |
 | Signer | Holds the wallet key and signs approved payments | `127.0.0.1:8401` |
-| Worker | Gives back money for payments that never happened, closes holds that nobody answered, loads the [sanctions list](decisions/0013-sanctions-list.md), and [warns the owner](forecast.md) about budgets and slow drains | none |
+| Worker | Gives back money for payments that never happened, closes holds that nobody answered, loads the [sanctions list](decisions/0013-sanctions-list.md), [warns the owner](forecast.md) about budgets and slow drains, and sends [webhooks](holds.md#webhooks) | none |
 | Postgres | The database | `127.0.0.1:55432` |
 | Redis | Counts requests for the rate limits | `127.0.0.1:56379` |
 
@@ -24,7 +24,7 @@ The passwords in `compose.yaml` are public. Never use that file on a server.
 make smoke
 ```
 
-This creates a new owner and an agent, gets one payment approved, and then tries to pay in ways that must fail: with no token, a made-up token, a changed token, another payee, another amount, and the same token 100 times at once. It also tries to use the agent's key to do what only a person may do. Every line must say `ok`.
+This creates a new owner and an agent, gets one payment approved, and then tries to pay in ways that must fail: with no token, a made-up token, a changed token, another payee, a higher amount, and the same token 100 times at once. It also tries to use the agent's key to do what only a person may do. Every line must say `ok`.
 
 ## Create your own owner
 
@@ -51,7 +51,7 @@ There are two kinds of caller, and they cannot do each other's work:
 | Who | Can do |
 |---|---|
 | An agent, with its key | Ask for a check, read its own decisions, budget and [forecast](forecast.md), look up a payee, report what happened |
-| A person, after logging in | Everything else: answer holds, read warnings, change the policy, use the stop switches, make and revoke agent keys |
+| A person, after logging in | Everything else: [answer holds](holds.md), read warnings, add webhooks, change the policy, use the stop switches, make and revoke agent keys |
 
 A login lasts 12 hours. A key is shown once. We store only a hash of it, which is a one-way code that cannot be turned back into the key.
 
@@ -60,8 +60,10 @@ A login lasts 12 hours. A key is shown once. We store only a hash of it, which i
 1. The same retry key as before gets the same answer as before.
 2. Exact rules run: who is asking, stop switches, the payee, the US sanctions list, the asset, the end time of the offer, a [repeat of a payment that did go through](decisions/0015-benchmarks-and-repeats.md), secrets or personal data in the text, and every limit.
 3. The [risk model](models.md) compares the payment with everything this agent did before, and gives it a chance of loss.
-4. If a rule or a very high risk blocks the payment, the answer is `block`. If the payment is above the approval limit, or its risk is high, the answer is `hold`, and a person must say yes. Everything runs again after the yes. A person can say yes to a high risk, but not to a broken rule.
+4. If a rule stops the payment, the answer is `block`. If it is above the approval limit, the answer is `hold`, and a person must say yes. If only the risk is high, Tillkeeper picks [the answer that is expected to cost least](holds.md). Everything runs again after a person's yes. A person can say yes to a high risk, but not to a broken rule.
 5. If all is fine, the money is set aside and the answer is `allow`, with a token that works once and for 60 seconds.
+
+If the service cannot be reached, nothing is paid. An owner can [allow a little for that time](holds.md#if-tillkeeper-is-down).
 
 A decision with `"scored_by": "model"` has a `risk_score` from 0 to 1, and an `expected_loss`: that chance times the amount. `"scored_by": "rules"` means that the model could not be used, and only the exact rules decided.
 
@@ -94,5 +96,4 @@ The program that sends the checks ran on the same machine and used some of its p
 ## What is missing
 
 - It does not run in the cloud yet.
-- Nothing tells a person that a payment is waiting or that there is a warning. They have to look.
-- If Tillkeeper is down, nothing gets paid. The setting `when_down` is read but does nothing yet.
+- There is no web page for people yet. They answer holds through the API.
