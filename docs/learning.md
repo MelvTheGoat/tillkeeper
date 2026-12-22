@@ -43,7 +43,7 @@ If a person says that a payment was wrong, the payee also gets a bad mark at onc
 make trainer
 ```
 
-This starts a part that trains once a week. It does nothing if there are fewer than 20 new lessons.
+This starts a part that trains once a week. It does nothing if there are fewer than 20 new lessons. It needs 8 GB of memory while it trains. The first time took 25 minutes on our machine with 4 cores, because it simulates the worlds first.
 
 - **Real lessons are added to the simulated payments.** They do not replace them, because there are few of them. One lesson that we fully believe counts about as much as one simulated attack.
 - **The model learns from what it saw then.** With every decision, the service saves the numbers that the model used. So training cannot use anything that was only known later, and it cannot work a number out in another way than the live service does.

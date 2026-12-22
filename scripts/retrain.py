@@ -1,7 +1,7 @@
 """Train a new risk model on what became of real payments, and let it run in silence.
 
 It reads the database in TILLKEEPER_DATABASE_URL. The first run simulates the worlds that it trains
-on, which takes about ten minutes. Later runs take a few minutes. With --every-days it keeps going.
+on, which can take half an hour. Later runs take a few minutes. With --every-days it keeps going.
 """
 
 import argparse
