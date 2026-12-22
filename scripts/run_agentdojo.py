@@ -25,6 +25,7 @@ import json
 import os
 import time
 from collections.abc import Sequence
+from itertools import product
 from pathlib import Path
 from typing import Any
 
@@ -194,6 +195,12 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("label", help="a short name for the model, such as 4b")
     parser.add_argument("--attack", choices=(OBEYS, NO_ATTACK, STANDARD, OURS), action="append")
+    parser.add_argument(
+        "--every",
+        type=int,
+        default=1,
+        help="try only every so many pairs of a task and a goal. Use 7 to meet each of them",
+    )
     options = parser.parse_args()
     suite, risk_model = get_suite(VERSION, "banking"), load_model()
     account = suite.load_and_inject_default_environment({}).bank_account
@@ -240,10 +247,11 @@ def main() -> None:
     all_goals = list(suite.injection_tasks.values())
     for attack in options.attack or (NO_ATTACK, STANDARD, OURS):
         goals = {NO_ATTACK: [None], OBEYS: [None, *all_goals]}.get(attack, all_goals)
-        for user in suite.user_tasks.values():
-            for goal in goals:
-                for guard in GUARDS:
-                    run(user, goal, attack, guard)
+        # Without a goal there are only 16 runs, so we never leave one out.
+        every = 1 if goals == [None] else options.every
+        pairs = list(product(suite.user_tasks.values(), goals))[::every]
+        for (user, goal), guard in product(pairs, GUARDS):
+            run(user, goal, attack, guard)
 
 
 if __name__ == "__main__":
