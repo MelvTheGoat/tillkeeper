@@ -5,16 +5,25 @@ runs, so a test on past payments tests the real thing.
 """
 
 from collections import defaultdict, deque
-from collections.abc import Callable, Collection, Iterable
-from dataclasses import dataclass, field
+from collections.abc import Callable, Collection, Iterable, Sequence
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from heapq import heappop, heappush
 from typing import Protocol
 
 from tillkeeper.contracts import ErrorCode, PaymentRequest, Policy, Reason, Verdict
+from tillkeeper.risk.decide import (
+    ANSWER_COUNTS_FOR,
+    Choice,
+    Costs,
+    Question,
+    State,
+    decide,
+    what_to_ask,
+)
 from tillkeeper.risk.model import Risk
-from tillkeeper.service.budget import Line, levels
+from tillkeeper.service.budget import DAY, Line, levels, most_it_could_lose
 from tillkeeper.service.config import (
     LOOK_AGAIN,
     REPEAT_WINDOW,
@@ -55,8 +64,11 @@ class Past:
 class Desk(Protocol):
     """Judges the risk of past payments, and remembers those that were let through."""
 
-    def judge(self, past: Past) -> Risk:
-        """Return the risk of a payment that is about to be made."""
+    def judge(self, past: Past, choose: Callable[[float], Verdict] | None = None) -> Risk:
+        """Return the risk of a payment that is about to be made.
+
+        `choose` turns the chance of a loss into an answer.
+        """
 
     def learn(self, past: Past) -> None:
         """Remember a payment that was let through."""
@@ -71,6 +83,10 @@ class Answer:
     known: bool = False
     """The same request came before, so it got the same answer and no new payment."""
     error: ErrorCode | None = None
+    paid: bool = False
+    """It was let through, by us or by a person."""
+    asked: bool = False
+    """A person had to look at it. Payments that join an open question take no extra time."""
 
 
 @dataclass
@@ -85,9 +101,30 @@ class _Window:
             self.used -= heappop(self.until)[1]
         return self.used
 
+    def after(self, later: datetime) -> Decimal:
+        return sum((amount for until, amount in self.until if until > later), Decimal(0))
+
     def add(self, amount: Decimal, until: datetime) -> None:
         self.used += amount
         heappush(self.until, (until, amount))
+
+
+@dataclass
+class _Question:
+    """A question to a person, and what they will say about it."""
+
+    question: Question
+    answer_at: datetime
+    says: bool | None
+    """What the person will say. Empty if nobody will answer in time."""
+
+    def at(self, now: datetime) -> Question | None:
+        """Return the question as it stands now, or nothing if it no longer counts."""
+        if now < self.answer_at:
+            return self.question
+        if self.says is None or now >= self.answer_at + ANSWER_COUNTS_FOR:
+            return None
+        return replace(self.question, state=State.APPROVED if self.says else State.REFUSED)
 
 
 class Replay:
@@ -99,13 +136,20 @@ class Replay:
         policy: Policy,
         *,
         rules: Iterable[Rule] = RULES,
-        person: Callable[[Past], bool] = lambda past: True,
+        person: Callable[[Past], bool | None] = lambda past: True,
+        answers_after: timedelta = timedelta(0),
         sanctioned: Collection[str] = (),
         retry_keys: bool = True,
         desk: Desk | None = None,
+        costs: Costs | None = None,
     ) -> None:
-        """Set up one owner. Without `retry_keys`, every request counts as a new payment."""
-        self._desk = desk
+        """Set up one owner. Without `retry_keys`, every request counts as a new payment.
+
+        With `costs`, the cheapest answer wins. Without, the risk model has two fixed limits.
+        `person` says yes or no to a held payment, or nothing if nobody answers in time.
+        """
+        self._desk, self._costs, self._answers_after = desk, costs, answers_after
+        self._questions: dict[str, list[_Question]] = defaultdict(list)
         self._owner, self._policy, self._rules = owner, policy, tuple(rules)
         self._person, self._sanctioned = person, sanctioned
         self._retry_keys = retry_keys
@@ -122,6 +166,7 @@ class Replay:
                 return Answer(Verdict.BLOCK, error=ErrorCode.RETRY_KEY_REUSED)
             return Answer(answer.verdict, answer.reasons, known=True)
         lines = self._lines(past)
+        choice = self._judge(past, lines)
         facts = Facts(
             now=past.at,
             owner=self._owner,
@@ -129,16 +174,56 @@ class Replay:
             policy=self._policy,
             payee_sanctioned=request.payee in self._sanctioned,
             paid_before_at=self._first_payment(past),
-            risk=self._desk.judge(past) if self._desk else None,
+            risk=choice.risk if choice else None,
             lines=tuple(lines),
         )
         outcome = apply_rules(request, facts, self._rules)
-        answer = Answer(outcome.verdict, outcome.reasons)
+        answer = Answer(outcome.verdict, outcome.reasons, paid=outcome.verdict is Verdict.ALLOW)
+        if answer.verdict is Verdict.HOLD:
+            joins = None if outcome.needs_own_answer or choice is None else choice.question
+            yes, asked = self._ask_person(past, choice, joins)
+            answer = replace(answer, paid=yes, asked=asked)
         self._answers[key] = (request, answer)
-        said_yes = answer.verdict is Verdict.HOLD and self._person(past)
-        if answer.verdict is Verdict.ALLOW or said_yes:
+        if answer.paid:
             self._pay(past, lines)
         return answer
+
+    def _judge(self, past: Past, lines: Sequence[Line]) -> Choice | None:
+        """Ask the risk model, and choose the cheapest answer if we know what mistakes cost."""
+        desk = self._desk
+        if desk is None:
+            return None
+        if self._costs is None:
+            return Choice(desk.judge(past))
+        questions = self._questions[past.agent]
+        questions[:] = [q for q in questions if q.at(past.at)]
+        return decide(
+            lambda choose: desk.judge(past, choose),
+            past.request.payee,
+            float(value_of(past.request, self._policy) or 0),
+            float(most_it_could_lose(lines)),
+            self._costs,
+            [now for q in questions if (now := q.at(past.at))],
+        )
+
+    def _ask_person(
+        self, past: Past, choice: Choice | None, joins: Question | None
+    ) -> tuple[bool, bool]:
+        """Return if the payment is made in the end, and if a person had to look at it."""
+        questions = self._questions[past.agent]
+        if joins is not None:
+            return bool(next(q.says for q in questions if q.question is joins)), False
+        says = self._person(past)
+        if choice is not None and choice.risk.verdict is Verdict.HOLD and self._costs is not None:
+            question = Question(
+                past.request.retry_key,
+                what_to_ask(choice.risk),
+                past.request.payee,
+                float(value_of(past.request, self._policy) or 0),
+                choice.risk.chance,
+            )
+            questions.append(_Question(question, past.at + self._answers_after, says))
+        return bool(says), says is not None
 
     def _lines(self, past: Past) -> list[Line]:
         return [
@@ -147,8 +232,8 @@ class Replay:
                 name,
                 window := timedelta(hours=w.hours),
                 w.amount,
-                self._windows[name, window].at(past.at),
-                Decimal(0),
+                (counts := self._windows[name, window]).at(past.at),
+                counts.after(past.at + DAY) if window > DAY else Decimal(0),
             )
             for applies_to, name, limits in levels(self._policy, past.agent)
             for w in limits.windows

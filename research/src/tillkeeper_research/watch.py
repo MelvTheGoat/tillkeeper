@@ -2,11 +2,11 @@
 
 import heapq
 from collections import defaultdict
-from collections.abc import Iterable, Iterator, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import replace
 from itertools import count
 
-from tillkeeper.contracts import Policy
+from tillkeeper.contracts import Policy, Verdict
 from tillkeeper.replay import Past
 from tillkeeper.risk.memory import (
     NO_PAYEE_FACTS,
@@ -96,10 +96,10 @@ class ModelDesk:
         """Set up the desk. With `outside` it also uses the chain and other owners."""
         self._model, self._watcher, self._outside = model, watcher, outside
 
-    def judge(self, past: Past) -> Risk:
+    def judge(self, past: Past, choose: Callable[[float], Verdict] | None = None) -> Risk:
         """Return the risk of a payment that is about to be made."""
         asked = self._watcher.look(past)
-        return self._model.judge(*(asked if self._outside else alone(asked)))
+        return self._model.judge(*(asked if self._outside else alone(asked)), choose)
 
     def learn(self, past: Past) -> None:
         """Remember a payment that was let through."""

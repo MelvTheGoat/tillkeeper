@@ -4,10 +4,12 @@ import random
 from collections.abc import Callable
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from typing import Any, cast
 
 import pytest
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from tests.service.conftest import AGENT, HELPER, POLICY
+from tests.service.conftest import AGENT, HELPER, PERSON, POLICY
 from tillkeeper.contracts import (
     ErrorCode,
     PaymentRequest,
@@ -18,7 +20,9 @@ from tillkeeper.contracts import (
     read_policy,
 )
 from tillkeeper.replay import Answer, Past, Replay
-from tillkeeper.risk.model import Risk
+from tillkeeper.risk.decide import costs_for
+from tillkeeper.risk.explain import Covers
+from tillkeeper.risk.model import Risk, RiskModel
 from tillkeeper.service import budget
 from tillkeeper.service.checks import Checks
 from tillkeeper.service.db import Pool
@@ -90,7 +94,8 @@ class Desk:
     def __init__(self) -> None:
         self.learned: list[int] = []
 
-    def judge(self, past: Past) -> Risk:
+    def judge(self, past: Past, choose: Callable[[float], Verdict] | None = None) -> Risk:
+        assert choose is None, "without costs, the model decides alone"
         large = past.request.amount > 100_000
         reasons = (make_reason(ReasonCode.MODEL_RISK),)
         return Risk(0.9, Verdict.HOLD, reasons) if large else Risk(0.1)
@@ -155,3 +160,69 @@ async def test_the_live_service_gives_the_same_answers(
         assert answer.verdict is live.decision, (n, request, live.reasons, answer.reasons)
         assert answer.known or answer.reasons[:3] == live.reasons or not answer.reasons
         made.append((past, live.decision_id))
+
+
+class TaskModel:
+    """A risk model that reads the chance, and what is odd, from the task: "0.4 payee"."""
+
+    def judge(
+        self,
+        request: PaymentRequest,
+        _memory: Any,
+        _around: Any,
+        choose: Callable[[float], Verdict],
+    ) -> Risk:
+        chance, odd = str(request.task).split()
+        risk = Risk(float(chance), choose(float(chance)))
+        if risk.verdict is Verdict.ALLOW:
+            return risk
+        reasons = (make_reason(ReasonCode.MODEL_RISK),)
+        return replace(risk, reasons=reasons, points_at=frozenset({Covers(odd)}))
+
+
+class TaskDesk:
+    """The same model for the replay."""
+
+    def judge(self, past: Past, choose: Callable[[float], Verdict] | None = None) -> Risk:
+        assert choose is not None
+        return TaskModel().judge(past.request, None, None, choose)
+
+    def learn(self, past: Past) -> None:
+        """Remember nothing."""
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("seed", range(6))
+async def test_the_live_service_asks_the_same_questions(
+    pool: Pool, token_key: Ed25519PrivateKey, pay: Pay, seed: int
+) -> None:
+    """A person answers each question five payments later. They like the first shop only."""
+    rng = random.Random(seed)  # noqa: S311 - only picks test payments
+    policy, shops = read_policy(POLICY), SHOPS[:2]
+    checks = Checks(pool, token_key, cast(RiskModel, TaskModel()))
+    keeper = Replay(
+        "acme",
+        policy,
+        person=lambda past: past.request.payee == shops[0],
+        answers_after=timedelta(seconds=4.5),
+        desk=TaskDesk(),
+        costs=costs_for(policy),
+    )
+    waiting: dict[int, tuple[str, bool]] = {}
+    seen = set()
+    for n in range(60):
+        if n in waiting:
+            decision_id, yes = waiting.pop(n)
+            await checks.answer(PERSON, decision_id, approve=yes)
+        task = rng.choice(("0.01 payee", "0.4 payee", "0.4 agent", "0.97 payee"))
+        request = pay(rng.choice((0.01, 0.02)), payee=rng.choice(shops), task=task)
+        questions = await pool.fetchval("SELECT count(*) FROM questions")
+        live = await checks.check(AGENT, request)
+        answer = keeper.ask(Past(NOON + timedelta(seconds=n), "research-bot", request))
+        assert answer.verdict is live.decision, (n, request, live.reasons, answer.reasons)
+        new = await pool.fetchval("SELECT count(*) FROM questions") > questions
+        assert answer.asked == new
+        if new:
+            waiting[n + 5] = (live.decision_id, request.payee == shops[0])
+        seen.add((task, live.decision, new))
+    assert len(seen) > 6, "the test must see many different cases"
