@@ -1,5 +1,6 @@
 """Rules, holds, approvals and retries."""
 
+import asyncio
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -18,8 +19,9 @@ from tillkeeper.contracts import (
     read_token,
 )
 from tillkeeper.contracts.token import hash_resource
+from tillkeeper.service import budget
 from tillkeeper.service.checks import Checks
-from tillkeeper.service.db import Pool
+from tillkeeper.service.db import Connection, Pool
 from tillkeeper.service.owner import OwnerActions, Stop, StopKind
 
 pytestmark = pytest.mark.anyio
@@ -281,3 +283,20 @@ async def test_the_log_cannot_be_changed(checks: Checks, pay: Pay, pool: Pool) -
     for change in ("UPDATE events SET kind = 'x'", "DELETE FROM events", "TRUNCATE events"):
         with pytest.raises(Exception, match="only be added to"):
             await pool.execute(change)
+
+
+async def test_the_clock_is_read_after_the_lock(pool: Pool) -> None:
+    """Else two payments could each miss the other in the same window."""
+    async with pool.acquire() as first, pool.acquire() as second:
+        async with first.transaction():
+            await budget.lock_owner(first, "acme")
+            waiting = asyncio.create_task(_lock_in_a_transaction(second))
+            await asyncio.sleep(0.2)
+            assert not waiting.done()
+            released_at = await first.fetchval("SELECT clock_timestamp()")
+        assert await waiting >= released_at
+
+
+async def _lock_in_a_transaction(connection: Connection) -> datetime:
+    async with connection.transaction():
+        return await budget.lock_owner(connection, "acme")

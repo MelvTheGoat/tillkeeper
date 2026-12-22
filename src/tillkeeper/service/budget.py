@@ -8,12 +8,12 @@ long as the window, the last payment let through in it was checked against all t
 """
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Literal
 
-from tillkeeper.contracts import BudgetLeft, Policy
+from tillkeeper.contracts import BudgetLeft, ErrorCode, Policy, TillkeeperError
 from tillkeeper.contracts.policy import Limits
 from tillkeeper.service.db import Connection
 
@@ -49,12 +49,25 @@ class Line:
             return self.limit * -(-DAY // self.window)
         return max(Decimal(0), self.limit - self.still_counts_tomorrow)
 
+    def after(self, amount: Decimal) -> "Line":
+        """Return the line as it will be once this much more is set aside."""
+        return replace(self, used=self.used + amount)
+
     def show(self) -> BudgetLeft:
         """Write it for a decision."""
         hours = int(self.window.total_seconds() // 3600)
         return BudgetLeft(
-            applies_to=self.applies_to, window_hours=hours, limit=self.limit, left=self.left
+            applies_to=self.applies_to,
+            window_hours=hours,
+            limit=self.limit,
+            left=_without_zeros(self.left),
         )
+
+
+def _without_zeros(amount: Decimal) -> Decimal:
+    """Write 2.500000 as 2.5, but keep 100 as 100."""
+    whole = amount.to_integral_value()
+    return whole if whole == amount else amount.normalize()
 
 
 def levels(policy: Policy, agent: str) -> list[tuple[AppliesTo, str | None, Limits]]:
@@ -71,10 +84,16 @@ def levels(policy: Policy, agent: str) -> list[tuple[AppliesTo, str | None, Limi
 async def lock_owner(connection: Connection, owner: str) -> datetime:
     """Let one budget change at a time happen for this owner, and return the time.
 
-    The time comes from the database and is read after the lock, so all servers agree on it.
+    The time comes from the database, so all servers agree on it. The inner query waits for the
+    lock, and only then does the outer one read the clock.
     """
-    await connection.execute("SELECT 1 FROM owners WHERE owner = $1 FOR NO KEY UPDATE", owner)
-    now: datetime = await connection.fetchval("SELECT clock_timestamp()")
+    now: datetime | None = await connection.fetchval(
+        "SELECT clock_timestamp() FROM"
+        " (SELECT 1 FROM owners WHERE owner = $1 FOR NO KEY UPDATE) AS locked",
+        owner,
+    )
+    if now is None:
+        raise TillkeeperError(ErrorCode.NOT_FOUND)
     return now
 
 

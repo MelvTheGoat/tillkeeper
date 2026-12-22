@@ -2,7 +2,9 @@
 
 import hashlib
 import secrets
+from dataclasses import dataclass
 from datetime import datetime, timedelta
+from decimal import Decimal
 from functools import lru_cache
 from typing import Any
 
@@ -10,6 +12,7 @@ import asyncpg
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from tillkeeper.contracts import (
+    BudgetLeft,
     Decision,
     ErrorCode,
     NextAction,
@@ -121,6 +124,22 @@ def _next_step(request: PaymentRequest, policy: Policy, outcome: Outcome) -> Nex
     return NextStep(action=NextAction.ASK_LOWER_PRICE, max_amount=units)
 
 
+@dataclass(frozen=True)
+class Judged:
+    """What the rules think of one request."""
+
+    request: PaymentRequest
+    outcome: Outcome
+    lines: tuple[budget.Line, ...]
+    """How much of each limit was used before this payment."""
+
+
+def _left_after(judged: Judged, policy: Policy) -> tuple[BudgetLeft, ...]:
+    """Say what is left of each limit once this payment is set aside."""
+    amount = value_of(judged.request, policy) or Decimal(0)
+    return tuple(line.after(amount).show() for line in judged.lines)
+
+
 class Checks:
     """Everything that can happen to a payment request."""
 
@@ -145,12 +164,12 @@ class Checks:
                 return await self._current(connection, seen, now)
 
             policy = await load_policy(connection, agent.owner)
-            outcome = await self._judge(connection, agent, request, policy, now, approved=False)
-            decision = self._decide(request, policy, outcome, now)
-            answer_by = None
+            judged = await self._judge(connection, agent, request, policy, now, approved=False)
+            decision = self._decide(request, policy, judged, now)
+            answer, answer_by = decision.model_dump(mode="json"), None
             if decision.decision is Verdict.HOLD:
                 answer_by = now + timedelta(minutes=policy.approval.answer_within_minutes)
-            stored = _hidden(request)
+            stored, resource_hash = _hidden(request), hash_resource(request.resource)
             await connection.execute(
                 "INSERT INTO decisions (decision_id, owner, agent, retry_key, request_hash,"
                 " request, resource_hash, answer, verdict, decided_at, answer_by)"
@@ -161,8 +180,8 @@ class Checks:
                 request.retry_key,
                 request_hash,
                 stored,
-                hash_resource(request.resource),
-                decision.model_dump(mode="json"),
+                resource_hash,
+                answer,
                 decision.decision.value,
                 now,
                 answer_by,
@@ -174,19 +193,21 @@ class Checks:
                 kind="check",
                 actor=f"agent:{agent.agent}",
                 decision_id=decision.decision_id,
-                data={"request": stored, "answer": decision.model_dump(mode="json")},
+                data={"request": stored, "answer": answer},
             )
             if decision.decision is not Verdict.ALLOW:
                 return decision
-            return await self._grant(connection, decision, request, policy, now, TOKEN_LIFE)
+            return await self._grant(
+                connection, decision, judged, policy, resource_hash, now, TOKEN_LIFE
+            )
 
     async def preview(self, agent: AgentCaller, request: PaymentRequest) -> Decision:
         """Say what the answer would be now. Set nothing aside and record nothing."""
         async with self._pool.acquire() as connection, connection.transaction(readonly=True):
             now: datetime = await connection.fetchval("SELECT clock_timestamp()")
             policy = await load_policy(connection, agent.owner)
-            outcome = await self._judge(connection, agent, request, policy, now, approved=False)
-            return self._decide(request, policy, outcome, now, decision_id=DRY_RUN)
+            judged = await self._judge(connection, agent, request, policy, now, approved=False)
+            return self._decide(request, policy, judged, now, decision_id=DRY_RUN)
 
     async def get(self, owner: str, agent: str | None, decision_id: str) -> Decision:
         """Return the current answer. An agent can see only its own."""
@@ -211,16 +232,15 @@ class Checks:
             request = PaymentRequest.model_validate(row["request"])
             caller = AgentCaller("", row["owner"], row["agent"])
             policy = await load_policy(connection, person.owner)
-            outcome = await self._judge(connection, caller, request, policy, now, approved=True)
+            judged = await self._judge(connection, caller, request, policy, now, approved=True)
             decision = self._decide(
-                request, policy, outcome, now, decision_id=decision_id, approved=True
+                request, policy, judged, now, decision_id=decision_id, approved=True
             )
             await self._save(connection, decision, actor, now)
             if decision.decision is not Verdict.ALLOW:
                 return decision
-            return await self._grant(
-                connection, decision, request, policy, now, TOKEN_LIFE_AFTER_APPROVAL
-            )
+            fingerprint, life = row["resource_hash"], TOKEN_LIFE_AFTER_APPROVAL
+            return await self._grant(connection, decision, judged, policy, fingerprint, now, life)
 
     async def report(self, agent: AgentCaller, decision_id: str, outcome: str) -> bool:
         """Note what the agent says about a payment. The last report counts.
@@ -268,7 +288,7 @@ class Checks:
         now: datetime,
         *,
         approved: bool,
-    ) -> Outcome:
+    ) -> Judged:
         lines = await budget.read_lines(connection, agent.owner, agent.agent, policy, now)
         stops, sanctioned = await load_stops(connection, agent.owner, request.payee)
         facts = Facts(
@@ -282,18 +302,19 @@ class Checks:
             lines=tuple(lines),
             approved=approved,
         )
-        return apply_rules(request, facts)
+        return Judged(request, apply_rules(request, facts), facts.lines)
 
     def _decide(
         self,
         request: PaymentRequest,
         policy: Policy,
-        outcome: Outcome,
+        judged: Judged,
         now: datetime,
         *,
         decision_id: str | None = None,
         approved: bool = False,
     ) -> Decision:
+        outcome = judged.outcome
         if outcome.verdict is Verdict.HOLD:
             next_step = NextStep(action=NextAction.WAIT, check_again_at=now + CHECK_AGAIN)
         elif outcome.verdict is Verdict.BLOCK:
@@ -310,6 +331,7 @@ class Checks:
             reasons=outcome.reasons[:3] or (make_reason(fine),),
             next_step=next_step,
             scored_by=ScoredBy.RULES,
+            budget_left=_left_after(judged, policy) if outcome.verdict is Verdict.ALLOW else (),
             decided_at=now,
         )
 
@@ -317,12 +339,14 @@ class Checks:
         self,
         connection: Connection,
         decision: Decision,
-        request: PaymentRequest,
+        judged: Judged,
         policy: Policy,
+        resource_hash: str | None,
         now: datetime,
         life: timedelta,
     ) -> Decision:
-        """Set the money aside, then return the decision with its token."""
+        """Set the money aside and return the decision with its token."""
+        request, token_id = judged.request, f"tok_{secrets.token_hex(12)}"
         amount = value_of(request, policy)
         if amount is None:
             raise TillkeeperError(ErrorCode.INTERNAL_ERROR)
@@ -333,20 +357,36 @@ class Checks:
             owner=owner,
             family=policy.family(agent),
             amount=amount,
-            token_id=f"tok_{secrets.token_hex(12)}",
+            token_id=token_id,
             token_issued_at=now,
             token_expires_at=now + life,
             settle_by=now + life + SIGNATURE_LIFE,
         )
-        lines = await budget.read_lines(connection, owner, agent, policy, now)
-        decision = decision.model_copy(update={"budget_left": tuple(x.show() for x in lines)})
-        await connection.execute(
-            "UPDATE decisions SET answer = $2 WHERE decision_id = $1",
-            decision.decision_id,
-            decision.model_dump(mode="json"),
+        return self._with_token(decision, request, resource_hash, token_id, now, now + life)
+
+    def _with_token(
+        self,
+        decision: Decision,
+        request: PaymentRequest,
+        resource_hash: str | None,
+        token_id: str,
+        issued_at: datetime,
+        expires_at: datetime,
+    ) -> Decision:
+        """Sign the approval. We never store a token: the same fields always give the same one."""
+        token = token_for(
+            request,
+            token_id=token_id,
+            decision_id=decision.decision_id,
+            issued_at=issued_at,
+            expires_at=expires_at,
+        ).model_copy(update={"resource_hash": resource_hash})
+        return decision.model_copy(
+            update={
+                "approval_token": issue_token(token, self._token_key),
+                "token_expires_at": expires_at,
+            }
         )
-        row = await self._find(connection, owner, decision.decision_id)
-        return await self._current(connection, row, now)
 
     async def _find(self, connection: Connection, owner: str, decision_id: str) -> asyncpg.Record:
         row = await connection.fetchrow(
@@ -375,20 +415,8 @@ class Checks:
         )
         if held is None:
             raise TillkeeperError(ErrorCode.INTERNAL_ERROR)
-        # The token is never stored. Signing the same fields again gives the same token.
-        token = token_for(
-            PaymentRequest.model_validate(row["request"]),
-            token_id=held["token_id"],
-            decision_id=decision.decision_id,
-            issued_at=held["token_issued_at"],
-            expires_at=held["token_expires_at"],
-        ).model_copy(update={"resource_hash": row["resource_hash"]})
-        return decision.model_copy(
-            update={
-                "approval_token": issue_token(token, self._token_key),
-                "token_expires_at": held["token_expires_at"],
-            }
-        )
+        request = PaymentRequest.model_validate(row["request"])
+        return self._with_token(decision, request, row["resource_hash"], *held)
 
     async def _close_if_late(
         self, connection: Connection, row: asyncpg.Record, now: datetime
