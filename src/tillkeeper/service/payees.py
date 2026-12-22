@@ -93,7 +93,7 @@ async def load_facts(connection: Connection, path: Path) -> int:
     count = 0
     async with connection.transaction():
         await connection.execute("DELETE FROM payee_facts")
-        for rows in batched(read_facts(path), 5000, strict=False):
+        for rows in batched(read_facts(path), 5000):
             values = [
                 tuple(r.model_copy(update={"payee": same_form(r.payee)}).model_dump().values())
                 for r in rows
