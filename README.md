@@ -10,6 +10,8 @@ An agent is software that uses an AI model to choose its own steps. Agents now p
 
 It also forecasts what each agent will spend, and warns the owner before a budget runs out or when money leaks away slowly.
 
+**[See attacks, results and docs on the website](https://melvthegoat.github.io/tillkeeper/)**
+
 ## Where it stands
 
 **It checks and makes payments on your own machine, with test money only.** It has exact rules, budgets and a first risk model. The project started on 21 December 2026. This table shows what works.
@@ -33,7 +35,7 @@ It also forecasts what each agent will spend, and warns the owner before a budge
 | [Tests with live AI agents](docs/live-agents.md) | Done with two small open AI models, on our own test chain |
 | [Learning from what became of payments](docs/learning.md) | Works in tests. It has never seen a real payment |
 | [Dashboards and alerts](docs/runbook.md) | Work |
-| [Website](docs/website.md), with pages for owners and a demo that you can attack | Works on one machine. It is not online yet |
+| [Website](docs/website.md), with pages for owners and a demo that you can attack | Works on one machine. [Results and docs are online](https://melvthegoat.github.io/tillkeeper/) |
 
 ## The problem
 

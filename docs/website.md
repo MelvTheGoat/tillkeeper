@@ -29,7 +29,7 @@ Then open http://127.0.0.1:3300. This starts the service, a test chain with made
 | Results | All results, weak spots included | Each chart has its label |
 | Docs | These pages. Add `.md` to an address for plain Markdown | |
 
-Break it, your data, approvals, forecast, budgets, and agents and keys need a server. [The public website](#as-plain-files) does not have them.
+Break it, your data, approvals, forecast, budgets, and agents and keys need a server. [The public website](https://melvthegoat.github.io/tillkeeper/) does not have them, because it is made of [plain files](#as-plain-files).
 
 The numbers come from the files in [`results/`](../results). Scripts write those files. Nobody types a number into a page.
 
