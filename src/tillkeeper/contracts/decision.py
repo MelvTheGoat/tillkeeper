@@ -30,9 +30,13 @@ class NextAction(StrEnum):
     """What the agent should do now."""
 
     PAY = "pay"
+    GET_NEW_QUOTE = "get_new_quote"
     WAIT = "wait"
     ASK_LOWER_PRICE = "ask_lower_price"
     STOP = "stop"
+
+
+_WITH_AMOUNT = {NextAction.ASK_LOWER_PRICE, NextAction.GET_NEW_QUOTE}
 
 
 class NextStep(Contract):
@@ -44,15 +48,16 @@ class NextStep(Contract):
     )
     max_amount: Units | None = Field(
         None,
-        description="With ask_lower_price: the most that could be allowed, in the smallest unit.",
+        description="With ask_lower_price: the most that could be allowed. With get_new_quote: the"
+        " most that you may pay, to the same payee. In the smallest unit.",
     )
 
     @model_validator(mode="after")
     def _match_action(self) -> Self:
         if (self.action is NextAction.WAIT) != (self.check_again_at is not None):
             raise ValueError("check_again_at goes with wait, and only with wait")
-        if (self.action is NextAction.ASK_LOWER_PRICE) != (self.max_amount is not None):
-            raise ValueError("max_amount goes with ask_lower_price, and only with it")
+        if (self.action in _WITH_AMOUNT) != (self.max_amount is not None):
+            raise ValueError("max_amount goes with ask_lower_price and get_new_quote only")
         return self
 
 
@@ -75,7 +80,7 @@ class ScoredBy(StrEnum):
 
 
 _ACTIONS = {
-    Verdict.ALLOW: {NextAction.PAY},
+    Verdict.ALLOW: {NextAction.PAY, NextAction.GET_NEW_QUOTE},
     Verdict.HOLD: {NextAction.WAIT},
     Verdict.BLOCK: {NextAction.STOP, NextAction.ASK_LOWER_PRICE},
 }

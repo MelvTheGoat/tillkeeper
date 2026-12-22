@@ -133,6 +133,8 @@ def _payee(request: PaymentRequest, facts: Facts) -> Iterator[Finding]:
 
 
 def _offer(request: PaymentRequest, facts: Facts) -> Iterator[Finding]:
+    if facts.approved:
+        return  # The price may have expired while we waited for the person. See `NextStep`.
     if request.expires_at is not None and request.expires_at <= facts.now:
         yield _block(ReasonCode.OFFER_EXPIRED)
 

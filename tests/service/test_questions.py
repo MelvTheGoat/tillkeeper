@@ -12,6 +12,7 @@ from tests.service.conftest import AGENT, PERSON, POLICY, TimeMachine
 from tillkeeper.contracts import (
     Decision,
     ErrorCode,
+    NextAction,
     PaymentRequest,
     ReasonCode,
     TillkeeperError,
@@ -155,3 +156,19 @@ async def test_a_yes_never_changes_an_exact_rule(
         Verdict.BLOCK,
         ReasonCode.PAYEE_BLOCKED,
     )
+
+
+async def test_if_the_price_expired_while_we_waited_the_agent_gets_a_new_one(
+    judged: Checks, pay: Pay, pool: Pool
+) -> None:
+    now = await pool.fetchval("SELECT clock_timestamp()")
+    request = pay(0.6, payee=KNOWN, expires_at=(now + timedelta(milliseconds=300)).isoformat())
+    held = await judged.check(AGENT, request)
+    assert held.decision is Verdict.HOLD
+    await asyncio.sleep(0.4)
+    approved = await judged.answer(PERSON, held.decision_id, approve=True)
+    assert approved.decision is Verdict.ALLOW
+    assert approved.next_step.action is NextAction.GET_NEW_QUOTE
+    assert approved.next_step.max_amount == 600_000
+    late = await judged.check(AGENT, pay(0.02, expires_at=now.isoformat()))
+    assert late.decision is Verdict.BLOCK, "nobody said yes to this one"

@@ -401,6 +401,10 @@ class Checks:
             next_step = NextStep(action=NextAction.WAIT, check_again_at=now + CHECK_AGAIN)
         elif outcome.verdict is Verdict.BLOCK:
             next_step = _next_step(request, policy, outcome)
+        elif request.expires_at is not None and request.expires_at <= now:
+            # Only after a person said yes. The signer makes sure that the payee is the same and
+            # that the price is not higher.
+            next_step = NextStep(action=NextAction.GET_NEW_QUOTE, max_amount=request.amount)
         else:
             next_step = NextStep(action=NextAction.PAY)
         fine = ReasonCode.WITHIN_LIMITS

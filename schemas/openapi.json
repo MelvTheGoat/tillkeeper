@@ -2690,6 +2690,7 @@
         "type": "string",
         "enum": [
           "pay",
+          "get_new_quote",
           "wait",
           "ask_lower_price",
           "stop"
@@ -2726,7 +2727,7 @@
               }
             ],
             "title": "Max Amount",
-            "description": "With ask_lower_price: the most that could be allowed, in the smallest unit."
+            "description": "With ask_lower_price: the most that could be allowed. With get_new_quote: the most that you may pay, to the same payee. In the smallest unit."
           }
         },
         "additionalProperties": false,
