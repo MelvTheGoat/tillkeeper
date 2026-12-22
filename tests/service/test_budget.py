@@ -103,7 +103,7 @@ STEP = st.tuples(st.integers(0, 40), st.integers(1, 100), st.sampled_from(["spen
     suppress_health_check=[HealthCheck.function_scoped_fixture],
 )
 async def test_no_stretch_of_time_ever_goes_over(
-    pool: Pool, steps: list[tuple[int, int, str]]
+    tables_owner: Pool, steps: list[tuple[int, int, str]]
 ) -> None:
     """Try random payments at random times, settled at the last possible moment.
 
@@ -113,7 +113,7 @@ async def test_no_stretch_of_time_ever_goes_over(
     limit = Decimal("3.00")
     now = datetime.fromisoformat("2026-12-21T00:00:00+00:00")
     spent: list[tuple[datetime, Decimal]] = []
-    async with pool.acquire() as connection, connection.transaction():
+    async with tables_owner.acquire() as connection, connection.transaction():
         await connection.execute(
             "ALTER TABLE ledger DROP CONSTRAINT IF EXISTS ledger_decision_id_fkey"
         )

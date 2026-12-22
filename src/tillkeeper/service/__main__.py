@@ -17,7 +17,7 @@ from tillkeeper.risk.model import load_model
 from tillkeeper.service.allowance import keep_collecting
 from tillkeeper.service.checks import Checks
 from tillkeeper.service.config import Settings, read_settings
-from tillkeeper.service.db import Pool, connect, migrate
+from tillkeeper.service.db import Pool, connect, let_use, migrate
 from tillkeeper.service.forecast_checks import keep_comparing
 from tillkeeper.service.login import PersonCaller
 from tillkeeper.service.metrics import ran, serve, share_between_processes
@@ -128,6 +128,16 @@ async def add_owner(owner: str, name: str, policy: str) -> None:
     await pool.close()
 
 
+async def prepare(user: str | None) -> None:
+    """Bring the tables up to date, and let a database user use them."""
+    pool = await connect(read_settings().database_url, size=1)
+    await migrate(pool)
+    if user:
+        await let_use(pool, user)
+    await pool.close()
+    print("The tables are up to date.")
+
+
 async def add_key(owner: str, name: str, agent: str) -> None:
     """Make a key for an agent and print it. This is the only time that it is shown."""
     pool = await connect(read_settings().database_url, size=1)
@@ -181,6 +191,8 @@ def main() -> None:
     api.add_argument("--port", type=int, default=8400)
     api.add_argument("--workers", type=int, default=1)
     commands.add_parser("worker", help="settle payments, close late holds, warn owners")
+    tables = commands.add_parser("migrate", help="bring the tables up to date")
+    tables.add_argument("--app-user", help="the database user of the service, with few rights")
     keys = commands.add_parser("new-keys", help="make the keys for a new installation")
     keys.add_argument("folder", type=Path)
     owner = commands.add_parser("create-owner", help="add an owner, with the password on stdin")
@@ -217,6 +229,8 @@ def main() -> None:
         )
     elif args.command == "worker":
         asyncio.run(work())
+    elif args.command == "migrate":
+        asyncio.run(prepare(args.app_user))
     elif args.command == "new-keys":
         new_keys(args.folder)
     elif args.command == "create-key":

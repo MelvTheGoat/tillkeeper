@@ -8,6 +8,7 @@ from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
+from urllib.parse import urlsplit
 
 import asyncpg
 import httpx
@@ -23,7 +24,7 @@ from tillkeeper.risk.model import load_model
 from tillkeeper.service.api import make_app
 from tillkeeper.service.checks import Checks
 from tillkeeper.service.config import Settings
-from tillkeeper.service.db import Pool, connect, migrate
+from tillkeeper.service.db import Pool, connect, let_use, migrate
 from tillkeeper.service.limits import RateLimits
 from tillkeeper.service.login import AgentCaller, PersonCaller
 from tillkeeper.service.owner import OwnerActions, create_owner
@@ -58,28 +59,48 @@ def anyio_backend() -> str:
     return "asyncio"
 
 
+@dataclass(frozen=True)
+class Template:
+    """A database to copy, and the user that the service runs as. The user has few rights."""
+
+    name: str
+    user: str
+    password: str
+
+    def url(self, database: str) -> str:
+        """Return where to find a copy, for the service."""
+        server = urlsplit(DATABASE)
+        return (
+            f"postgresql://{self.user}:{self.password}@{server.hostname}:{server.port}/{database}"
+        )
+
+
 @pytest.fixture(scope="session")
-async def template() -> AsyncIterator[str]:
+async def template() -> AsyncIterator[Template]:
     """Make one database with all tables, to copy for each test."""
     name = f"template_{secrets.token_hex(6)}"
+    service = Template(name, f"service_{secrets.token_hex(6)}", secrets.token_hex(16))
     admin = await asyncpg.connect(f"{DATABASE}/postgres")
     await admin.execute(f"CREATE DATABASE {name}")
+    await admin.execute(f"CREATE USER {service.user} PASSWORD '{service.password}'")
     pool = await connect(f"{DATABASE}/{name}", size=1)
     await migrate(pool)
+    await let_use(pool, service.user)
     await create_owner(pool, "acme", "ada", PASSWORD, POLICY)
     await pool.close()
-    yield name
+    yield service
     await admin.execute(f"DROP DATABASE {name}")
+    await admin.execute(f"DROP USER {service.user}")
     await admin.close()
 
 
 @pytest.fixture
-async def database(template: str) -> AsyncIterator[str]:
+async def database(template: Template) -> AsyncIterator[str]:
     """Copy the ready-made database for one test."""
     name = f"test_{secrets.token_hex(6)}"
     admin = await asyncpg.connect(f"{DATABASE}/postgres")
-    await admin.execute(f"CREATE DATABASE {name} TEMPLATE {template}")
-    yield f"{DATABASE}/{name}"
+    await admin.execute(f"CREATE DATABASE {name} TEMPLATE {template.name}")
+    yield template.url(name)
     await admin.execute(f"DROP DATABASE {name} WITH (FORCE)")
     await admin.close()
 
@@ -88,6 +109,14 @@ async def database(template: str) -> AsyncIterator[str]:
 async def pool(database: str) -> AsyncIterator[Pool]:
     """Connect to this test's database."""
     pool = await connect(database, size=20)
+    yield pool
+    await pool.close()
+
+
+@pytest.fixture
+async def tables_owner(database: str) -> AsyncIterator[Pool]:
+    """Connect to this test's database as the user who made the tables, and may do anything."""
+    pool = await connect(f"{DATABASE}/{database.rpartition('/')[2]}", size=1)
     yield pool
     await pool.close()
 

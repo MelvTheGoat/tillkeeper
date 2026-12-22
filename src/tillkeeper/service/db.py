@@ -27,16 +27,41 @@ async def connect(url: str, *, size: int = 10) -> Pool:
 
 
 async def migrate(pool: Pool) -> None:
-    """Bring the tables up to date. Safe to run from several servers at once."""
-    scripts = sorted(files("tillkeeper.service").joinpath("migrations").iterdir(), key=str)
+    """Bring the tables up to date. Safe to run from several servers at once.
+
+    If they are up to date, it only reads. So the service can run as a database user who may not
+    change tables. See `let_use`.
+    """
+    folder = files("tillkeeper.service").joinpath("migrations")
+    scripts = sorted((s for s in folder.iterdir() if s.name.endswith(".sql")), key=str)
+    if await pool.fetchval("SELECT to_regclass('migrations') IS NOT NULL"):
+        done = {row["name"] for row in await pool.fetch("SELECT name FROM migrations")}
+        if {script.name for script in scripts} <= done:
+            return
     async with pool.acquire() as connection, connection.transaction():
         await connection.execute("SELECT pg_advisory_xact_lock($1)", _MIGRATION_LOCK)
         await connection.execute("CREATE TABLE IF NOT EXISTS migrations (name text PRIMARY KEY)")
         done = {row["name"] for row in await connection.fetch("SELECT name FROM migrations")}
         for script in scripts:
-            if script.name.endswith(".sql") and script.name not in done:
+            if script.name not in done:
                 await connection.execute(script.read_text(encoding="utf-8"))
                 await connection.execute("INSERT INTO migrations VALUES ($1)", script.name)
+
+
+async def let_use(pool: Pool, user: str) -> None:
+    """Give a database user what the service needs, and nothing more.
+
+    This user cannot change or remove what is in the event log, and cannot turn that rule off.
+    """
+    async with pool.acquire() as connection, connection.transaction():
+        name = await connection.fetchval("SELECT quote_ident($1)", user)
+        for right in (
+            "USAGE ON SCHEMA public",
+            "SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public",
+        ):
+            await connection.execute(f"GRANT {right} TO {name}")
+        await connection.execute(f"REVOKE UPDATE, DELETE ON events FROM {name}")
+        await connection.execute(f"REVOKE INSERT, UPDATE, DELETE ON migrations FROM {name}")
 
 
 async def log_event(

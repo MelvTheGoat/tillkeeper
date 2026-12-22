@@ -5,6 +5,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+import asyncpg
 import pytest
 
 from tests.service.conftest import AGENT, HELPER, PERSON, POLICY, TimeMachine
@@ -278,10 +279,27 @@ async def test_a_bad_policy_changes_nothing(owner: OwnerActions) -> None:
     assert (await owner.policy(PERSON))[0] == 1
 
 
-async def test_the_log_cannot_be_changed(checks: Checks, pay: Pay, pool: Pool) -> None:
+async def test_the_log_cannot_be_changed(
+    checks: Checks, pay: Pay, pool: Pool, tables_owner: Pool
+) -> None:
     await checks.check(AGENT, pay())
     for change in ("UPDATE events SET kind = 'x'", "DELETE FROM events", "TRUNCATE events"):
-        with pytest.raises(Exception, match="only be added to"):
+        with pytest.raises(asyncpg.InsufficientPrivilegeError):
+            await pool.execute(change)
+        with pytest.raises(asyncpg.RaiseError, match="only be added to"):
+            await tables_owner.execute(change)
+
+
+async def test_the_service_cannot_turn_that_rule_off(pool: Pool) -> None:
+    for change in (
+        "ALTER TABLE events DISABLE TRIGGER events_add_only",
+        "ALTER TABLE events RENAME TO old_events",
+        "DROP TRIGGER events_add_only ON events",
+        "DROP TABLE events",
+        "CREATE TABLE mine (x int)",
+        "INSERT INTO migrations VALUES ('9999_mine.sql')",
+    ):
+        with pytest.raises(asyncpg.InsufficientPrivilegeError):
             await pool.execute(change)
 
 
