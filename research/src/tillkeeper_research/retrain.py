@@ -8,7 +8,7 @@ seen. After that it runs in silence next to the live one: see tillkeeper.service
 import hashlib
 import json
 from collections import Counter, defaultdict
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from functools import partial, reduce
 from operator import add
 from pathlib import Path
@@ -20,12 +20,13 @@ import polars as pl
 import tillkeeper.risk
 import tillkeeper_research.sim
 from tillkeeper.risk.features import NAMES
+from tillkeeper.risk.model import CURRENT
 from tillkeeper.service.lessons import Lesson
 from tillkeeper_research import training
 from tillkeeper_research.helpers import helpers
 from tillkeeper_research.sim.settings import Settings
 
-GATE_ON = (51, 52)
+GATE_ON = (51, 52, 53, 54)
 """Worlds that decide if a new model is good enough. They are used for nothing else."""
 ALONE = {
     "over_others_price": np.nan,
@@ -38,14 +39,18 @@ ALONE = {
 """What an installation with one owner and no view of the public chain sees in place of a fact."""
 WEIGHT_PER_LESSON = 150.0
 """How much one real payment counts if a person is sure about it. One simulated attack counts for
-about as much: there are roughly 130 of each type in the worlds that we train on."""
+about as much: all of one type count 20,000 together, and there are 82 to 137 of each type."""
 MOST_STANDS_FOR = 100.0
 """A payment that was picked by chance counts for those that were not, but for at most this many."""
 MOST_FROM_ONE_OWNER = 0.2
 """No owner may teach the model more than this share of its lessons, if there are enough others.
 Otherwise one who lies could teach it to let their own attack through somewhere else."""
 LESS_CAUGHT = 0.03
-"""A new model may find this much less than the live one, because two worlds are not many."""
+"""A new model may find this much less than an old one, because four worlds are not many."""
+LESS_OF_ONE_TYPE = 0.1
+"""It may find this much less of a single type. If only the average counted, somebody who lies could
+make it forget one type. We chose it with scripts/report_learning.py: without lies, 1 of 20 models
+fails it by chance, and then the old one stays."""
 HONEST_DAYS_BOTHERED = 1.5 * training.HOLD_BUDGET
 
 
@@ -143,21 +148,53 @@ def _walk(trees: Sequence[dict[str, Any]], rows: Any) -> training.Numbers:
     return total
 
 
-def gates(new: dict[str, Any], live: dict[str, Any], table: training.Table) -> list[dict[str, Any]]:
-    """Compare a new model with the live one on worlds that neither has seen."""
-    caught, bothered = [], []
-    for model in (new, live):
+def most_lost(
+    old: Mapping[str, Mapping[str, float]], new: Mapping[str, Mapping[str, float]]
+) -> tuple[str, float]:
+    """Return the type of attack that the new model forgot most of, and how much of it."""
+    lost = {kind: old[kind]["share"] - new[kind]["share"] for kind in old}
+    worst = max(lost, key=lambda kind: lost[kind])
+    return worst, lost[worst]
+
+
+def _average(caught: Mapping[str, Mapping[str, float]]) -> float:
+    return float(np.mean([kind["share"] for kind in caught.values()]))
+
+
+def forgets(old: Mapping[str, Mapping[str, float]], new: Mapping[str, Mapping[str, float]]) -> bool:
+    """Say if a new model finds too little to replace an old one."""
+    less = _average(old) - _average(new)
+    return less > LESS_CAUGHT or most_lost(old, new)[1] > LESS_OF_ONE_TYPE
+
+
+def gates(
+    new: dict[str, Any], live: dict[str, Any], first: dict[str, Any], table: training.Table
+) -> list[dict[str, Any]]:
+    """Compare a new model with the live one on worlds that neither has seen.
+
+    `first` is the model that came with Tillkeeper. Without it, many small steps could make the live
+    one forget everything.
+    """
+    kinds, bothered = [], []
+    for model in (new, live, first):
         score = scores_of(model, table)
-        runs = training.caught(table.about, score, model["hold_at"])
-        caught.append(float(np.mean([kind["share"] for kind in runs.values()])))
+        kinds.append(training.caught(table.about, score, model["hold_at"]))
         over = (training.by_day(table.about, score) >= model["hold_at"]).to_numpy()
         bothered.append(float(over.mean()))
+    caught = [_average(found) for found in kinds]
+    worst, lost = max((most_lost(old, kinds[0]) for old in kinds[1:]), key=lambda one: one[1])
     return [
         {
             "name": "simulated attacks",
-            "passed": caught[0] >= caught[1] - LESS_CAUGHT,
+            "passed": caught[0] >= max(caught[1:]) - LESS_CAUGHT,
             "says": f"It finds {caught[0]:.1%} of simulated attacks, averaged over the types. The"
-            f" live model finds {caught[1]:.1%}.",
+            f" live model finds {caught[1]:.1%}, and the first one {caught[2]:.1%}.",
+        },
+        {
+            "name": "each type of attack",
+            "passed": lost <= LESS_OF_ONE_TYPE,
+            "says": f"It forgot most about {worst.replace('_', ' ')}: it finds {max(lost, 0):.0%}"
+            f" fewer than the live or the first model. At most {LESS_OF_ONE_TYPE:.0%} is fine.",
         },
         {
             "name": "simulated honest days",
@@ -190,6 +227,8 @@ def learn(
             "wrong": sum(not lesson.truth.fine for lesson in lessons),
             "owners": len({lesson.owner for lesson in lessons}),
         },
-        "gates": gates(data, live, worlds(GATE_ON, settings, folder)),
+        "gates": gates(
+            data, live, json.loads(CURRENT.read_text()), worlds(GATE_ON, settings, folder)
+        ),
     }
     return json.dumps(data, separators=(",", ":")), report

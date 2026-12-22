@@ -86,11 +86,32 @@ def test_the_gates_can_say_no(table: training.Table) -> None:
     live = json.loads(CURRENT.read_text())
 
     def passed(new: dict[str, object]) -> list[bool]:
-        return [gate["passed"] for gate in retrain.gates(new, live, table)]
+        return [gate["passed"] for gate in retrain.gates(new, live, live, table)]
 
-    assert passed(live)[0]
-    assert passed(live | {"hold_at": 1000.0}) == [False, True], "it finds nothing"
-    assert passed(live | {"hold_at": -1000.0}) == [True, False], "it holds everything"
+    assert passed(live)[:2] == [True, True]
+    assert passed(live | {"hold_at": 1000.0}) == [False, False, True], "it finds nothing"
+    assert passed(live | {"hold_at": -1000.0}) == [True, True, False], "it holds everything"
+
+
+def test_a_model_worn_down_in_small_steps_is_compared_with_the_first(table: training.Table) -> None:
+    first = json.loads(CURRENT.read_text())
+    worn = first | {"hold_at": 1000.0}
+    found = {gate["name"]: gate["passed"] for gate in retrain.gates(worn, worn, first, table)}
+    assert not found["simulated attacks"]
+    assert not found["each type of attack"]
+
+
+def test_one_forgotten_type_is_enough_to_say_no() -> None:
+    kinds = [f"kind_{n}" for n in range(12)]
+    old = {kind: {"share": 0.8} for kind in kinds}
+    new = old | {"kind_3": {"share": 0.52}, "kind_4": {"share": 1.0}}
+    worst, lost = retrain.most_lost(old, new)
+    assert worst == "kind_3"
+    assert lost == pytest.approx(0.28)
+    average = [np.mean([kind["share"] for kind in found.values()]) for found in (old, new)]
+    assert average[0] - average[1] < retrain.LESS_CAUGHT, "the average alone would let it through"
+    assert retrain.forgets(old, new)
+    assert not retrain.forgets(old, old)
 
 
 def test_lessons_make_payments_like_them_look_riskier(

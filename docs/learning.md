@@ -45,7 +45,7 @@ make trainer
 
 This starts a part that trains once a week. It does nothing if there are fewer than 20 new lessons.
 
-- **Real lessons are added to the simulated payments.** They do not replace them, because there are few of them. One lesson that we fully believe counts as much as one simulated attack.
+- **Real lessons are added to the simulated payments.** They do not replace them, because there are few of them. One lesson that we fully believe counts about as much as one simulated attack.
 - **The model learns from what it saw then.** With every decision, the service saves the numbers that the model used. So training cannot use anything that was only known later, and it cannot work a number out in another way than the live service does.
 
 ## Test it before it decides
@@ -55,10 +55,13 @@ A new model has to pass all of these. There is no way around them, also not for 
 | Test | It must |
 |---|---|
 | Simulated attacks | Find at least as many as the live model, minus 3 of 100. The worlds for this test are used for nothing else |
+| Each type of simulated attack | Find at least as many of every single type as the live model, minus 10 of 100 |
 | Simulated honest days | Hold a payment on at most 3 of 100 honest working days |
 | Silent run | Judge real payments next to the live model for 7 days, and at least 1,000 of them. Its answers change nothing |
 | Payments stopped | Stop at most 1.5 times as many payments as the live model, or half a payment of 100 more |
 | Known outcomes | Not cost more than the live model, on payments where we know the truth. We only look at this from 20 such payments on |
+
+The first two tests also compare it with the model that came with Tillkeeper. Otherwise it could get worse in many small steps.
 
 The worker does the silent run in the background. No check has to wait for it.
 
