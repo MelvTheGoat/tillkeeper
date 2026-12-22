@@ -22,14 +22,15 @@ type Pay = Callable[..., PaymentRequest]
 
 @dataclass
 class FakeSigner:
-    signed: Signed | None
+    signed: Signed | timedelta | None
+    """With a time, it signed, and the signature ran out that long ago when it is asked."""
     asked: list[str] = field(default_factory=list)
 
     async def look_up(self, token_id: str) -> Signed:
         self.asked.append(token_id)
         if self.signed is None:
             raise httpx.ConnectError("the signer is down")
-        return self.signed
+        return signed(self.signed) if isinstance(self.signed, timedelta) else self.signed
 
 
 @dataclass
@@ -54,12 +55,12 @@ LONG_AGO, JUST_NOW, LATER = timedelta(minutes=5), timedelta(seconds=5), timedelt
     ("signer", "chain", "state"),
     [
         (FakeSigner(Signed(False)), FakeChain(None), "released"),
-        (FakeSigner(signed(LONG_AGO)), FakeChain(True), "spent"),
-        (FakeSigner(signed(LONG_AGO)), FakeChain(False), "released"),
-        (FakeSigner(signed(LONG_AGO)), FakeChain(None), "held"),
-        (FakeSigner(signed(JUST_NOW)), FakeChain(False), "held"),
-        (FakeSigner(signed(LATER)), FakeChain(False), "held"),
-        (FakeSigner(signed(LONG_AGO)), None, "spent"),
+        (FakeSigner(LONG_AGO), FakeChain(True), "spent"),
+        (FakeSigner(LONG_AGO), FakeChain(False), "released"),
+        (FakeSigner(LONG_AGO), FakeChain(None), "held"),
+        (FakeSigner(JUST_NOW), FakeChain(False), "held"),
+        (FakeSigner(LATER), FakeChain(False), "held"),
+        (FakeSigner(LONG_AGO), None, "spent"),
         (FakeSigner(None), FakeChain(False), "held"),
         (None, None, "spent"),
     ],
@@ -192,9 +193,9 @@ async def test_a_strange_answer_from_the_node_frees_nothing(answer: dict[str, ob
     ("signer", "chain", "state"),
     [
         (FakeSigner(Signed(False)), FakeChain(None), "released"),
-        (FakeSigner(signed(LATER)), FakeChain(True), "spent"),
-        (FakeSigner(signed(LATER)), FakeChain(False), "held"),
-        (FakeSigner(signed(LATER)), FakeChain(None), "held"),
+        (FakeSigner(LATER), FakeChain(True), "spent"),
+        (FakeSigner(LATER), FakeChain(False), "held"),
+        (FakeSigner(LATER), FakeChain(None), "held"),
         (FakeSigner(None), FakeChain(True), "held"),
         (None, FakeChain(True), "held"),
     ],
