@@ -14,6 +14,7 @@ members = [
     "tillkeeper",
     "tillkeeper-client",
     "tillkeeper-demo",
+    "tillkeeper-playground",
     "tillkeeper-research",
     "tillkeeper-signer",
 ]
@@ -3841,6 +3842,7 @@ dev = [
     { name = "standardwebhooks" },
     { name = "tillkeeper-client", extra = ["gateway"] },
     { name = "tillkeeper-demo" },
+    { name = "tillkeeper-playground" },
     { name = "tillkeeper-research" },
     { name = "tillkeeper-signer" },
     { name = "types-jsonschema" },
@@ -3874,6 +3876,7 @@ dev = [
     { name = "standardwebhooks", specifier = ">=1.4.2" },
     { name = "tillkeeper-client", extras = ["gateway"], editable = "clients/python" },
     { name = "tillkeeper-demo", editable = "demo" },
+    { name = "tillkeeper-playground", editable = "playground" },
     { name = "tillkeeper-research", editable = "research" },
     { name = "tillkeeper-signer", editable = "signer" },
     { name = "types-jsonschema", specifier = ">=4.26.0.20261220" },
@@ -3918,6 +3921,33 @@ requires-dist = [
     { name = "mcp", specifier = ">=2.4,<3" },
     { name = "tillkeeper-client", extras = ["gateway"], editable = "clients/python" },
     { name = "x402", extras = ["evm", "fastapi", "httpx"], specifier = ">=2.31,<3" },
+]
+
+[[package]]
+name = "tillkeeper-playground"
+version = "0.0.0"
+source = { editable = "playground" }
+dependencies = [
+    { name = "asyncpg" },
+    { name = "fastapi" },
+    { name = "httpx" },
+    { name = "redis" },
+    { name = "tillkeeper" },
+    { name = "tillkeeper-client" },
+    { name = "tillkeeper-demo" },
+    { name = "tillkeeper-signer" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "asyncpg", specifier = ">=0.32.0" },
+    { name = "fastapi", specifier = ">=0.168.4" },
+    { name = "httpx", specifier = ">=0.29.0" },
+    { name = "redis", specifier = ">=8.2.1" },
+    { name = "tillkeeper", editable = "." },
+    { name = "tillkeeper-client", editable = "clients/python" },
+    { name = "tillkeeper-demo", editable = "demo" },
+    { name = "tillkeeper-signer", editable = "signer" },
 ]
 
 [[package]]

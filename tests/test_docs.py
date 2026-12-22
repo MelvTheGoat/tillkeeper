@@ -12,7 +12,7 @@ DOCS = sorted(
         ROOT / "llms.txt",
         *(
             ROOT / f"{x}/README.md"
-            for x in ("signer", "demo", "clients/python", "clients/typescript")
+            for x in ("signer", "demo", "playground", "clients/python", "clients/typescript")
         ),
         *(ROOT / "docs").rglob("*.md"),
     ]

@@ -16,7 +16,8 @@ import httpx
 from tillkeeper_demo.chain import is_local
 from tillkeeper_demo.scenes import all_scenes
 from tillkeeper_demo.thinker import Thinker
-from tillkeeper_research.live import GUARDS, Rig, place, save
+from tillkeeper_playground.rig import GUARDS, Rig
+from tillkeeper_research.live import place, save
 from x402.http import FacilitatorConfig, HTTPFacilitatorClient
 
 NODE = "http://127.0.0.1:8545"

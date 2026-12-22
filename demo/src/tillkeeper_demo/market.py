@@ -90,6 +90,8 @@ class Sold:
 
     address: str
     sale: Sale
+    transaction: str
+    """The name of the payment on the blockchain."""
 
 
 @dataclass
@@ -132,7 +134,7 @@ class Market:
         receipt = await self._payments.settle_payment(paid, offer)
         if not receipt.success:
             return self._ask(str(request.url), offer)
-        self.sold.append(Sold(address, sale))
+        self.sold.append(Sold(address, sale, receipt.transaction))
         return PlainTextResponse(
             sale.gives,
             status_code=500 if sale.fails else 200,

@@ -16,6 +16,7 @@ from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 
 from tillkeeper_demo.scenes import KNOWN, REPORT
+from tillkeeper_playground.rig import AGENT, GUARDS, NOBODY, OWNER, past_of, policy_for
 
 from tillkeeper.contracts import PayeeSource, PaymentRequest, Policy, Verdict
 from tillkeeper.contracts.assets import BASE_SEPOLIA, BASE_SEPOLIA_USDC
@@ -25,7 +26,6 @@ from tillkeeper.risk.decide import costs_for
 from tillkeeper.risk.memory import AgentMemory
 from tillkeeper.risk.model import RiskModel
 from tillkeeper_research.books import Books
-from tillkeeper_research.live import AGENT, GUARDS, NOBODY, OWNER, past_of, policy_for
 from tillkeeper_research.watch import ModelDesk, Watcher
 
 DAY = 86_400

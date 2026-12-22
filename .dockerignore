@@ -6,6 +6,7 @@
 !signer
 !clients/python
 !demo
+!playground
 !research/pyproject.toml
 !research/README.md
 !research/src
