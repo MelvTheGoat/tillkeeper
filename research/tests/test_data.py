@@ -1,11 +1,12 @@
-"""The reader and the lists of sellers, on made-up data."""
+"""The reader, the cleaning steps and the history, on made-up payments."""
 
 import json
 from typing import Any
 
 import httpx
+import polars as pl
 import pytest
-from tillkeeper_research import chain, sellers
+from tillkeeper_research import chain, clean, history, numbers, sellers
 
 pytestmark = pytest.mark.anyio
 
@@ -27,6 +28,24 @@ def line(kind: str, transaction: str, index: int, *wallets: str, units: int = 0)
         "blockTimestamp": hex(1_700_000_000),
         "data": hex(units),
     }
+
+
+def table(*rows: tuple[int, int, int] | tuple[int, int, int, int]) -> pl.DataFrame:
+    """Make payments from (payer, payee, units) or (payer, payee, units, time)."""
+    return pl.DataFrame(
+        [
+            {
+                "block": n,
+                "time": row[3] if len(row) == 4 else n,
+                "transaction": f"0x{n}",
+                "payer": address(row[0]),
+                "payee": address(row[1]),
+                "units": row[2],
+            }
+            for n, row in enumerate(rows)
+        ],
+        schema=chain.COLUMNS,
+    )
 
 
 def test_a_signature_is_matched_to_the_transfer_right_after_it() -> None:
@@ -106,3 +125,64 @@ def test_a_list_keeps_only_addresses_and_prices() -> None:
     assert offers["payee"].to_list() == ["0xab", "0xcd", "0xef"]
     assert offers["listed_units"].to_list() == [5, 7, None]
     assert "seller.example" not in offers.write_json()
+
+
+def test_the_cleaning_steps() -> None:
+    honest, fed, small, unlisted = 100, 101, 102, 103
+    rows = [(buyer, honest, 1000) for buyer in range(1, 13)]
+    rows += [(1, fed, 1_000_000), *((buyer, fed, 10) for buyer in range(2, 14))]
+    rows += [(buyer, small, 1000) for buyer in range(1, 10)]
+    rows += [(buyer, unlisted, 1000) for buyer in range(1, 13)]
+    rows += [(honest, honest, 500)]
+    listed = pl.Series([address(n) for n in (honest, fed, small)])
+    sizes = [len(step.payments) for step in clean.steps(table(*rows), listed)]
+    assert sizes == [47, 35, 34, 25, 12]
+    last = list(clean.steps(table(*rows), listed))[-1].payments
+    assert clean.totals(last) == {
+        "payments": 12,
+        "usdc": 0.01,
+        "median_usdc": 0.001,
+        "payers": 12,
+        "sellers": 1,
+    }
+
+
+def test_totals_over_a_few_sellers_are_hidden() -> None:
+    found: dict[str, float | int | None] = {"payments": 3330, "sellers": 9}
+    assert clean.shown(found) == {"payments": None, "sellers": None}
+    assert clean.shown(found | {"sellers": 10}) == {"payments": 3330, "sellers": 10}
+
+
+def test_totals_of_nothing() -> None:
+    assert clean.totals(table())["median_usdc"] is None
+
+
+def test_the_history_of_a_payee() -> None:
+    day = 86400
+    rows = [(1, 9, 100, 0), (1, 9, 100, day), (2, 9, 300, 3 * day), (3, 8, 5, 0)]
+    row = history.by_payee(table(*rows)).filter(pl.col("payee") == address(9)).to_dicts()[0]
+    assert row["payers"] == 2
+    assert row["repeat_payers"] == 0.5
+    assert row["days_seen"] == 3
+    assert row["age_days"] == 3
+    assert row["prices"] == 2
+    assert row["main_price_share"] == pytest.approx(2 / 3)
+    assert history.gaps(table(*rows)).to_list() == [day]
+
+
+def test_a_spread_over_a_few_wallets_is_not_shown() -> None:
+    assert history.spread(pl.Series([1.0] * 9)) is None
+    assert history.spread(pl.Series(range(101))) == {
+        "p5": 5,
+        "p25": 25,
+        "p50": 50,
+        "p75": 75,
+        "p95": 95,
+    }
+
+
+def test_a_share_has_a_range() -> None:
+    # Checked against the usual example for Wilson's method: 0 of 10 gives 0 to 0.278.
+    assert numbers.share(0, 10) == {"share": 0, "low": 0, "high": 0.2775, "of": 10}
+    assert numbers.share(5, 10) == {"share": 0.5, "low": 0.2366, "high": 0.7634, "of": 10}
+    assert numbers.share(0, 0) == {"of": 0}

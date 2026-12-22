@@ -22,7 +22,9 @@ It will also forecast what each agent will spend, and warn the owner before a bu
 | [Core check with exact rules, budgets and signer](docs/service.md) | Works on one machine, not in the cloud yet |
 | [x402 payments, gateway, Python and TypeScript libraries](docs/x402.md) | Work on a local test chain. Not yet run with money on the public test network. |
 | [MCP server and command line tool](docs/for-agents.md) | Work. Forecasts and payee lookups come later. |
-| Real payment data | Next |
+| [Real payment data](docs/data.md) | Collected and cleaned, as totals |
+| Simulator | Next |
+| Benchmarks | Planned |
 | Risk models, forecast and published results | Planned |
 | Website | Planned |
 

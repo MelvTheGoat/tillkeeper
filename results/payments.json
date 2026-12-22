@@ -1,0 +1,348 @@
+{
+  "base": {
+    "first_day": "2026-11-21",
+    "last_day": "2026-12-20",
+    "days": 30,
+    "steps": [
+      {
+        "step": "All signed USDC payments",
+        "payments": 8732130,
+        "usdc": 111729514.37,
+        "median_usdc": 0.0185,
+        "payers": 116724,
+        "sellers": 47209
+      },
+      {
+        "step": "Paid to a listed x402 seller",
+        "payments": 7404334,
+        "usdc": 804132.69,
+        "median_usdc": 0.0185,
+        "payers": 37157,
+        "sellers": 3063
+      },
+      {
+        "step": "No payments to oneself",
+        "payments": 7402259,
+        "usdc": 804060.25,
+        "median_usdc": 0.0185,
+        "payers": 37113,
+        "sellers": 3055
+      },
+      {
+        "step": "Sellers with at least 10 buyers",
+        "payments": 7109857,
+        "usdc": 799045.93,
+        "median_usdc": 0.0185,
+        "payers": 36171,
+        "sellers": 748
+      },
+      {
+        "step": "Sellers not fed by one or two payers",
+        "payments": 6828377,
+        "usdc": 791315.65,
+        "median_usdc": 0.0185,
+        "payers": 35927,
+        "sellers": 634
+      }
+    ],
+    "other_choices_for_fed_sellers": [
+      {
+        "share": 0.5,
+        "payments": 6451637,
+        "usdc": 780197.85,
+        "median_usdc": 0.0185,
+        "payers": 34585,
+        "sellers": 202
+      },
+      {
+        "share": 0.75,
+        "payments": 6712443,
+        "usdc": 788836.46,
+        "median_usdc": 0.0185,
+        "payers": 35496,
+        "sellers": 486
+      },
+      {
+        "share": 0.9,
+        "payments": 6828377,
+        "usdc": 791315.65,
+        "median_usdc": 0.0185,
+        "payers": 35927,
+        "sellers": 634
+      },
+      {
+        "share": 0.95,
+        "payments": 6856053,
+        "usdc": 792688.16,
+        "median_usdc": 0.0185,
+        "payers": 36059,
+        "sellers": 681
+      }
+    ],
+    "every_listed_seller": {
+      "payers": {
+        "p5": 1.0,
+        "p25": 2.0,
+        "p50": 4.0,
+        "p75": 9.0,
+        "p95": 26.0
+      },
+      "new_payers_per_day": {
+        "p5": 0.125225,
+        "p25": 0.275741,
+        "p50": 0.478629,
+        "p75": 1.0,
+        "p95": 2.0
+      },
+      "repeat_payers": {
+        "p5": 0.0,
+        "p25": 0.166667,
+        "p50": 0.444444,
+        "p75": 0.6,
+        "p95": 1.0
+      }
+    },
+    "payments_per_day": {
+      "p5": 146326.0,
+      "p25": 164476.0,
+      "p50": 231101.0,
+      "p75": 273377.0,
+      "p95": 318848.0
+    },
+    "usdc_per_day": {
+      "p5": 18646.4,
+      "p25": 22739.7,
+      "p50": 24844.6,
+      "p75": 28955.2,
+      "p95": 39581.3
+    },
+    "after_cleaning": {
+      "at_listed_price": {
+        "share_of_payments": 0.5116,
+        "sellers": 634,
+        "sellers_with_nine_in_ten": 561
+      },
+      "ten_largest_sellers_share_of_payments": 0.9404,
+      "per_seller": {
+        "payments": {
+          "p5": 19.0,
+          "p25": 39.0,
+          "p50": 82.0,
+          "p75": 278.0,
+          "p95": 3808.45
+        },
+        "payers": {
+          "p5": 10.0,
+          "p25": 12.0,
+          "p50": 15.0,
+          "p75": 23.0,
+          "p95": 82.7
+        },
+        "repeat_payers": {
+          "p5": 0.23371,
+          "p25": 0.4,
+          "p50": 0.5,
+          "p75": 0.611111,
+          "p95": 0.785714
+        },
+        "days_seen": {
+          "p5": 9.0,
+          "p25": 14.0,
+          "p50": 20.0,
+          "p75": 26.0,
+          "p95": 30.0
+        },
+        "prices": {
+          "p5": 1.0,
+          "p25": 2.0,
+          "p50": 4.0,
+          "p75": 7.0,
+          "p95": 17.7
+        },
+        "main_price_share": {
+          "p5": 0.300089,
+          "p25": 0.526681,
+          "p50": 0.72654,
+          "p75": 0.947314,
+          "p95": 1.0
+        },
+        "median_usdc": {
+          "p5": 0.001,
+          "p25": 0.0014125,
+          "p50": 0.003401,
+          "p75": 0.01,
+          "p95": 0.03
+        }
+      },
+      "per_payment": {
+        "usdc": {
+          "p5": 0.001,
+          "p25": 0.005,
+          "p50": 0.0185,
+          "p75": 0.0195,
+          "p95": 0.02
+        }
+      },
+      "per_payer_and_day": {
+        "payments": {
+          "p5": 1.0,
+          "p25": 1.0,
+          "p50": 1.0,
+          "p75": 34.0,
+          "p95": 260.0
+        },
+        "payees": {
+          "p5": 1.0,
+          "p25": 1.0,
+          "p50": 1.0,
+          "p75": 1.0,
+          "p95": 2.0
+        },
+        "usdc": {
+          "p5": 0.003,
+          "p25": 0.026,
+          "p50": 0.05,
+          "p75": 0.651,
+          "p95": 29.8
+        }
+      },
+      "seconds_between_same_pair": {
+        "p5": 0.0,
+        "p25": 1.0,
+        "p50": 5.0,
+        "p75": 62.0,
+        "p95": 3605.0
+      },
+      "payments_by_hour_utc": [
+        0.036,
+        0.0344,
+        0.0374,
+        0.0407,
+        0.041,
+        0.0423,
+        0.0426,
+        0.0427,
+        0.0431,
+        0.0441,
+        0.0433,
+        0.0425,
+        0.0421,
+        0.0419,
+        0.0423,
+        0.0418,
+        0.0465,
+        0.0439,
+        0.0457,
+        0.0435,
+        0.0431,
+        0.0424,
+        0.0401,
+        0.0367
+      ]
+    }
+  },
+  "polygon": {
+    "first_day": "2026-11-21",
+    "last_day": "2026-12-20",
+    "days": 30,
+    "steps": [
+      {
+        "step": "All signed USDC payments",
+        "payments": 5890686,
+        "usdc": 102662207.22,
+        "median_usdc": 0.01,
+        "payers": 78504,
+        "sellers": 16629
+      },
+      {
+        "step": "Paid to a listed x402 seller",
+        "payments": 4079,
+        "usdc": 491077.51,
+        "median_usdc": 32.02,
+        "payers": 3338,
+        "sellers": 66
+      },
+      {
+        "step": "No payments to oneself",
+        "payments": 4060,
+        "usdc": 491077.3,
+        "median_usdc": 32.29,
+        "payers": 3335,
+        "sellers": 63
+      },
+      {
+        "step": "Sellers with at least 10 buyers",
+        "payments": null,
+        "usdc": null,
+        "median_usdc": null,
+        "payers": null,
+        "sellers": null
+      },
+      {
+        "step": "Sellers not fed by one or two payers",
+        "payments": null,
+        "usdc": null,
+        "median_usdc": null,
+        "payers": null,
+        "sellers": null
+      }
+    ],
+    "other_choices_for_fed_sellers": [
+      {
+        "share": 0.5,
+        "payments": null,
+        "usdc": null,
+        "median_usdc": null,
+        "payers": null,
+        "sellers": null
+      },
+      {
+        "share": 0.75,
+        "payments": null,
+        "usdc": null,
+        "median_usdc": null,
+        "payers": null,
+        "sellers": null
+      },
+      {
+        "share": 0.9,
+        "payments": null,
+        "usdc": null,
+        "median_usdc": null,
+        "payers": null,
+        "sellers": null
+      },
+      {
+        "share": 0.95,
+        "payments": null,
+        "usdc": null,
+        "median_usdc": null,
+        "payers": null,
+        "sellers": null
+      }
+    ],
+    "every_listed_seller": {
+      "payers": {
+        "p5": 1.0,
+        "p25": 1.0,
+        "p50": 1.0,
+        "p75": 1.0,
+        "p95": 2.0
+      },
+      "new_payers_per_day": {
+        "p5": 0.0883295,
+        "p25": 0.486495,
+        "p50": 1.0,
+        "p75": 1.0,
+        "p95": 1.0
+      },
+      "repeat_payers": {
+        "p5": 0.0,
+        "p25": 0.0,
+        "p50": 0.0,
+        "p75": 1.0,
+        "p95": 1.0
+      }
+    }
+  }
+}

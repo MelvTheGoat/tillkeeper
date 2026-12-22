@@ -2,4 +2,6 @@
 
 This package holds everything around data. The service does not need it, so it stays out of the service's image.
 
+- [Real payment data](../docs/data.md)
+
 The scripts that use it are in [`scripts`](../scripts).
