@@ -608,6 +608,33 @@ details[open] summary {
   width: min(22rem, 100%);
 }
 
+.film video {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.film figcaption {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.film .tall {
+  display: none;
+}
+
+@media (max-width: 37.5rem) {
+  .film .wide {
+    display: none;
+  }
+
+  .film .tall {
+    display: block;
+  }
+}
+
 .lead {
   font-size: 1.25rem;
   line-height: 1.5;

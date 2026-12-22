@@ -14,6 +14,8 @@ const TYPES: Record<string, string> = {
   ".css": "text/css",
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript",
+  ".jpg": "image/jpeg",
+  ".mp4": "video/mp4",
   ".svg": "image/svg+xml",
   ".woff2": "font/woff2",
 };
@@ -52,7 +54,7 @@ test("every link on every page leads somewhere", () => {
       /<link rel="preconnect"[^>]*>/g,
       "",
     );
-    for (const [, link] of html.matchAll(/ (?:href|src)="(\/[^"]*)"/g)) {
+    for (const [, link] of html.matchAll(/ (?:href|src|poster)="(\/[^"]*)"/g)) {
       const [address = "", part] = (link ?? "").split("#");
       const file = fileFor(address.replace(/\?.*$/, "")) ?? fileFor(`${address}/`);
       assert.ok(file, `${page} links to ${link}`);

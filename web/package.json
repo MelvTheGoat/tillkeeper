@@ -15,6 +15,7 @@
     "plain": "npm run docs && NEXT_PUBLIC_PLAIN_FILES_IN=/tillkeeper next build",
     "start": "next start",
     "check": "biome check . && next typegen && tsc --noEmit",
+    "film": "node test/film.ts",
     "test": "node --test \"test/*.test.ts\""
   },
   "dependencies": {

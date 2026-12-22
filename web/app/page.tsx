@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Answer } from "../components/Answer.tsx";
 import { CountersAtHome } from "../components/Counters.tsx";
+import { Film } from "../components/Film.tsx";
 import { Kind } from "../components/Kind.tsx";
 import { Receipt } from "../components/Receipt.tsx";
 import { Scroll } from "../components/Scroll.tsx";
@@ -71,6 +72,11 @@ export default function Home() {
           </div>
         </div>
         <Example />
+      </section>
+
+      <section className="stack">
+        <h2>Watch one attack</h2>
+        <Film />
       </section>
 
       <section className="stack">

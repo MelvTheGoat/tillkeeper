@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup lint types test check audit secrets scan infra generate services up down owner key smoke load demo testnet demo-services typescript website playground data results model monitoring alerts trainer models promote rollback
+.PHONY: help setup lint types test check audit secrets scan infra generate services up down owner key smoke load demo testnet demo-services typescript website film playground data results model monitoring alerts trainer models promote rollback
 
 help: ## Show the commands
 	@grep -hE '^[a-z]+:.*##' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/' | expand -t 12
@@ -134,6 +134,9 @@ playground: ## Start everything with the website, on http://localhost:3300
 
 website: ## Check, build and test the website. It needs Chrome, or CHROMIUM_PATH
 	cd web && npm run --silent check && npm run --silent plain && npm run --silent build && npm run --silent test
+
+film: ## Record a real attack on the running demo. It needs an AI model and ffmpeg
+	cd web && npm run --silent film
 
 typescript: ## Check and test the TypeScript client
 	cd clients/typescript && npm run --silent check && npm run --silent test
