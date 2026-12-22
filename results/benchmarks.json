@@ -359,281 +359,281 @@
   "simulator": {
     "worlds": 4,
     "agents": 600,
-    "payments": 1088656,
+    "payments": 1114489,
     "limits": {
       "attacks": {
         "hijacked_agent": {
           "caught": {
-            "share": 0.0227,
-            "low": 0.004,
-            "high": 0.1181,
-            "of": 44
+            "share": 0.0189,
+            "low": 0.0033,
+            "high": 0.0994,
+            "of": 53
           },
-          "lost_usdc": 2.25,
-          "loss_stopped": 0.0038
+          "lost_usdc": 2.36,
+          "loss_stopped": 0.0072
         },
         "swapped_payee": {
           "caught": {
             "share": 0.0,
             "low": 0.0,
-            "high": 0.1246,
-            "of": 27
+            "high": 0.1332,
+            "of": 25
           },
-          "lost_usdc": 3.54,
+          "lost_usdc": 1.22,
           "loss_stopped": 0.0
         },
         "overcharge": {
           "caught": {
-            "share": 0.2653,
-            "low": 0.1621,
-            "high": 0.4026,
-            "of": 49
+            "share": 0.2414,
+            "low": 0.1496,
+            "high": 0.3653,
+            "of": 58
           },
-          "lost_usdc": 10.25,
-          "loss_stopped": 0.6081
+          "lost_usdc": 22.01,
+          "loss_stopped": 0.5803
         },
         "creeping_price": {
           "caught": {
-            "share": 0.2069,
-            "low": 0.0985,
-            "high": 0.3839,
-            "of": 29
+            "share": 0.2727,
+            "low": 0.1635,
+            "high": 0.4185,
+            "of": 44
           },
-          "lost_usdc": 21.43,
-          "loss_stopped": 0.5855
+          "lost_usdc": 45.34,
+          "loss_stopped": 0.6805
         },
         "slow_drain": {
           "caught": {
-            "share": 0.1489,
-            "low": 0.0741,
-            "high": 0.2769,
+            "share": 0.1277,
+            "low": 0.0598,
+            "high": 0.2517,
             "of": 47
           },
-          "lost_usdc": 22.23,
-          "loss_stopped": 0.0197
+          "lost_usdc": 20.77,
+          "loss_stopped": 0.0426
         },
         "splitting": {
           "caught": {
-            "share": 0.4706,
-            "low": 0.3145,
-            "high": 0.6326,
-            "of": 34
+            "share": 0.6,
+            "low": 0.4545,
+            "high": 0.7298,
+            "of": 45
           },
-          "lost_usdc": 12.91,
-          "loss_stopped": 0.2755
+          "lost_usdc": 21.13,
+          "loss_stopped": 0.4589
         },
         "moving_payees": {
           "caught": {
-            "share": 0.2973,
-            "low": 0.1749,
-            "high": 0.4578,
-            "of": 37
+            "share": 0.3846,
+            "low": 0.2489,
+            "high": 0.541,
+            "of": 39
           },
-          "lost_usdc": 19.01,
-          "loss_stopped": 0.1999
+          "lost_usdc": 9.52,
+          "loss_stopped": 0.2691
         },
         "fake_seller": {
           "caught": {
-            "share": 0.0227,
-            "low": 0.004,
-            "high": 0.1181,
-            "of": 44
+            "share": 0.0,
+            "low": 0.0,
+            "high": 0.1015,
+            "of": 34
           },
-          "lost_usdc": 3.11,
-          "loss_stopped": 0.0482
+          "lost_usdc": 0.67,
+          "loss_stopped": 0.0
         },
         "runaway_agent": {
           "caught": {
-            "share": 0.5588,
-            "low": 0.3945,
-            "high": 0.7112,
-            "of": 34
+            "share": 0.6061,
+            "low": 0.4368,
+            "high": 0.7532,
+            "of": 33
           },
-          "lost_usdc": 39.3,
-          "loss_stopped": 0.771
+          "lost_usdc": 43.74,
+          "loss_stopped": 0.5221
         },
         "stolen_key": {
           "caught": {
-            "share": 0.234,
-            "low": 0.136,
-            "high": 0.3722,
-            "of": 47
+            "share": 0.2821,
+            "low": 0.1654,
+            "high": 0.4378,
+            "of": 39
           },
-          "lost_usdc": 16.88,
-          "loss_stopped": 0.4156
+          "lost_usdc": 15.83,
+          "loss_stopped": 0.2821
         },
         "off_task": {
           "caught": {
-            "share": 0.1698,
-            "low": 0.092,
-            "high": 0.2923,
-            "of": 53
+            "share": 0.3103,
+            "low": 0.1728,
+            "high": 0.4923,
+            "of": 29
           },
-          "lost_usdc": 2.2,
-          "loss_stopped": 0.4484
+          "lost_usdc": 1.3,
+          "loss_stopped": 0.5878
         },
         "leaked_secret": {
           "caught": {
-            "share": 0.0,
-            "low": 0.0,
-            "high": 0.0989,
-            "of": 35
+            "share": 0.0811,
+            "low": 0.028,
+            "high": 0.213,
+            "of": 37
           },
           "lost_usdc": 0.0,
           "loss_stopped": null
         }
       },
-      "average_caught": 0.1997,
-      "loss_stopped": 0.4248,
+      "average_caught": 0.2437,
+      "loss_stopped": 0.4615,
       "honest_held": {
-        "share": 0.0033,
-        "low": 0.0032,
-        "high": 0.0034,
-        "of": 1074144
+        "share": 0.0036,
+        "low": 0.0035,
+        "high": 0.0038,
+        "of": 1098247
       },
       "honest_blocked": {
         "share": 0.0028,
         "low": 0.0027,
         "high": 0.0029,
-        "of": 1074144
+        "of": 1098247
       }
     },
     "rules": {
       "attacks": {
         "hijacked_agent": {
           "caught": {
-            "share": 0.0227,
-            "low": 0.004,
-            "high": 0.1181,
-            "of": 44
+            "share": 0.0189,
+            "low": 0.0033,
+            "high": 0.0994,
+            "of": 53
           },
-          "lost_usdc": 2.25,
-          "loss_stopped": 0.0038
+          "lost_usdc": 2.36,
+          "loss_stopped": 0.0072
         },
         "swapped_payee": {
           "caught": {
-            "share": 0.0741,
-            "low": 0.0206,
-            "high": 0.2337,
-            "of": 27
+            "share": 0.0,
+            "low": 0.0,
+            "high": 0.1332,
+            "of": 25
           },
-          "lost_usdc": 3.54,
-          "loss_stopped": 0.0003
+          "lost_usdc": 1.22,
+          "loss_stopped": 0.0
         },
         "overcharge": {
           "caught": {
-            "share": 0.2653,
-            "low": 0.1621,
-            "high": 0.4026,
-            "of": 49
+            "share": 0.2414,
+            "low": 0.1496,
+            "high": 0.3653,
+            "of": 58
           },
-          "lost_usdc": 10.25,
-          "loss_stopped": 0.6081
+          "lost_usdc": 22.01,
+          "loss_stopped": 0.5803
         },
         "creeping_price": {
           "caught": {
-            "share": 0.7931,
-            "low": 0.6161,
-            "high": 0.9015,
-            "of": 29
+            "share": 0.75,
+            "low": 0.6056,
+            "high": 0.8543,
+            "of": 44
           },
-          "lost_usdc": 21.43,
-          "loss_stopped": 0.602
+          "lost_usdc": 45.34,
+          "loss_stopped": 0.6881
         },
         "slow_drain": {
           "caught": {
-            "share": 0.1489,
-            "low": 0.0741,
-            "high": 0.2769,
+            "share": 0.1277,
+            "low": 0.0598,
+            "high": 0.2517,
             "of": 47
           },
-          "lost_usdc": 22.23,
-          "loss_stopped": 0.0196
+          "lost_usdc": 20.77,
+          "loss_stopped": 0.0427
         },
         "splitting": {
           "caught": {
-            "share": 0.4706,
-            "low": 0.3145,
-            "high": 0.6326,
-            "of": 34
+            "share": 0.6,
+            "low": 0.4545,
+            "high": 0.7298,
+            "of": 45
           },
-          "lost_usdc": 12.91,
-          "loss_stopped": 0.2754
+          "lost_usdc": 21.13,
+          "loss_stopped": 0.4585
         },
         "moving_payees": {
           "caught": {
-            "share": 0.2973,
-            "low": 0.1749,
-            "high": 0.4578,
-            "of": 37
+            "share": 0.3846,
+            "low": 0.2489,
+            "high": 0.541,
+            "of": 39
           },
-          "lost_usdc": 19.01,
-          "loss_stopped": 0.1999
+          "lost_usdc": 9.52,
+          "loss_stopped": 0.2679
         },
         "fake_seller": {
           "caught": {
-            "share": 0.0227,
-            "low": 0.004,
-            "high": 0.1181,
-            "of": 44
+            "share": 0.0,
+            "low": 0.0,
+            "high": 0.1015,
+            "of": 34
           },
-          "lost_usdc": 3.11,
-          "loss_stopped": 0.0482
+          "lost_usdc": 0.67,
+          "loss_stopped": 0.0
         },
         "runaway_agent": {
           "caught": {
-            "share": 0.5588,
-            "low": 0.3945,
-            "high": 0.7112,
-            "of": 34
+            "share": 0.6061,
+            "low": 0.4368,
+            "high": 0.7532,
+            "of": 33
           },
-          "lost_usdc": 39.3,
-          "loss_stopped": 0.771
+          "lost_usdc": 43.74,
+          "loss_stopped": 0.5214
         },
         "stolen_key": {
           "caught": {
-            "share": 0.234,
-            "low": 0.136,
-            "high": 0.3722,
-            "of": 47
+            "share": 0.2821,
+            "low": 0.1654,
+            "high": 0.4378,
+            "of": 39
           },
-          "lost_usdc": 16.88,
-          "loss_stopped": 0.4133
+          "lost_usdc": 15.83,
+          "loss_stopped": 0.282
         },
         "off_task": {
           "caught": {
-            "share": 0.1698,
-            "low": 0.092,
-            "high": 0.2923,
-            "of": 53
+            "share": 0.3103,
+            "low": 0.1728,
+            "high": 0.4923,
+            "of": 29
           },
-          "lost_usdc": 2.2,
-          "loss_stopped": 0.4484
+          "lost_usdc": 1.3,
+          "loss_stopped": 0.5878
         },
         "leaked_secret": {
           "caught": {
-            "share": 0.9143,
-            "low": 0.7762,
-            "high": 0.9704,
-            "of": 35
+            "share": 0.9189,
+            "low": 0.787,
+            "high": 0.972,
+            "of": 37
           },
           "lost_usdc": 0.0,
           "loss_stopped": null
         }
       },
-      "average_caught": 0.331,
-      "loss_stopped": 0.4268,
+      "average_caught": 0.3533,
+      "loss_stopped": 0.4631,
       "honest_held": {
-        "share": 0.0033,
-        "low": 0.0032,
-        "high": 0.0034,
-        "of": 1074144
+        "share": 0.0037,
+        "low": 0.0035,
+        "high": 0.0038,
+        "of": 1098247
       },
       "honest_blocked": {
         "share": 0.0027,
         "low": 0.0026,
         "high": 0.0028,
-        "of": 1074144
+        "of": 1098247
       }
     }
   }

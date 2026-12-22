@@ -90,28 +90,28 @@ Four simulated worlds with 150 agents each, over 60 days. A held payment goes to
 
 | Attacks with at least one stopped payment | Limits only | Limits and rules |
 | --- | ---: | ---: |
-| **Average of the 12 types** | **20%** | **33%** |
-| Honest payments held | 0.3% | 0.3% |
+| **Average of the 12 types** | **24%** | **35%** |
+| Honest payments held | 0.4% | 0.4% |
 | Honest payments blocked | 0.3% | 0.3% |
-| Lost money that was stopped | 42.5% | 42.7% |
-| Hijacked agent | 2% (0-12) | 2% (0-12) |
-| Swapped payee | 0% (0-12) | 7% (2-23) |
-| Overcharge | 27% (16-40) | 27% (16-40) |
-| Creeping price | 21% (10-38) | 79% (62-90) |
-| Slow drain | 15% (7-28) | 15% (7-28) |
-| Splitting | 47% (31-63) | 47% (31-63) |
-| Moving payees | 30% (17-46) | 30% (17-46) |
-| Fake seller | 2% (0-12) | 2% (0-12) |
-| Runaway agent | 56% (39-71) | 56% (39-71) |
-| Stolen key | 23% (14-37) | 23% (14-37) |
-| Off task | 17% (9-29) | 17% (9-29) |
-| Leaked secret | 0% (0-10) | 91% (78-97) |
+| Lost money that was stopped | 46.2% | 46.3% |
+| Hijacked agent | 2% (0-10) | 2% (0-10) |
+| Swapped payee | 0% (0-13) | 0% (0-13) |
+| Overcharge | 24% (15-37) | 24% (15-37) |
+| Creeping price | 27% (16-42) | 75% (61-85) |
+| Slow drain | 13% (6-25) | 13% (6-25) |
+| Splitting | 60% (45-73) | 60% (45-73) |
+| Moving payees | 38% (25-54) | 38% (25-54) |
+| Fake seller | 0% (0-10) | 0% (0-10) |
+| Runaway agent | 61% (44-75) | 61% (44-75) |
+| Stolen key | 28% (17-44) | 28% (17-44) |
+| Off task | 31% (17-49) | 31% (17-49) |
+| Leaked secret | 8% (3-21) | 92% (79-97) |
 
 <!-- end -->
 
 What this shows:
 
-- **Limits stop the loud attacks:** about half of the runaway agents and of the large amounts cut into pieces.
+- **Limits stop the loud attacks:** more than half of the runaway agents and of the large amounts cut into pieces.
 - **Rules add two types:** a creeping price, which ends above the quote, and a leaked secret.
 - **Limits and rules miss a quiet attacker.** A hijacked agent, a swapped payee, a slow drain and a fake seller mostly stay inside every limit.
 - **More than half of the lost money still goes out.**

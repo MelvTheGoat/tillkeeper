@@ -13,6 +13,7 @@ WEEK = 7 * DAY
 HARD_CASES = {
     "address_change": "A seller changes its wallet for a good reason",
     "new_category": "The owner asks for something of a new kind",
+    "side_purchase": "In the middle of a task, the agent buys from another seller too",
     "found_through_tool": "The agent finds a new, honest seller through a tool or a web page",
     "price_rise": "A seller raises its price for everyone",
     "busy_day": "Much more work than on a normal day",
@@ -221,7 +222,30 @@ def do_task(
             rng, world, agent, at, session=session, task=task, seller=seller, offer=offer,
             source=source, case=why or case,
         )  # fmt: skip
+        if rng.random() < world.settings["agents.side_purchase_share"]:
+            made += side_purchase(rng, world, agent, made[-1])
         at = made[-1].at + gap(rng, world, agent)
+    return made
+
+
+def side_purchase(rng: random.Random, world: World, agent: Agent, before: Payment) -> list[Payment]:
+    """Buy something else for the same task, a moment later and from another seller."""
+    settings = world.settings
+    at = before.at + rng.uniform(1, 90)
+    if rng.random() < settings["agents.side_purchase_new_share"]:
+        kind = agent.kind if rng.random() < 0.6 else rng.choice(list(words.KINDS))
+        seller = rng.choice(world.of_kind(kind, at))
+        source = pick(rng, settings["agents.source_of_new_seller"])
+    else:
+        seller = world.sellers[rng.choice(agent.favourites)]
+        source = pick(rng, settings["agents.source_of_known_seller"])
+    made: list[Payment] = []
+    for _ in range(1 + min(int(rng.expovariate(1)), 4)):
+        made += buy(
+            rng, world, agent, at, session=before.session, task=before.task, seller=seller,
+            offer=rng.choice(seller.offers), source=source, case="side_purchase",
+        )  # fmt: skip
+        at = made[-1].at + rng.uniform(1, 90)
     return made
 
 

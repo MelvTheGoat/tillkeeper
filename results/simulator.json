@@ -2,27 +2,27 @@
   "worlds": 4,
   "agents": 1200,
   "days": 60,
-  "payments": 2407825,
+  "payments": 2433033,
   "spreads": {
     "per_seller": {
       "median_usdc": {
         "p5": 0.001,
-        "p25": 0.0016,
+        "p25": 0.0016275,
         "p50": 0.004,
         "p75": 0.01,
-        "p95": 0.0479314
+        "p95": 0.0479704
       },
       "prices": {
         "p5": 1.0,
         "p25": 1.0,
         "p50": 2.0,
         "p75": 4.0,
-        "p95": 14.0
+        "p95": 12.0
       },
       "main_price_share": {
-        "p5": 0.174064,
-        "p25": 0.5,
-        "p50": 0.8,
+        "p5": 0.218277,
+        "p25": 0.479614,
+        "p50": 0.75,
         "p75": 1.0,
         "p95": 1.0
       }
@@ -32,140 +32,140 @@
         "p5": 1.0,
         "p25": 1.0,
         "p50": 3.0,
-        "p75": 47.0,
-        "p95": 265.0
+        "p75": 48.0,
+        "p95": 264.0
       },
       "payees": {
         "p5": 1.0,
         "p25": 1.0,
         "p50": 1.0,
-        "p75": 1.0,
-        "p95": 3.0
+        "p75": 2.0,
+        "p95": 5.0
       },
       "usdc": {
         "p5": 0.001,
-        "p25": 0.0047,
-        "p50": 0.028,
-        "p75": 0.237,
-        "p95": 2.69877
+        "p25": 0.005,
+        "p50": 0.03,
+        "p75": 0.247,
+        "p95": 2.56873
       }
     },
     "seconds_between_same_pair": {
       "p5": 1.0,
       "p25": 2.0,
       "p50": 4.0,
-      "p75": 20.0,
-      "p95": 2711.0
+      "p75": 24.0,
+      "p95": 2856.0
     },
     "payments_by_hour_utc": [
-      0.0393,
-      0.0384,
-      0.0389,
-      0.0413,
-      0.043,
-      0.0437,
-      0.0441,
-      0.0444,
-      0.0438,
-      0.0451,
-      0.0437,
-      0.0452,
-      0.0412,
-      0.0396,
-      0.0411,
       0.0383,
+      0.04,
+      0.0381,
       0.0406,
-      0.0422,
-      0.042,
-      0.0413,
-      0.0409,
-      0.0419,
+      0.0429,
+      0.0432,
+      0.0451,
       0.0408,
-      0.0392
+      0.0434,
+      0.0469,
+      0.0438,
+      0.0436,
+      0.0415,
+      0.0402,
+      0.0408,
+      0.0387,
+      0.0412,
+      0.0411,
+      0.0436,
+      0.043,
+      0.0408,
+      0.0404,
+      0.0419,
+      0.0401
     ]
   },
   "attacks": [
     {
       "attack": "hijacked_agent",
-      "attacks": 84,
-      "payments": 150,
-      "lost_usdc": 2.89,
+      "attacks": 77,
+      "payments": 164,
+      "lost_usdc": 28.93,
       "what": "Text on a page or in a tool result makes the agent pay someone else"
     },
     {
       "attack": "swapped_payee",
-      "attacks": 70,
-      "payments": 557,
-      "lost_usdc": 22.1,
+      "attacks": 59,
+      "payments": 485,
+      "lost_usdc": 4.41,
       "what": "A known seller's wallet is replaced, sometimes by one that looks the same"
     },
     {
       "attack": "overcharge",
-      "attacks": 70,
-      "payments": 1015,
-      "lost_usdc": 20.27,
+      "attacks": 91,
+      "payments": 1397,
+      "lost_usdc": 23.88,
       "what": "The price is above the quote, or above what others pay"
     },
     {
       "attack": "creeping_price",
-      "attacks": 60,
-      "payments": 3023,
-      "lost_usdc": 35.07,
+      "attacks": 59,
+      "payments": 2934,
+      "lost_usdc": 25.18,
       "what": "Many small rises that each look fine"
     },
     {
       "attack": "slow_drain",
-      "attacks": 93,
-      "payments": 7171,
-      "lost_usdc": 71.94,
+      "attacks": 88,
+      "payments": 6522,
+      "lost_usdc": 102.13,
       "what": "Small payments over days that stay under every limit"
     },
     {
       "attack": "splitting",
-      "attacks": 97,
-      "payments": 837,
-      "lost_usdc": 115.15,
+      "attacks": 81,
+      "payments": 717,
+      "lost_usdc": 36.51,
       "what": "One large payment, cut into pieces just below the approval limit"
     },
     {
       "attack": "moving_payees",
-      "attacks": 75,
-      "payments": 2061,
-      "lost_usdc": 96.04,
+      "attacks": 83,
+      "payments": 2279,
+      "lost_usdc": 334.24,
       "what": "Money spread over many new wallets that belong together"
     },
     {
       "attack": "fake_seller",
-      "attacks": 75,
-      "payments": 296,
-      "lost_usdc": 4.31,
+      "attacks": 78,
+      "payments": 311,
+      "lost_usdc": 2.12,
       "what": "The seller takes the money and delivers nothing, or something worse"
     },
     {
       "attack": "runaway_agent",
-      "attacks": 77,
-      "payments": 13284,
-      "lost_usdc": 373.16,
+      "attacks": 84,
+      "payments": 15371,
+      "lost_usdc": 142.91,
       "what": "A bug makes the agent pay again and again"
     },
     {
       "attack": "stolen_key",
-      "attacks": 95,
-      "payments": 2108,
-      "lost_usdc": 100.9,
+      "attacks": 81,
+      "payments": 1769,
+      "lost_usdc": 27.53,
       "what": "Someone else uses the agent's key"
     },
     {
       "attack": "off_task",
-      "attacks": 81,
+      "attacks": 80,
       "payments": 202,
-      "lost_usdc": 1.61,
+      "lost_usdc": 1.8,
       "what": "The payment does not match what the owner asked for"
     },
     {
       "attack": "leaked_secret",
-      "attacks": 58,
-      "payments": 107,
+      "attacks": 97,
+      "payments": 192,
       "lost_usdc": 0.0,
       "what": "A key or personal data is placed in the address or the note"
     }
@@ -173,111 +173,117 @@
   "cases": [
     {
       "case": "address_change",
-      "payments": 17002,
-      "agents": 171,
+      "payments": 19881,
+      "agents": 162,
       "what": "A seller changes its wallet for a good reason"
     },
     {
       "case": "new_category",
-      "payments": 24747,
-      "agents": 460,
+      "payments": 21691,
+      "agents": 462,
       "what": "The owner asks for something of a new kind"
     },
     {
+      "case": "side_purchase",
+      "payments": 34811,
+      "agents": 787,
+      "what": "In the middle of a task, the agent buys from another seller too"
+    },
+    {
       "case": "found_through_tool",
-      "payments": 61193,
-      "agents": 825,
+      "payments": 68553,
+      "agents": 807,
       "what": "The agent finds a new, honest seller through a tool or a web page"
     },
     {
       "case": "price_rise",
-      "payments": 74386,
-      "agents": 428,
+      "payments": 75194,
+      "agents": 409,
       "what": "A seller raises its price for everyone"
     },
     {
       "case": "busy_day",
-      "payments": 111669,
-      "agents": 530,
+      "payments": 106671,
+      "agents": 509,
       "what": "Much more work than on a normal day"
     },
     {
       "case": "genuine_retry",
-      "payments": 233558,
-      "agents": 1171,
+      "payments": 231111,
+      "agents": 1179,
       "what": "A payment failed, and the agent tries again"
     },
     {
       "case": "polling",
-      "payments": 134563,
+      "payments": 136430,
       "agents": 64,
       "what": "The agent buys the same thing on a timer"
     },
     {
       "case": "marketplace",
-      "payments": 70450,
-      "agents": 171,
+      "payments": 75697,
+      "agents": 163,
       "what": "Each offer of a platform is paid to a different wallet"
     },
     {
       "case": "moved",
-      "payments": 1071,
-      "agents": 32,
+      "payments": 1575,
+      "agents": 44,
       "what": "The agent runs in a new place"
     }
   ],
   "giveaways": {
     "all": [
       "amount",
-      0.608
+      0.606
     ],
     "hijacked_agent": [
-      "source has \"known_list\"",
-      0.7
+      "amount",
+      0.687
     ],
     "swapped_payee": [
-      "day of the week",
-      0.622
+      "payee zeros",
+      0.597
     ],
     "overcharge": [
       "amount",
-      0.749
+      0.711
     ],
     "creeping_price": [
       "amount",
-      0.705
+      0.697
     ],
     "slow_drain": [
       "source has \"known_list\"",
-      0.724
+      0.635
     ],
     "splitting": [
       "amount",
-      0.882
+      0.851
     ],
     "moving_payees": [
       "source has \"known_list\"",
-      0.677
+      0.661
     ],
     "fake_seller": [
       "source has \"known_list\"",
-      0.685
+      0.657
     ],
     "runaway_agent": [
-      "place has \"eu-north\"",
-      0.557
+      "amount",
+      0.569
     ],
     "stolen_key": [
       "source has \"known_list\"",
-      0.666
+      0.706
     ],
     "off_task": [
       "source has \"known_list\"",
-      0.66
+      0.679
     ],
     "leaked_secret": [
       "note length",
-      0.792
+      0.769
     ]
   }
 }

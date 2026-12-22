@@ -53,6 +53,8 @@ favourite_sellers = { source = "assumption", value = [1, 6], why = "Sellers that
 starts_late_share = { source = "assumption", value = 0.4, why = "Agents that make their first payment during the run" }
 new_seller_share = { source = "assumption", value = 0.04, why = "Tasks that need a seller the agent has never paid" }
 new_category_share = { source = "assumption", value = 0.01, why = "Tasks where the owner asks for something of a new kind" }
+side_purchase_share = { source = "assumption", value = 0.01, why = "Payments after which the agent quickly buys something else for the same task, from another seller" }
+side_purchase_new_share = { source = "assumption", value = 0.5, why = "How often that other seller is new to the agent" }
 source_of_new_seller = { source = "assumption", value = { tool_result = 0.6, web_page = 0.15, user = 0.2, unknown = 0.05 }, why = "Where an agent finds a new seller" }
 source_of_known_seller = { source = "assumption", value = { known_list = 0.7, user = 0.1, tool_result = 0.15, unknown = 0.05 }, why = "Where an agent says that it found a seller it knows" }
 moves_share = { source = "assumption", value = 0.06, why = "Agents that move to another place, such as a new data centre, during the run" }
