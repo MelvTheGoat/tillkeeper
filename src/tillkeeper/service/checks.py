@@ -198,6 +198,11 @@ def _left_after(judged: Judged, policy: Policy) -> tuple[BudgetLeft, ...]:
     return tuple(line.after(amount).show() for line in judged.lines)
 
 
+# The empty text keeps Postgres from using an index on the owner. For a new owner, it thinks that
+# there is hardly anything to read, and then reads every answer that the owner ever got.
+FIND_RETRY = "SELECT * FROM decisions WHERE owner || '' = $1 AND agent = $2 AND retry_key = $3"
+
+
 class Checks:
     """Everything that can happen to a payment request."""
 
@@ -225,10 +230,7 @@ class Checks:
         async with self._pool.acquire() as connection, connection.transaction():
             now = await budget.lock_owner(connection, agent.owner)
             seen = await connection.fetchrow(
-                "SELECT * FROM decisions WHERE owner = $1 AND agent = $2 AND retry_key = $3",
-                agent.owner,
-                agent.agent,
-                request.retry_key,
+                FIND_RETRY, agent.owner, agent.agent, request.retry_key
             )
             if seen is not None:
                 if seen["request_hash"] != request_hash:

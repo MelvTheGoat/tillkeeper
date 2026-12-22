@@ -23,7 +23,14 @@ async def connect(url: str, *, size: int = 10) -> Pool:
             "jsonb", schema="pg_catalog", encoder=json.dumps, decoder=json.loads
         )
 
-    return await asyncpg.create_pool(url, min_size=1, max_size=size, init=prepare)
+    async def nothing(_: RawConnection) -> None:
+        """Skip the usual question to the database after each use. It costs time on each check.
+
+        It would undo settings and locks of a session, and we make none. A test looks for them. An
+        open transaction is still rolled back before this.
+        """
+
+    return await asyncpg.create_pool(url, min_size=1, max_size=size, init=prepare, reset=nothing)
 
 
 async def migrate(pool: Pool) -> None:
