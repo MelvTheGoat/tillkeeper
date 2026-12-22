@@ -28,6 +28,8 @@ Every technical term in this project, in one short line each. Terms are in alpha
 
 **Contract** — a program that runs on a blockchain. USDC is one: it keeps the list of who owns how much.
 
+**Decision tree** — a list of yes-or-no questions that ends in a number.
+
 **Dry run** — to ask what would happen, without doing it.
 
 **Ed25519** — a common public-key method for signing data.
@@ -42,7 +44,13 @@ Every technical term in this project, in one short line each. Terms are in alpha
 
 **False alarm rate** — the share of honest payments or sessions that were flagged by mistake.
 
+**Feature** — one number that a model looks at, such as the time since the last payment.
+
+**Gate** — a test that a new model must pass before it may be used.
+
 **Gateway mode** — a proxy sits between the agent and paid services and checks each payment on the way.
+
+**Gradient-boosted trees** — many small decision trees, each trained to fix the mistakes of the ones before it.
 
 **Hash** — a short fingerprint of some data. You cannot get the data back from it.
 
@@ -59,6 +67,10 @@ Every technical term in this project, in one short line each. Terms are in alpha
 **Mandate** — a signed document that says what an agent may buy.
 
 **MCP** — Model Context Protocol, a common way for agents to call tools.
+
+**Model** — a program that learned from examples how to give a score.
+
+**Neural network** — a model made of many simple sums, loosely like nerve cells.
 
 **Node** — a computer that keeps a copy of a blockchain and answers questions about it.
 

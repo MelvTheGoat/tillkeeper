@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup lint types test check audit secrets generate services up down owner key smoke load demo testnet demo-services typescript data results
+.PHONY: help setup lint types test check audit secrets generate services up down owner key smoke load demo testnet demo-services typescript data results model
 
 help: ## Show the commands
 	@grep -hE '^[a-z]+:.*##' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/' | expand -t 10
@@ -21,8 +21,10 @@ test: services ## Run the tests
 check: ## Run lint, types and tests side by side
 	@$(MAKE) --no-print-directory -j4 lint types test typescript
 
+# The one hole we leave out needs a harmful model file, and we never open one. See decision 0016.
 audit: ## Look for known security holes in the packages we use
-	uv export --quiet --all-packages --no-emit-workspace --format requirements-txt | uv run pip-audit --strict --disable-pip --require-hashes -r /dev/stdin
+	uv export --quiet --all-packages --no-emit-workspace --format requirements-txt | uv run pip-audit --strict --disable-pip --require-hashes -r /dev/stdin \
+	  --ignore-vuln CVE-2026-92786
 	cd clients/typescript && npm audit
 
 secrets: ## Look for leaked secrets in the whole history
@@ -37,6 +39,9 @@ results: ## Work out every published number again
 	uv run python scripts/report_payments.py
 	uv run python scripts/report_simulator.py
 	uv run python scripts/report_benchmarks.py
+
+model: ## Train the risk model again. Takes about ten minutes
+	uv run python scripts/train_model.py $(VERSION)
 
 generate: ## Rebuild the schemas and the token examples
 	uv run python scripts/write_schemas.py
