@@ -61,7 +61,7 @@ def test_doc_is_plain_and_links_work(doc: Path) -> None:
 
 def test_the_website_uses_plain_words() -> None:
     pages = [*(ROOT / "web/app").rglob("*.tsx"), *(ROOT / "web/components").rglob("*.tsx")]
-    assert len(pages) >= 15
+    assert len(pages) > 20
     for page in pages:
         text = page.read_text()
         assert [match.group() for match in HYPE.finditer(text)] == [], page.name

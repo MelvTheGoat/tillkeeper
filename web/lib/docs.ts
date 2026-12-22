@@ -10,8 +10,14 @@ const DOCS = join(ROOT, "docs");
 export const MENU: { title: string; pages: string[] }[] = [
   { title: "Start", pages: ["service", "x402", "for-agents", "other-payments", "contracts"] },
   { title: "What it does", pages: ["holds", "forecast", "models", "learning"] },
-  { title: "Does it work?", pages: ["bring-your-own-data", "benchmarks", "simulator", "data"] },
-  { title: "Run it", pages: ["architecture", "runbook", "website"] },
+  {
+    title: "Does it work?",
+    pages: ["results", "bring-your-own-data", "benchmarks", "live-agents", "simulator", "data"],
+  },
+  {
+    title: "Run it",
+    pages: ["operations", "runbook", "cost", "website", "architecture", "threat-model"],
+  },
   { title: "Look things up", pages: ["glossary", "sources", "alternatives"] },
 ];
 

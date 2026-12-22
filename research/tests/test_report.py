@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 from tillkeeper_research import report
+from tillkeeper_research.charts import write_charts
 
 ROOT = Path(__file__).parents[2]
 
@@ -13,6 +14,15 @@ ROOT = Path(__file__).parents[2]
 def test_the_page_shows_the_newest_results(page: str) -> None:
     text = (ROOT / page).read_text()
     assert report.fill(text, report.write_tables(ROOT / "results")) == text, "run make results"
+
+
+def test_the_website_shows_the_newest_results() -> None:
+    written = (ROOT / "results/charts.json").read_text()
+    assert written == write_charts(ROOT / "results"), "run scripts/report_benchmarks.py again"
+
+
+def test_the_page_with_all_results_is_up_to_date() -> None:
+    assert (ROOT / "docs/results.md").read_text() == report.results_page(ROOT / "results")
 
 
 def test_no_result_names_a_wallet_or_a_transaction() -> None:

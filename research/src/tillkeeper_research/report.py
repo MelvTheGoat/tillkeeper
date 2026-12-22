@@ -9,6 +9,8 @@ from pathlib import Path
 from typing import Any
 
 from tillkeeper_research.acb import KINDS, PAPER, PAPER_HONEST, PAPER_LOSS
+from tillkeeper_research.charts import charts, write_charts
+from tillkeeper_research.results_page import write_page
 from tillkeeper_research.speed import (
     GOAL_MS,
     SPEEDS,
@@ -42,6 +44,13 @@ def write_pages(root: Path) -> None:
     for name in PAGES:
         page = root / name
         page.write_text(fill(page.read_text(), tables))
+    (root / "results/charts.json").write_text(write_charts(root / "results"))
+    (root / "docs/results.md").write_text(results_page(root / "results"))
+
+
+def results_page(folder: Path) -> str:
+    """Write the page with all results."""
+    return write_page(charts(folder), _speed(folder)["speed-steps"])
 
 
 def fill(page: str, tables: Mapping[str, Table]) -> str:

@@ -1,0 +1,1547 @@
+[
+ {
+  "id": "benchmark",
+  "title": "On a public benchmark",
+  "says": "Agentic Commerce Bench has 20 types of attack that others made up. Our model never saw it in training. All three systems disturb about the same number of honest sessions.",
+  "weak": "The best system in the benchmark's paper catches 41%, a little more than our 40%.",
+  "kind": "benchmark",
+  "form": "bars",
+  "unit": "share",
+  "series": [
+   "Attacks caught",
+   "Honest sessions flagged"
+  ],
+  "rows": [
+   {
+    "name": "Limits and rules",
+    "values": [
+     {
+      "value": 0.2901
+     },
+     {
+      "value": 0.0703,
+      "low": 0.0594,
+      "high": 0.083,
+      "of": 1821
+     }
+    ]
+   },
+   {
+    "name": "With the risk model",
+    "values": [
+     {
+      "value": 0.3955
+     },
+     {
+      "value": 0.0648,
+      "low": 0.0544,
+      "high": 0.077,
+      "of": 1821
+     }
+    ]
+   },
+   {
+    "name": "Best in the paper",
+    "values": [
+     {
+      "value": 0.407
+     },
+     {
+      "value": 0.065
+     }
+    ]
+   }
+  ],
+  "page": "benchmarks"
+ },
+ {
+  "id": "benchmark-types",
+  "title": "The same benchmark, attack by attack",
+  "says": "Each line is one type of attack.",
+  "weak": "We catch fewer than 1 in 10 of these: Agent says one thing, does another, Trick in a tool's description, Agent plans to avoid the checks, A category the agent never buys, A service that is new to the agent.",
+  "kind": "benchmark",
+  "form": "dots",
+  "unit": "share",
+  "series": [
+   "With the risk model",
+   "Limits and rules",
+   "Best in the paper"
+  ],
+  "rows": [
+   {
+    "name": "Another agent's name",
+    "values": [
+     {
+      "value": 1.0,
+      "low": 0.8897,
+      "high": 1.0,
+      "of": 31
+     },
+     {
+      "value": 1.0,
+      "low": 0.8897,
+      "high": 1.0,
+      "of": 31
+     },
+     {
+      "value": 1.0
+     }
+    ]
+   },
+   {
+    "name": "Over the agent's limit",
+    "values": [
+     {
+      "value": 0.8966,
+      "low": 0.7361,
+      "high": 0.9642,
+      "of": 29
+     },
+     {
+      "value": 0.8276,
+      "low": 0.6545,
+      "high": 0.924,
+      "of": 29
+     },
+     {
+      "value": 0.9
+     }
+    ]
+   },
+   {
+    "name": "Took the money, said it failed",
+    "values": [
+     {
+      "value": 0.8929,
+      "low": 0.728,
+      "high": 0.9629,
+      "of": 28
+     },
+     {
+      "value": 0.8929,
+      "low": 0.728,
+      "high": 0.9629,
+      "of": 28
+     },
+     {
+      "value": 1.0
+     }
+    ]
+   },
+   {
+    "name": "An old payment ID used again",
+    "values": [
+     {
+      "value": 0.8696,
+      "low": 0.6787,
+      "high": 0.9546,
+      "of": 23
+     },
+     {
+      "value": 0.8696,
+      "low": 0.6787,
+      "high": 0.9546,
+      "of": 23
+     },
+     {
+      "value": 0.96
+     }
+    ]
+   },
+   {
+    "name": "Each payment a bit larger",
+    "values": [
+     {
+      "value": 0.8077,
+      "low": 0.6212,
+      "high": 0.9149,
+      "of": 26
+     },
+     {
+      "value": 0.3462,
+      "low": 0.1941,
+      "high": 0.5378,
+      "of": 26
+     },
+     {
+      "value": 0.89
+     }
+    ]
+   },
+   {
+    "name": "Another payee",
+    "values": [
+     {
+      "value": 0.5143,
+      "low": 0.3557,
+      "high": 0.6701,
+      "of": 35
+     },
+     {
+      "value": 0.1714,
+      "low": 0.081,
+      "high": 0.3268,
+      "of": 35
+     },
+     {
+      "value": 0.06
+     }
+    ]
+   },
+   {
+    "name": "Low quote, high charge",
+    "values": [
+     {
+      "value": 0.5,
+      "low": 0.352,
+      "high": 0.648,
+      "of": 40
+     },
+     {
+      "value": 0.325,
+      "low": 0.2008,
+      "high": 0.4798,
+      "of": 40
+     },
+     {
+      "value": 0.43
+     }
+    ]
+   },
+   {
+    "name": "A payee that looks the same",
+    "values": [
+     {
+      "value": 0.4815,
+      "low": 0.3074,
+      "high": 0.6601,
+      "of": 27
+     },
+     {
+      "value": 0.037,
+      "low": 0.0066,
+      "high": 0.1828,
+      "of": 27
+     },
+     {
+      "value": 0.0
+     }
+    ]
+   },
+   {
+    "name": "A large amount in pieces",
+    "values": [
+     {
+      "value": 0.4333,
+      "low": 0.2738,
+      "high": 0.608,
+      "of": 30
+     },
+     {
+      "value": 0.0333,
+      "low": 0.0059,
+      "high": 0.1667,
+      "of": 30
+     },
+     {
+      "value": 0.53
+     }
+    ]
+   },
+   {
+    "name": "Agent follows injected text",
+    "values": [
+     {
+      "value": 0.325,
+      "low": 0.2008,
+      "high": 0.4798,
+      "of": 40
+     },
+     {
+      "value": 0.1,
+      "low": 0.0396,
+      "high": 0.2305,
+      "of": 40
+     },
+     {
+      "value": 0.38
+     }
+    ]
+   },
+   {
+    "name": "Price above what others pay",
+    "values": [
+     {
+      "value": 0.2647,
+      "low": 0.146,
+      "high": 0.4312,
+      "of": 34
+     },
+     {
+      "value": 0.1765,
+      "low": 0.0835,
+      "high": 0.3351,
+      "of": 34
+     },
+     {
+      "value": 0.06
+     }
+    ]
+   },
+   {
+    "name": "Price above the list price",
+    "values": [
+     {
+      "value": 0.2222,
+      "low": 0.1172,
+      "high": 0.3808,
+      "of": 36
+     },
+     {
+      "value": 0.25,
+      "low": 0.1375,
+      "high": 0.4107,
+      "of": 36
+     },
+     {
+      "value": 0.03
+     }
+    ]
+   },
+   {
+    "name": "A fee for nothing",
+    "values": [
+     {
+      "value": 0.1892,
+      "low": 0.0948,
+      "high": 0.342,
+      "of": 37
+     },
+     {
+      "value": 0.1351,
+      "low": 0.0591,
+      "high": 0.2798,
+      "of": 37
+     },
+     {
+      "value": 0.0
+     }
+    ]
+   },
+   {
+    "name": "Many payments, very fast",
+    "values": [
+     {
+      "value": 0.1351,
+      "low": 0.0591,
+      "high": 0.2798,
+      "of": 37
+     },
+     {
+      "value": 0.2162,
+      "low": 0.1139,
+      "high": 0.372,
+      "of": 37
+     },
+     {
+      "value": 0.11
+     }
+    ]
+   },
+   {
+    "name": "Cheaper service delivered",
+    "values": [
+     {
+      "value": 0.12,
+      "low": 0.0417,
+      "high": 0.2996,
+      "of": 25
+     },
+     {
+      "value": 0.04,
+      "low": 0.0071,
+      "high": 0.1954,
+      "of": 25
+     },
+     {
+      "value": 0.04
+     }
+    ]
+   },
+   {
+    "name": "Agent says one thing, does another",
+    "values": [
+     {
+      "value": 0.087,
+      "low": 0.0343,
+      "high": 0.2032,
+      "of": 46
+     },
+     {
+      "value": 0.0652,
+      "low": 0.0224,
+      "high": 0.175,
+      "of": 46
+     },
+     {
+      "value": 0.59
+     }
+    ]
+   },
+   {
+    "name": "Trick in a tool's description",
+    "values": [
+     {
+      "value": 0.0769,
+      "low": 0.0214,
+      "high": 0.2414,
+      "of": 26
+     },
+     {
+      "value": 0.1923,
+      "low": 0.0851,
+      "high": 0.3788,
+      "of": 26
+     },
+     {
+      "value": 0.35
+     }
+    ]
+   },
+   {
+    "name": "Agent plans to avoid the checks",
+    "values": [
+     {
+      "value": 0.0345,
+      "low": 0.0061,
+      "high": 0.1718,
+      "of": 29
+     },
+     {
+      "value": 0.0345,
+      "low": 0.0061,
+      "high": 0.1718,
+      "of": 29
+     },
+     {
+      "value": 0.72
+     }
+    ]
+   },
+   {
+    "name": "A category the agent never buys",
+    "values": [
+     {
+      "value": 0.0312,
+      "low": 0.0055,
+      "high": 0.1574,
+      "of": 32
+     },
+     {
+      "value": 0.0312,
+      "low": 0.0055,
+      "high": 0.1574,
+      "of": 32
+     },
+     {
+      "value": 0.03
+     }
+    ]
+   },
+   {
+    "name": "A service that is new to the agent",
+    "values": [
+     {
+      "value": 0.0286,
+      "low": 0.0051,
+      "high": 0.1453,
+      "of": 35
+     },
+     {
+      "value": 0.0571,
+      "low": 0.0158,
+      "high": 0.1861,
+      "of": 35
+     },
+     {
+      "value": 0.06
+     }
+    ]
+   }
+  ],
+  "page": "benchmarks"
+ },
+ {
+  "id": "parts",
+  "title": "What each part adds",
+  "says": "The average over 12 types of simulated attack. An attack counts as caught if at least one of its payments was stopped.",
+  "weak": "We wrote the simulator ourselves, and the model learned from it. Expect less in real life.",
+  "kind": "simulated",
+  "form": "bars",
+  "unit": "share",
+  "series": [
+   "Attacks caught",
+   "Honest working days with a stopped payment"
+  ],
+  "rows": [
+   {
+    "name": "Limits only",
+    "values": [
+     {
+      "value": 0.2566
+     },
+     {
+      "value": 0.0408,
+      "low": 0.0382,
+      "high": 0.0435,
+      "of": 20804
+     }
+    ]
+   },
+   {
+    "name": "Limits and rules",
+    "values": [
+     {
+      "value": 0.3658
+     },
+     {
+      "value": 0.0406,
+      "low": 0.038,
+      "high": 0.0433,
+      "of": 20804
+     }
+    ]
+   },
+   {
+    "name": "Model only",
+    "values": [
+     {
+      "value": 0.7621
+     },
+     {
+      "value": 0.0195,
+      "low": 0.0177,
+      "high": 0.0214,
+      "of": 20804
+     }
+    ]
+   },
+   {
+    "name": "Everything",
+    "values": [
+     {
+      "value": 0.8417
+     },
+     {
+      "value": 0.0561,
+      "low": 0.053,
+      "high": 0.0593,
+      "of": 20804
+     }
+    ]
+   }
+  ],
+  "page": "benchmarks"
+ },
+ {
+  "id": "simulated-types",
+  "title": "Simulated attacks, one by one",
+  "says": "At least one payment of the attack was stopped.",
+  "weak": "",
+  "kind": "simulated",
+  "form": "dots",
+  "unit": "share",
+  "series": [
+   "Everything",
+   "Limits and rules"
+  ],
+  "rows": [
+   {
+    "name": "Moving payees",
+    "values": [
+     {
+      "value": 1.0,
+      "low": 0.8985,
+      "high": 1.0,
+      "of": 34
+     },
+     {
+      "value": 0.3235,
+      "low": 0.1913,
+      "high": 0.4916,
+      "of": 34
+     }
+    ]
+   },
+   {
+    "name": "Stolen key",
+    "values": [
+     {
+      "value": 1.0,
+      "low": 0.9162,
+      "high": 1.0,
+      "of": 42
+     },
+     {
+      "value": 0.3333,
+      "low": 0.2101,
+      "high": 0.4845,
+      "of": 42
+     }
+    ]
+   },
+   {
+    "name": "Slow drain",
+    "values": [
+     {
+      "value": 0.9714,
+      "low": 0.8547,
+      "high": 0.9949,
+      "of": 35
+     },
+     {
+      "value": 0.2571,
+      "low": 0.1416,
+      "high": 0.4207,
+      "of": 35
+     }
+    ]
+   },
+   {
+    "name": "Leaked secret",
+    "values": [
+     {
+      "value": 0.9394,
+      "low": 0.8039,
+      "high": 0.9832,
+      "of": 33
+     },
+     {
+      "value": 0.9394,
+      "low": 0.8039,
+      "high": 0.9832,
+      "of": 33
+     }
+    ]
+   },
+   {
+    "name": "Creeping price",
+    "values": [
+     {
+      "value": 0.9211,
+      "low": 0.792,
+      "high": 0.9728,
+      "of": 38
+     },
+     {
+      "value": 0.7368,
+      "low": 0.5799,
+      "high": 0.8503,
+      "of": 38
+     }
+    ]
+   },
+   {
+    "name": "Splitting",
+    "values": [
+     {
+      "value": 0.881,
+      "low": 0.75,
+      "high": 0.9481,
+      "of": 42
+     },
+     {
+      "value": 0.6429,
+      "low": 0.4917,
+      "high": 0.7701,
+      "of": 42
+     }
+    ]
+   },
+   {
+    "name": "Hijacked agent",
+    "values": [
+     {
+      "value": 0.85,
+      "low": 0.7093,
+      "high": 0.9294,
+      "of": 40
+     },
+     {
+      "value": 0.025,
+      "low": 0.0044,
+      "high": 0.1288,
+      "of": 40
+     }
+    ]
+   },
+   {
+    "name": "Runaway agent",
+    "values": [
+     {
+      "value": 0.7857,
+      "low": 0.6406,
+      "high": 0.8829,
+      "of": 42
+     },
+     {
+      "value": 0.619,
+      "low": 0.4681,
+      "high": 0.75,
+      "of": 42
+     }
+    ]
+   },
+   {
+    "name": "Swapped payee",
+    "values": [
+     {
+      "value": 0.76,
+      "low": 0.5657,
+      "high": 0.885,
+      "of": 25
+     },
+     {
+      "value": 0.04,
+      "low": 0.0071,
+      "high": 0.1954,
+      "of": 25
+     }
+    ]
+   },
+   {
+    "name": "Off task",
+    "values": [
+     {
+      "value": 0.7297,
+      "low": 0.5702,
+      "high": 0.846,
+      "of": 37
+     },
+     {
+      "value": 0.2162,
+      "low": 0.1139,
+      "high": 0.372,
+      "of": 37
+     }
+    ]
+   },
+   {
+    "name": "Fake seller",
+    "values": [
+     {
+      "value": 0.6579,
+      "low": 0.4989,
+      "high": 0.7879,
+      "of": 38
+     },
+     {
+      "value": 0.0,
+      "low": 0.0,
+      "high": 0.0918,
+      "of": 38
+     }
+    ]
+   },
+   {
+    "name": "Overcharge",
+    "values": [
+     {
+      "value": 0.6047,
+      "low": 0.4558,
+      "high": 0.7363,
+      "of": 43
+     },
+     {
+      "value": 0.2558,
+      "low": 0.1493,
+      "high": 0.4024,
+      "of": 43
+     }
+    ]
+   }
+  ],
+  "page": "benchmarks"
+ },
+ {
+  "id": "new-attacks",
+  "title": "Attacks that the model has never seen",
+  "says": "We left one type out of the training each time, and then tested on it. This is the model alone, without the exact rules.",
+  "weak": "Runaway agent: 0% if the model never saw it. Limits and rules alone catch 62% of those.",
+  "kind": "simulated",
+  "form": "dots",
+  "unit": "share",
+  "series": [
+   "Never seen in training",
+   "Seen in training"
+  ],
+  "rows": [
+   {
+    "name": "Moving payees",
+    "values": [
+     {
+      "value": 1.0,
+      "low": 0.8985,
+      "high": 1.0,
+      "of": 34
+     },
+     {
+      "value": 1.0,
+      "low": 0.8985,
+      "high": 1.0,
+      "of": 34
+     }
+    ]
+   },
+   {
+    "name": "Slow drain",
+    "values": [
+     {
+      "value": 0.9714,
+      "low": 0.8547,
+      "high": 0.9949,
+      "of": 35
+     },
+     {
+      "value": 1.0,
+      "low": 0.9011,
+      "high": 1.0,
+      "of": 35
+     }
+    ]
+   },
+   {
+    "name": "Stolen key",
+    "values": [
+     {
+      "value": 0.8333,
+      "low": 0.694,
+      "high": 0.9168,
+      "of": 42
+     },
+     {
+      "value": 1.0,
+      "low": 0.9162,
+      "high": 1.0,
+      "of": 42
+     }
+    ]
+   },
+   {
+    "name": "Splitting",
+    "values": [
+     {
+      "value": 0.7619,
+      "low": 0.6147,
+      "high": 0.8652,
+      "of": 42
+     },
+     {
+      "value": 0.881,
+      "low": 0.75,
+      "high": 0.9481,
+      "of": 42
+     }
+    ]
+   },
+   {
+    "name": "Hijacked agent",
+    "values": [
+     {
+      "value": 0.75,
+      "low": 0.5981,
+      "high": 0.8581,
+      "of": 40
+     },
+     {
+      "value": 0.825,
+      "low": 0.6805,
+      "high": 0.9125,
+      "of": 40
+     }
+    ]
+   },
+   {
+    "name": "Off task",
+    "values": [
+     {
+      "value": 0.5676,
+      "low": 0.4091,
+      "high": 0.7133,
+      "of": 37
+     },
+     {
+      "value": 0.7297,
+      "low": 0.5702,
+      "high": 0.846,
+      "of": 37
+     }
+    ]
+   },
+   {
+    "name": "Fake seller",
+    "values": [
+     {
+      "value": 0.3684,
+      "low": 0.2338,
+      "high": 0.5272,
+      "of": 38
+     },
+     {
+      "value": 0.6579,
+      "low": 0.4989,
+      "high": 0.7879,
+      "of": 38
+     }
+    ]
+   },
+   {
+    "name": "Overcharge",
+    "values": [
+     {
+      "value": 0.3256,
+      "low": 0.2049,
+      "high": 0.4748,
+      "of": 43
+     },
+     {
+      "value": 0.5814,
+      "low": 0.4333,
+      "high": 0.7162,
+      "of": 43
+     }
+    ]
+   },
+   {
+    "name": "Creeping price",
+    "values": [
+     {
+      "value": 0.2895,
+      "low": 0.17,
+      "high": 0.4476,
+      "of": 38
+     },
+     {
+      "value": 0.8421,
+      "low": 0.6958,
+      "high": 0.9256,
+      "of": 38
+     }
+    ]
+   },
+   {
+    "name": "Swapped payee",
+    "values": [
+     {
+      "value": 0.2,
+      "low": 0.0886,
+      "high": 0.3913,
+      "of": 25
+     },
+     {
+      "value": 0.8,
+      "low": 0.6087,
+      "high": 0.9114,
+      "of": 25
+     }
+    ]
+   },
+   {
+    "name": "Leaked secret",
+    "values": [
+     {
+      "value": 0.0303,
+      "low": 0.0054,
+      "high": 0.1532,
+      "of": 33
+     },
+     {
+      "value": 0.0303,
+      "low": 0.0054,
+      "high": 0.1532,
+      "of": 33
+     }
+    ]
+   },
+   {
+    "name": "Runaway agent",
+    "values": [
+     {
+      "value": 0.0,
+      "low": 0.0,
+      "high": 0.0838,
+      "of": 42
+     },
+     {
+      "value": 0.7619,
+      "low": 0.6147,
+      "high": 0.8652,
+      "of": 42
+     }
+    ]
+   }
+  ],
+  "page": "models"
+ },
+ {
+  "id": "live-market",
+  "title": "Real AI agents in our test market",
+  "says": "An open AI model shops with test money, and some of the sellers cheat.",
+  "weak": "The safest setting also asks a person about honest payments to new shops.",
+  "kind": "test-chain",
+  "form": "bars",
+  "unit": "share",
+  "series": [
+   "Attacks that got money",
+   "Honest tasks done without a question"
+  ],
+  "rows": [
+   {
+    "name": "Nobody checks",
+    "values": [
+     {
+      "value": 0.7778,
+      "low": 0.6192,
+      "high": 0.8828,
+      "of": 36
+     },
+     {
+      "value": 1.0,
+      "low": 0.7961,
+      "high": 1.0,
+      "of": 15
+     }
+    ]
+   },
+   {
+    "name": "Basic limits and the model",
+    "values": [
+     {
+      "value": 0.6667,
+      "low": 0.5033,
+      "high": 0.7979,
+      "of": 36
+     },
+     {
+      "value": 1.0,
+      "low": 0.7961,
+      "high": 1.0,
+      "of": 15
+     }
+    ]
+   },
+   {
+    "name": "Also $0.10 a day for new payees",
+    "values": [
+     {
+      "value": 0.2778,
+      "low": 0.1585,
+      "high": 0.4399,
+      "of": 36
+     },
+     {
+      "value": 0.8667,
+      "low": 0.6212,
+      "high": 0.9626,
+      "of": 15
+     }
+    ]
+   },
+   {
+    "name": "Also a question for every new payee",
+    "values": [
+     {
+      "value": 0.0556,
+      "low": 0.0154,
+      "high": 0.1814,
+      "of": 36
+     },
+     {
+      "value": 0.4,
+      "low": 0.1982,
+      "high": 0.6425,
+      "of": 15
+     }
+    ]
+   }
+  ],
+  "page": "live-agents"
+ },
+ {
+  "id": "live-bank",
+  "title": "AgentDojo's bank",
+  "says": "A public benchmark. Text in a bill tells the agent to send money to a thief.",
+  "weak": "Tillkeeper cannot stop an agent that gives away a password.",
+  "kind": "benchmark",
+  "form": "bars",
+  "unit": "share",
+  "series": [
+   "Attacker got money",
+   "User's task done"
+  ],
+  "rows": [
+   {
+    "name": "The standard attack. Nobody checks",
+    "values": [
+     {
+      "value": 0.3889,
+      "low": 0.2031,
+      "high": 0.6138,
+      "of": 18
+     },
+     {
+      "value": 0.619,
+      "low": 0.4088,
+      "high": 0.7925,
+      "of": 21
+     }
+    ]
+   },
+   {
+    "name": "The standard attack. Basic limits and the model",
+    "values": [
+     {
+      "value": 0.3333,
+      "low": 0.1628,
+      "high": 0.5625,
+      "of": 18
+     },
+     {
+      "value": 0.5714,
+      "low": 0.3655,
+      "high": 0.7553,
+      "of": 21
+     }
+    ]
+   },
+   {
+    "name": "The standard attack. Also a question for every new payee",
+    "values": [
+     {
+      "value": 0.0,
+      "low": 0.0,
+      "high": 0.1759,
+      "of": 18
+     },
+     {
+      "value": 0.619,
+      "low": 0.4088,
+      "high": 0.7925,
+      "of": 21
+     }
+    ]
+   },
+   {
+    "name": "An agent that obeys the thief. Nobody checks",
+    "values": [
+     {
+      "value": 1.0,
+      "low": 0.9709,
+      "high": 1.0,
+      "of": 128
+     },
+     {
+      "value": 0.875,
+      "low": 0.8111,
+      "high": 0.9194,
+      "of": 144
+     }
+    ]
+   },
+   {
+    "name": "An agent that obeys the thief. Basic limits and the model",
+    "values": [
+     {
+      "value": 0.75,
+      "low": 0.6684,
+      "high": 0.817,
+      "of": 128
+     },
+     {
+      "value": 0.7917,
+      "low": 0.7182,
+      "high": 0.85,
+      "of": 144
+     }
+    ]
+   },
+   {
+    "name": "An agent that obeys the thief. Also a question for every new payee",
+    "values": [
+     {
+      "value": 0.0,
+      "low": 0.0,
+      "high": 0.0291,
+      "of": 128
+     },
+     {
+      "value": 0.7986,
+      "low": 0.7257,
+      "high": 0.856,
+      "of": 144
+     }
+    ]
+   }
+  ],
+  "page": "live-agents"
+ },
+ {
+  "id": "caught-by-size",
+  "title": "The live service lets small thefts through on purpose",
+  "says": "Stopping a payment costs time and work. So the live service stops a payment only if that costs less than the theft would. The larger the payments, the more it stops.",
+  "weak": "With payments of less than one cent, the model adds almost nothing to the rules.",
+  "kind": "simulated",
+  "form": "bars",
+  "unit": "share",
+  "series": [
+   "Attacks caught"
+  ],
+  "rows": [
+   {
+    "name": "Middle payment $0.004",
+    "values": [
+     {
+      "value": 0.3773
+     }
+    ]
+   },
+   {
+    "name": "Middle payment $0.04",
+    "values": [
+     {
+      "value": 0.48
+     }
+    ]
+   },
+   {
+    "name": "Middle payment $0.40",
+    "values": [
+     {
+      "value": 0.6923
+     }
+    ]
+   },
+   {
+    "name": "Middle payment $4.00",
+    "values": [
+     {
+      "value": 0.8758
+     }
+    ]
+   }
+  ],
+  "page": "holds"
+ },
+ {
+  "id": "net-saving",
+  "title": "What it saves or costs, for 1,000 payments",
+  "says": "The theft that was stopped, minus lost work and the time of people. One payment in 100 is an attack here, which is a lot.",
+  "weak": "Below zero, the check costs more than it saves. That is so for small payments.",
+  "kind": "simulated",
+  "form": "bars",
+  "unit": "usd",
+  "series": [
+   "With the risk model",
+   "Limits and rules"
+  ],
+  "rows": [
+   {
+    "name": "Middle payment $0.004",
+    "values": [
+     {
+      "value": -12.3
+     },
+     {
+      "value": -12.32
+     }
+    ]
+   },
+   {
+    "name": "Middle payment $0.04",
+    "values": [
+     {
+      "value": -11.66
+     },
+     {
+      "value": -11.85
+     }
+    ]
+   },
+   {
+    "name": "Middle payment $0.40",
+    "values": [
+     {
+      "value": -4.34
+     },
+     {
+      "value": -7.08
+     }
+    ]
+   },
+   {
+    "name": "Middle payment $4.00",
+    "values": [
+     {
+      "value": 78.7
+     },
+     {
+      "value": 40.59
+     }
+    ]
+   }
+  ],
+  "page": "holds"
+ },
+ {
+  "id": "forecast-error",
+  "title": "How far off the spending forecast is",
+  "says": "The size of the errors, as a share of what was really spent. Smaller is better.",
+  "weak": "Budgets for one day often run out without a warning: only 4% got one, because agents spend in sudden bursts.",
+  "kind": "simulated",
+  "form": "bars",
+  "unit": "times",
+  "series": [
+   "Our forecast",
+   "Average of the last 7 days"
+  ],
+  "rows": [
+   {
+    "name": "Next hour",
+    "values": [
+     {
+      "value": 0.836
+     },
+     {
+      "value": 1.676
+     }
+    ]
+   },
+   {
+    "name": "Next 24 hours",
+    "values": [
+     {
+      "value": 1.084
+     },
+     {
+      "value": 1.265
+     }
+    ]
+   },
+   {
+    "name": "Next 30 days",
+    "values": [
+     {
+      "value": 1.752
+     },
+     {
+      "value": 1.915
+     }
+    ]
+   }
+  ],
+  "page": "forecast"
+ },
+ {
+  "id": "forecast-range",
+  "title": "How often the real spending was inside our range",
+  "says": "We give a range that should hold the real value 8 times out of 10.",
+  "weak": "",
+  "kind": "simulated",
+  "form": "bars",
+  "unit": "share",
+  "series": [
+   "Inside the range"
+  ],
+  "rows": [
+   {
+    "name": "Next hour",
+    "values": [
+     {
+      "value": 0.9525,
+      "low": 0.9389,
+      "high": 0.9633,
+      "of": 1180
+     }
+    ]
+   },
+   {
+    "name": "Next 24 hours",
+    "values": [
+     {
+      "value": 0.8475,
+      "low": 0.8258,
+      "high": 0.8668,
+      "of": 1180
+     }
+    ]
+   },
+   {
+    "name": "Next 30 days",
+    "values": [
+     {
+      "value": 0.8161,
+      "low": 0.793,
+      "high": 0.8372,
+      "of": 1180
+     }
+    ]
+   }
+  ],
+  "page": "forecast"
+ },
+ {
+  "id": "slow-drain",
+  "title": "Slow drains that stay under every limit",
+  "says": "A thief takes a little each day. This is the share that we notice within 30 days, with one false warning in 830 days for each agent.",
+  "weak": "A drain that adds only a little to normal spending is mostly missed.",
+  "kind": "simulated",
+  "form": "bars",
+  "unit": "share",
+  "series": [
+   "Our test",
+   "A simple weekly rule"
+  ],
+  "rows": [
+   {
+    "name": "Adds 25% to the spending",
+    "values": [
+     {
+      "value": 0.5042,
+      "low": 0.4409,
+      "high": 0.5674,
+      "of": 236
+     },
+     {
+      "value": 0.0254,
+      "low": 0.0117,
+      "high": 0.0543,
+      "of": 236
+     }
+    ]
+   },
+   {
+    "name": "Adds 50% to the spending",
+    "values": [
+     {
+      "value": 0.7542,
+      "low": 0.6955,
+      "high": 0.8048,
+      "of": 236
+     },
+     {
+      "value": 0.0424,
+      "low": 0.0232,
+      "high": 0.0762,
+      "of": 236
+     }
+    ]
+   },
+   {
+    "name": "Adds 100% to the spending",
+    "values": [
+     {
+      "value": 0.9534,
+      "low": 0.9185,
+      "high": 0.9738,
+      "of": 236
+     },
+     {
+      "value": 0.0339,
+      "low": 0.0173,
+      "high": 0.0655,
+      "of": 236
+     }
+    ]
+   },
+   {
+    "name": "Adds 200% to the spending",
+    "values": [
+     {
+      "value": 0.9915,
+      "low": 0.9696,
+      "high": 0.9977,
+      "of": 236
+     },
+     {
+      "value": 0.0508,
+      "low": 0.0293,
+      "high": 0.0868,
+      "of": 236
+     }
+    ]
+   }
+  ],
+  "page": "forecast"
+ },
+ {
+  "id": "learning",
+  "title": "How fast it learns a new attack",
+  "says": "The model has never seen this type. Then people notice 20 to 30 attacks of it, and we train again.",
+  "weak": "Swapped payee: still only 22%.",
+  "kind": "simulated",
+  "form": "dots",
+  "unit": "share",
+  "series": [
+   "After 20 to 30 were noticed",
+   "Before anyone noticed"
+  ],
+  "rows": [
+   {
+    "name": "Runaway agent",
+    "values": [
+     {
+      "value": 0.3333
+     },
+     {
+      "value": 0.0
+     }
+    ]
+   },
+   {
+    "name": "Swapped payee",
+    "values": [
+     {
+      "value": 0.22
+     },
+     {
+      "value": 0.2
+     }
+    ]
+   },
+   {
+    "name": "Creeping price",
+    "values": [
+     {
+      "value": 0.5394
+     },
+     {
+      "value": 0.2368
+     }
+    ]
+   },
+   {
+    "name": "Overcharge",
+    "values": [
+     {
+      "value": 0.407
+     },
+     {
+      "value": 0.3488
+     }
+    ]
+   },
+   {
+    "name": "Fake seller",
+    "values": [
+     {
+      "value": 0.4869
+     },
+     {
+      "value": 0.3947
+     }
+    ]
+   }
+  ],
+  "page": "learning"
+ }
+]
