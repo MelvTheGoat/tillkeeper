@@ -22,7 +22,10 @@ from tillkeeper.contracts.payment import PaymentRequest
 from tillkeeper.contracts.types import Contract, Name, Units
 
 PREFIX = "tk1"
+ALLOWANCE_PREFIX = "al1"
 MAX_LENGTH = 4096
+MOST_PAYEES = 40
+"""An allowance with this many payees still fits into the signer's limit of 8,192 characters."""
 
 
 class TokenError(TillkeeperError):
@@ -42,6 +45,26 @@ class ApprovalToken(Contract):
     amount: Units
     resource_hash: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
     """A hash, because a web address can hold private data."""
+    issued_at: Annotated[int, Field(gt=0)]
+    expires_at: Annotated[int, Field(gt=0)]
+
+
+class Allowance(Contract):
+    """Small payments to known payees, for when Tillkeeper cannot be reached.
+
+    The format is `al1.<payload>.<signature>`, made in the same way as a token. The signer counts
+    what was spent from it.
+    """
+
+    allowance_id: Name
+    owner: Name
+    agent: Name
+    network: str
+    asset: str
+    payees: Annotated[tuple[str, ...], Field(min_length=1, max_length=MOST_PAYEES)]
+    per_payment: Units
+    total: Units
+    """The most for all payments from allowances of this owner in any 24 hours."""
     issued_at: Annotated[int, Field(gt=0)]
     expires_at: Annotated[int, Field(gt=0)]
 
@@ -88,8 +111,17 @@ def _decode(text: str) -> bytes:
 
 def issue_token(token: ApprovalToken, key: Ed25519PrivateKey) -> str:
     """Sign a token."""
-    payload = json.dumps(token.model_dump(mode="json"), separators=(",", ":"), sort_keys=True)
-    signed = f"{PREFIX}.{_encode(payload.encode())}"
+    return _issue(PREFIX, token, key)
+
+
+def issue_allowance(allowance: Allowance, key: Ed25519PrivateKey) -> str:
+    """Sign an allowance."""
+    return _issue(ALLOWANCE_PREFIX, allowance, key)
+
+
+def _issue(prefix: str, content: Contract, key: Ed25519PrivateKey) -> str:
+    payload = json.dumps(content.model_dump(mode="json"), separators=(",", ":"), sort_keys=True)
+    signed = f"{prefix}.{_encode(payload.encode())}"
     return f"{signed}.{_encode(key.sign(signed.encode()))}"
 
 

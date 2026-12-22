@@ -8,6 +8,7 @@ from dataclasses import dataclass, replace
 from typing import Annotated
 
 import httpx
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from fastapi import APIRouter, Depends, FastAPI, Path, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -17,6 +18,7 @@ from starlette.routing import Route
 
 from tillkeeper.contracts import (
     ERRORS,
+    AllowanceReply,
     Budget,
     Decision,
     ErrorCode,
@@ -33,7 +35,7 @@ from tillkeeper.contracts import (
 from tillkeeper.contracts.types import Contract, Name
 from tillkeeper.mcp_server import McpOverHttp
 from tillkeeper.risk.model import load_model
-from tillkeeper.service import login
+from tillkeeper.service import allowance, login
 from tillkeeper.service.checks import Checks
 from tillkeeper.service.config import Settings, read_settings
 from tillkeeper.service.db import Pool, connect, migrate
@@ -63,6 +65,7 @@ class Service:
     """The parts that a request may need."""
 
     pool: Pool
+    token_key: Ed25519PrivateKey
     checks: Checks
     settler: Settler
     owner: OwnerActions
@@ -238,6 +241,12 @@ def _whose(caller: AgentCaller | PersonCaller, agent: str | None) -> str:
     return agent
 
 
+@agents.get("/allowance")
+async def get_allowance(service: ServiceArg, agent: Agent) -> AllowanceReply:
+    """Get what this agent may spend while Tillkeeper cannot be reached. Keep it for that time."""
+    return await allowance.give(service.pool, service.token_key, agent)
+
+
 @agents.get("/forecast")
 async def get_forecast(
     service: ServiceArg, caller: Anyone, agent: Name | None = None
@@ -400,6 +409,7 @@ def make_app(settings: Settings | None = None) -> FastAPI:
         http = httpx.AsyncClient(timeout=10)
         app.state.service = Service(
             pool=pool,
+            token_key=config.token_key,
             checks=Checks(pool, config.token_key, load_model()),
             settler=make_settler(pool, http, config),
             owner=OwnerActions(pool),

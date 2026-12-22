@@ -45,6 +45,16 @@ ERRORS = {
         "The payment is not the one that was approved.",
         "Ask for a check of the payment you want to make.",
     ),
+    "not_in_allowance": (
+        403,
+        "The allowance for when Tillkeeper is down does not cover this payment.",
+        "Do not pay. Try again when Tillkeeper is back.",
+    ),
+    "allowance_used_up": (
+        403,
+        "The allowance for when Tillkeeper is down is used up.",
+        "Do not pay. Try again when Tillkeeper is back.",
+    ),
 }
 
 
@@ -54,21 +64,26 @@ def _error(code: str) -> JSONResponse:
     return JSONResponse({"error": body}, status_code=status)
 
 
-def _read(body: bytes) -> tuple[str, Payment]:
-    """Read the request strictly. Anything odd is refused."""
+def _read(body: bytes) -> tuple[str, str, Payment]:
+    """Read the request strictly: a token or an allowance, and the payment."""
     if len(body) > MAX_BODY:
         raise Refused("invalid_request")
     try:
         data: Any = json.loads(body)
-        token, payment = data["token"], Payment(**data["payment"])
-    except (ValueError, KeyError, TypeError) as error:
+        [kind] = data.keys() - {"payment"}
+        text, payment = data[kind], Payment(**data["payment"])
+    except (ValueError, KeyError, TypeError, AttributeError) as error:
         raise Refused("invalid_request") from error
-    texts = (token, payment.network, payment.asset, payment.payee, payment.amount)
-    if not all(isinstance(text, str) for text in texts) or not (
-        isinstance(payment.resource, str | None) and type(payment.max_timeout_seconds) is int
+    texts = (text, payment.network, payment.asset, payment.payee, payment.amount)
+    words = (payment.resource, payment.retry_key)
+    if (
+        kind not in ("token", "allowance")
+        or not all(isinstance(t, str) for t in texts)
+        or not all(isinstance(w, str | None) for w in words)
+        or type(payment.max_timeout_seconds) is not int
     ):
         raise Refused("invalid_request")
-    return token, payment
+    return kind, text, payment
 
 
 def make_app(signer: Signer, core_secret: str) -> Starlette:
@@ -76,14 +91,24 @@ def make_app(signer: Signer, core_secret: str) -> Starlette:
 
     async def sign(request: Request) -> Response:
         try:
-            token, payment = _read(await request.body())
-            return JSONResponse(await run_in_threadpool(signer.sign, token, payment))
+            kind, text, payment = _read(await request.body())
+            do = signer.sign if kind == "token" else signer.sign_from_allowance
+            return JSONResponse(await run_in_threadpool(do, text, payment))
         except Refused as refused:
             return _error(refused.code)
 
-    async def look_up(request: Request) -> Response:
+    def from_core(request: Request) -> bool:
         sent = request.headers.get("authorization", "")
-        if not hmac.compare_digest(sent.encode(), f"Bearer {core_secret}".encode()):
+        return hmac.compare_digest(sent.encode(), f"Bearer {core_secret}".encode())
+
+    async def tell(request: Request) -> Response:
+        if not from_core(request):
+            return _error("not_logged_in")
+        recorded = request.path_params["recorded"]
+        return JSONResponse(await run_in_threadpool(signer.tell, recorded))
+
+    async def look_up(request: Request) -> Response:
+        if not from_core(request):
             return _error("not_logged_in")
         token_id = request.path_params["token_id"]
         return JSONResponse(await run_in_threadpool(signer.look_up, token_id))
@@ -95,6 +120,7 @@ def make_app(signer: Signer, core_secret: str) -> Starlette:
         routes=[
             Route("/sign", sign, methods=["POST"]),
             Route("/tokens/{token_id}", look_up, methods=["POST"]),
+            Route("/allowance-payments/{recorded:int}", tell, methods=["POST"]),
             Route("/health", about),
         ]
     )

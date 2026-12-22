@@ -17,7 +17,8 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from fastapi import FastAPI
 from redis.asyncio import Redis
 
-from tillkeeper.contracts import PaymentRequest
+from tillkeeper.contracts import BASE_SEPOLIA, PaymentRequest
+from tillkeeper.contracts.assets import BASE_SEPOLIA_USDC
 from tillkeeper.risk.model import load_model
 from tillkeeper.service.api import make_app
 from tillkeeper.service.checks import Checks
@@ -130,6 +131,7 @@ def pay(payment: dict[str, Any]) -> Callable[..., PaymentRequest]:
 
 
 SHOP = "0x" + "ab" * 20
+USDC = BASE_SEPOLIA_USDC
 
 
 async def spent(pool: Pool, days_ago: float, amount: float, *names: str, payee: str = SHOP) -> None:
@@ -140,7 +142,7 @@ async def spent(pool: Pool, days_ago: float, amount: float, *names: str, payee: 
         await connection.execute(
             "INSERT INTO decisions VALUES"
             " ($1, 'acme', $2, $1, '', $3, '', '{}'::jsonb, 'allow', $4)",
-            *(name, family[0], {"payee": payee}, at),
+            *(name, family[0], {"payee": payee, "network": BASE_SEPOLIA, "asset": USDC}, at),
         )
         await connection.execute(
             "INSERT INTO ledger VALUES ($1, 'acme', $2, $3, 'spent', $1, $4, $4, $4, $4, $4)",

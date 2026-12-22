@@ -20,6 +20,8 @@ class ErrorCode(StrEnum):
     TOKEN_EXPIRED = "token_expired"  # noqa: S105 - a code, not a secret
     TOKEN_USED = "token_used"  # noqa: S105 - a code, not a secret
     TOKEN_MISMATCH = "token_mismatch"  # noqa: S105 - a code, not a secret
+    NOT_IN_ALLOWANCE = "not_in_allowance"
+    ALLOWANCE_USED_UP = "allowance_used_up"
     INTERNAL_ERROR = "internal_error"
     UNAVAILABLE = "unavailable"
 
@@ -69,6 +71,16 @@ ERRORS: dict[ErrorCode, ErrorInfo] = {
         403,
         "The payment is not the one that was approved.",
         "Ask for a check of the payment you want to make.",
+    ),
+    ErrorCode.NOT_IN_ALLOWANCE: ErrorInfo(
+        403,
+        "The allowance for when Tillkeeper is down does not cover this payment.",
+        "Do not pay. Try again when Tillkeeper is back.",
+    ),
+    ErrorCode.ALLOWANCE_USED_UP: ErrorInfo(
+        403,
+        "The allowance for when Tillkeeper is down is used up.",
+        "Do not pay. Try again when Tillkeeper is back.",
     ),
     ErrorCode.INTERNAL_ERROR: ErrorInfo(
         500, "Something went wrong on our side.", "Do not pay. Try again later.", retry=True

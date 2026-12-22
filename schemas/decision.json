@@ -165,7 +165,8 @@
         "not_collected",
         "cleared_by_person",
         "payee_refused",
-        "agent_refused"
+        "agent_refused",
+        "from_allowance"
       ],
       "title": "ReasonCode",
       "type": "string"

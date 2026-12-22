@@ -52,6 +52,8 @@
         "token_expired",
         "token_used",
         "token_mismatch",
+        "not_in_allowance",
+        "allowance_used_up",
         "internal_error",
         "unavailable"
       ],

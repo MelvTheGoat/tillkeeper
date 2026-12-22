@@ -36,7 +36,7 @@
             }
           },
           "403": {
-            "description": "not_allowed, token_invalid, token_expired, token_mismatch",
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
             "content": {
               "application/json": {
                 "schema": {
@@ -160,7 +160,7 @@
             }
           },
           "403": {
-            "description": "not_allowed, token_invalid, token_expired, token_mismatch",
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
             "content": {
               "application/json": {
                 "schema": {
@@ -274,7 +274,7 @@
             }
           },
           "403": {
-            "description": "not_allowed, token_invalid, token_expired, token_mismatch",
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
             "content": {
               "application/json": {
                 "schema": {
@@ -391,7 +391,7 @@
             }
           },
           "403": {
-            "description": "not_allowed, token_invalid, token_expired, token_mismatch",
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
             "content": {
               "application/json": {
                 "schema": {
@@ -512,7 +512,109 @@
             }
           },
           "403": {
-            "description": "not_allowed, token_invalid, token_expired, token_mismatch",
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "retry_key_reused, already_answered, token_used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "invalid_request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "too_many_requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal_error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/allowance": {
+      "get": {
+        "tags": [
+          "agents"
+        ],
+        "summary": "Get Allowance",
+        "description": "Get what this agent may spend while Tillkeeper cannot be reached. Keep it for that time.",
+        "operationId": "get_allowance_v1_allowance_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AllowanceReply"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not_logged_in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
             "content": {
               "application/json": {
                 "schema": {
@@ -633,7 +735,7 @@
             }
           },
           "403": {
-            "description": "not_allowed, token_invalid, token_expired, token_mismatch",
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
             "content": {
               "application/json": {
                 "schema": {
@@ -749,7 +851,7 @@
             }
           },
           "403": {
-            "description": "not_allowed, token_invalid, token_expired, token_mismatch",
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
             "content": {
               "application/json": {
                 "schema": {
@@ -861,7 +963,7 @@
             }
           },
           "403": {
-            "description": "not_allowed, token_invalid, token_expired, token_mismatch",
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
             "content": {
               "application/json": {
                 "schema": {
@@ -956,7 +1058,7 @@
             }
           },
           "403": {
-            "description": "not_allowed, token_invalid, token_expired, token_mismatch",
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
             "content": {
               "application/json": {
                 "schema": {
@@ -1062,7 +1164,7 @@
             }
           },
           "403": {
-            "description": "not_allowed, token_invalid, token_expired, token_mismatch",
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
             "content": {
               "application/json": {
                 "schema": {
@@ -1186,7 +1288,7 @@
             }
           },
           "403": {
-            "description": "not_allowed, token_invalid, token_expired, token_mismatch",
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
             "content": {
               "application/json": {
                 "schema": {
@@ -1288,7 +1390,7 @@
             }
           },
           "403": {
-            "description": "not_allowed, token_invalid, token_expired, token_mismatch",
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
             "content": {
               "application/json": {
                 "schema": {
@@ -1398,7 +1500,7 @@
             }
           },
           "403": {
-            "description": "not_allowed, token_invalid, token_expired, token_mismatch",
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
             "content": {
               "application/json": {
                 "schema": {
@@ -1504,7 +1606,7 @@
             }
           },
           "403": {
-            "description": "not_allowed, token_invalid, token_expired, token_mismatch",
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
             "content": {
               "application/json": {
                 "schema": {
@@ -1607,7 +1709,7 @@
             }
           },
           "403": {
-            "description": "not_allowed, token_invalid, token_expired, token_mismatch",
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
             "content": {
               "application/json": {
                 "schema": {
@@ -1712,7 +1814,7 @@
             }
           },
           "403": {
-            "description": "not_allowed, token_invalid, token_expired, token_mismatch",
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
             "content": {
               "application/json": {
                 "schema": {
@@ -1832,7 +1934,7 @@
             }
           },
           "403": {
-            "description": "not_allowed, token_invalid, token_expired, token_mismatch",
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
             "content": {
               "application/json": {
                 "schema": {
@@ -1938,7 +2040,7 @@
             }
           },
           "403": {
-            "description": "not_allowed, token_invalid, token_expired, token_mismatch",
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
             "content": {
               "application/json": {
                 "schema": {
@@ -2048,7 +2150,7 @@
             }
           },
           "403": {
-            "description": "not_allowed, token_invalid, token_expired, token_mismatch",
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
             "content": {
               "application/json": {
                 "schema": {
@@ -2155,7 +2257,7 @@
             }
           },
           "403": {
-            "description": "not_allowed, token_invalid, token_expired, token_mismatch",
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
             "content": {
               "application/json": {
                 "schema": {
@@ -2267,7 +2369,7 @@
             }
           },
           "403": {
-            "description": "not_allowed, token_invalid, token_expired, token_mismatch",
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
             "content": {
               "application/json": {
                 "schema": {
@@ -2374,7 +2476,7 @@
             }
           },
           "403": {
-            "description": "not_allowed, token_invalid, token_expired, token_mismatch",
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
             "content": {
               "application/json": {
                 "schema": {
@@ -2449,6 +2551,46 @@
   },
   "components": {
     "schemas": {
+      "AllowanceReply": {
+        "properties": {
+          "allowance": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allowance"
+          },
+          "renew_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Renew At"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "allowance",
+          "renew_at"
+        ],
+        "title": "AllowanceReply",
+        "description": "What the agent may spend while Tillkeeper cannot be reached."
+      },
       "AnswerBody": {
         "properties": {
           "approve": {
@@ -2820,6 +2962,8 @@
           "token_expired",
           "token_used",
           "token_mismatch",
+          "not_in_allowance",
+          "allowance_used_up",
           "internal_error",
           "unavailable"
         ],
@@ -3574,7 +3718,8 @@
           "not_collected",
           "cleared_by_person",
           "payee_refused",
-          "agent_refused"
+          "agent_refused",
+          "from_allowance"
         ],
         "title": "ReasonCode",
         "description": "Why a payment got its answer. Codes never change their meaning."

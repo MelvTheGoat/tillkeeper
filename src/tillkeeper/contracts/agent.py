@@ -3,7 +3,7 @@
 from enum import StrEnum
 
 from tillkeeper.contracts.decision import BudgetLeft
-from tillkeeper.contracts.types import Contract, Currency, Money, Name
+from tillkeeper.contracts.types import Contract, Currency, Money, Name, Time
 
 
 class Me(Contract):
@@ -21,7 +21,19 @@ class Budget(Contract):
     per_payment: Money | None
     lines: tuple[BudgetLeft, ...]
     most_it_could_lose_in_24_hours: Money
-    """If the agent were fully hijacked, counting money already set aside."""
+    """If the agent were fully hijacked, counting money already set aside and the allowance for
+    when Tillkeeper is down."""
+
+
+class AllowanceReply(Contract):
+    """What the agent may spend while Tillkeeper cannot be reached."""
+
+    allowance: str | None
+    """Give this to the signer in place of a token, but only if Tillkeeper does not answer. Empty
+    if the owner does not want this, or if there is no known payee yet."""
+    renew_at: Time
+    """Ask again after this time."""
+    expires_at: Time | None = None
 
 
 class OutcomeKind(StrEnum):

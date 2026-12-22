@@ -2,6 +2,7 @@
 
 import re
 from datetime import datetime
+from decimal import Decimal
 from enum import StrEnum
 
 from tillkeeper.contracts import (
@@ -43,12 +44,14 @@ async def read_budget(pool: Pool, owner: str, agent: str) -> Budget:
         policy = await load_policy(connection, owner)
         lines = await budget.read_lines(connection, owner, agent, policy, now)
     caps = [limits.per_payment for _, _, limits in budget.levels(policy, agent)]
+    down = policy.when_down
+    extra = down.total if down.allow_known_payees and down.total else Decimal(0)
     return Budget(
         agent=agent,
         currency=policy.currency,
         per_payment=min((c for c in caps if c is not None), default=None),
         lines=tuple(line.show() for line in lines),
-        most_it_could_lose_in_24_hours=budget.most_it_could_lose(lines),
+        most_it_could_lose_in_24_hours=budget.most_it_could_lose(lines) + extra,
     )
 
 

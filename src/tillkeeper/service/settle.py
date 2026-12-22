@@ -20,6 +20,7 @@ import asyncpg
 import httpx
 
 from tillkeeper.service import budget
+from tillkeeper.service.allowance import FromAllowance
 from tillkeeper.service.config import LOOK_AGAIN, SETTLE_DELAY, Settings
 from tillkeeper.service.db import Pool, log_event
 
@@ -72,6 +73,15 @@ class SignerClient:
         reply.raise_for_status()
         return Signed(**reply.json())
 
+    async def from_allowances(self, recorded: int) -> list[FromAllowance]:
+        """Ask for payments that were signed while the signer could not reach us."""
+        reply = await self._http.post(
+            f"{self._url}/allowance-payments/{recorded}",
+            headers={"Authorization": f"Bearer {self._secret}"},
+        )
+        reply.raise_for_status()
+        return [FromAllowance(**payment) for payment in reply.json()]
+
 
 class EvmChain:
     """Asks a blockchain node if a signed transfer was used."""
@@ -112,10 +122,14 @@ class EvmChain:
 
 def make_settler(pool: Pool, http: httpx.AsyncClient, settings: Settings) -> "Settler":
     """Build a settler that asks the signer and the nodes from the settings."""
-    signer = None
-    if settings.signer_url and settings.signer_secret:
-        signer = SignerClient(http, settings.signer_url, settings.signer_secret)
-    return Settler(pool, signer, EvmChain(http, settings.nodes))
+    return Settler(pool, make_signer(http, settings), EvmChain(http, settings.nodes))
+
+
+def make_signer(http: httpx.AsyncClient, settings: Settings) -> SignerClient | None:
+    """Connect to the signer from the settings."""
+    if not settings.signer_url or not settings.signer_secret:
+        return None
+    return SignerClient(http, settings.signer_url, settings.signer_secret)
 
 
 class Settler:

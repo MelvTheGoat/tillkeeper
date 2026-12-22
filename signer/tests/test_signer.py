@@ -3,6 +3,7 @@
 import base64
 import hashlib
 import json
+import secrets
 import threading
 from collections.abc import Iterator
 from contextlib import closing
@@ -62,8 +63,30 @@ def token(key: Ed25519PrivateKey = TOKEN_KEY, **changes: Any) -> str:
     return f"{signed}.{b64(key.sign(signed.encode()))}"
 
 
+def allowance(key: Ed25519PrivateKey = TOKEN_KEY, **changes: Any) -> str:
+    fields = {
+        "allowance_id": "all_1",
+        "owner": "acme",
+        "agent": "research-bot",
+        "network": "eip155:84532",
+        "asset": "0x036cbd53842c5426634e7929541ec2318f3dcf7e",
+        "payees": ["0x" + "ab" * 20, "0x" + "cd" * 20],
+        "per_payment": "12500",
+        "total": "30000",
+        "issued_at": NOW,
+        "expires_at": NOW + 3600,
+    }
+    signed = f"al1.{b64(json.dumps(fields | changes).encode())}"
+    return f"{signed}.{b64(key.sign(signed.encode()))}"
+
+
 def changed(**changes: Any) -> Payment:
     return Payment(**{**vars(PAYMENT), **changes})
+
+
+def order(**changes: Any) -> Payment:
+    """Return a payment with a retry key of its own."""
+    return changed(retry_key=secrets.token_hex(8), **changes)
 
 
 @pytest.fixture
@@ -175,6 +198,118 @@ def test_the_price_may_go_down_but_not_up(signer: Signer) -> None:
 def test_an_odd_amount_is_refused(signer: Signer, amount: str) -> None:
     with pytest.raises(Refused, match="token_mismatch"):
         signer.sign(token(), changed(amount=amount))
+    with pytest.raises(Refused, match="not_in_allowance"):
+        signer.sign_from_allowance(allowance(), order(amount=amount))
+
+
+def test_an_allowance_signs_until_the_total_is_used_up(signer: Signer) -> None:
+    for payee in ("0x" + "ab" * 20, "0x" + "CD" * 20):
+        message = signer.sign_from_allowance(allowance(), order(payee=payee))["authorization"]
+        assert (message["to"], message["value"]) == (to_checksum_address(payee), "12500")
+    for again in (allowance(), allowance(allowance_id="all_2"), allowance(agent="other")):
+        with pytest.raises(Refused, match="allowance_used_up"):
+            signer.sign_from_allowance(again, order())
+    signer.sign_from_allowance(allowance(), order(amount="5000"))
+    assert signer.sign_from_allowance(allowance(owner="other"), order())
+
+
+def test_one_retry_key_pays_once(signer: Signer) -> None:
+    """Also if Tillkeeper went down, or came back, between two tries."""
+    one, two = changed(retry_key="one"), changed(retry_key="two")
+    signer.sign_from_allowance(allowance(), one)
+    signer.sign(token(), two)
+    with pytest.raises(Refused, match="token_used"):
+        signer.sign_from_allowance(allowance(), one)
+    with pytest.raises(Refused, match="token_used"):
+        signer.sign_from_allowance(allowance(), two)
+    with pytest.raises(Refused, match="token_used"):
+        signer.sign(token(token_id="tok_2"), one)  # noqa: S106 - made up
+    assert signer.look_up("tok_2")["used"] is False
+    assert len(signer.tell(0)) == 1, "a refused payment is not counted"
+    signer.sign(token(token_id="tok_3", agent="other"), one)  # noqa: S106 - made up
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"amount": "12501"},
+        {"payee": "0x" + "ef" * 20},
+        {"network": "eip155:8453"},
+        {"asset": "0x" + "12" * 20},
+    ],
+)
+def test_an_allowance_covers_only_what_it_says(signer: Signer, changes: dict[str, str]) -> None:
+    with pytest.raises(Refused, match="not_in_allowance"):
+        signer.sign_from_allowance(allowance(), order(**changes))
+    assert signer.tell(0) == []
+
+
+@pytest.mark.parametrize(
+    ("text", "code"),
+    [
+        (allowance(Ed25519PrivateKey.generate()), "token_invalid"),
+        (allowance(total=30000), "token_invalid"),
+        (allowance(payees="0x" + "ab" * 20), "token_invalid"),
+        (allowance(payees=[1]), "token_invalid"),
+        (allowance(extra="1"), "token_invalid"),
+        (token(), "token_invalid"),
+        (allowance(expires_at=NOW + 1), "token_expired"),
+        (allowance(issued_at=NOW + 5), "token_expired"),
+    ],
+)
+def test_a_wrong_or_old_allowance_is_refused(signer: Signer, text: str, code: str) -> None:
+    with pytest.raises(Refused, match=code):
+        signer.sign_from_allowance(text, order())
+
+
+def test_a_token_and_an_allowance_cannot_stand_in_for_each_other(signer: Signer) -> None:
+    with pytest.raises(Refused, match="token_invalid"):
+        signer.sign(allowance(), PAYMENT)
+
+
+def test_many_requests_at_once_cannot_spend_more_than_the_allowance(signer: Signer) -> None:
+    results: list[str] = []
+
+    def pay() -> None:
+        try:
+            signer.sign_from_allowance(allowance(total="100000"), order())
+            results.append("signed")
+        except Refused as error:
+            results.append(str(error))
+
+    threads = [threading.Thread(target=pay) for _ in range(30)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert (results.count("signed"), results.count("allowance_used_up")) == (8, 22)
+
+
+def test_the_allowance_is_free_again_after_a_day_and_survives_a_restart(tmp_path: Path) -> None:
+    def pay(at: int) -> None:
+        with closing(UsedTokens(tmp_path / "t.db")) as used:
+            signer = Signer(WALLET, TOKEN_KEY.public_key(), used, clock=lambda: at)
+            text = allowance(total="12500", issued_at=at - 1, expires_at=at + 10)
+            signer.sign_from_allowance(text, order())
+
+    pay(NOW)
+    with pytest.raises(Refused, match="allowance_used_up"):
+        pay(NOW + 86_399)
+    pay(NOW + 86_400)
+
+
+def test_the_core_service_hears_about_payments_from_an_allowance(signer: Signer) -> None:
+    signed = signer.sign_from_allowance(allowance(), order())["authorization"]
+    signer.sign_from_allowance(allowance(), order(amount="7"))
+    first, second = signer.tell(0)
+    assert (first["payee"], first["amount"], first["at"]) == ("0x" + "ab" * 20, "12500", NOW + 1)
+    assert first["token_id"] == f"tok_{signed['nonce'][2:26]}", "the agent can work it out"
+    assert "seller.example" not in str(first), "only a fingerprint of the address is kept"
+    assert signer.tell(0) == [first, second], "it tells again until we say that it is recorded"
+    assert signer.tell(first["number"]) == [second]
+    assert signer.tell(0) == [second]
+    found = signer.look_up(first["token_id"])
+    assert (found["used"], found["nonce"]) == (True, signed["nonce"])
 
 
 def test_it_refuses_to_run_on_a_network_with_real_money(tmp_path: Path) -> None:
@@ -201,6 +336,15 @@ def test_it_refuses_to_run_on_a_network_with_real_money(tmp_path: Path) -> None:
         (json.dumps({"token": token(), "payment": vars(PAYMENT) | {"x": 1}}).encode(), 422),
         (json.dumps({"token": token(), "payment": vars(PAYMENT) | {"amount": 1}}).encode(), 422),
         (json.dumps({"token": token(), "payment": vars(PAYMENT)}).encode(), 200),
+        (json.dumps({"allowance": allowance(), "payment": vars(order())}).encode(), 200),
+        (json.dumps({"allowance": allowance(), "payment": vars(PAYMENT)}).encode(), 422),
+        (json.dumps({"other": allowance(), "payment": vars(PAYMENT)}).encode(), 422),
+        (
+            json.dumps(
+                {"allowance": allowance(), "token": token(), "payment": vars(PAYMENT)}
+            ).encode(),
+            422,
+        ),
     ],
 )
 async def test_the_api_reads_requests_strictly(signer: Signer, body: bytes, code: int) -> None:
@@ -218,3 +362,5 @@ async def test_only_the_core_service_can_look_up_tokens(signer: Signer) -> None:
         assert (await http.post("/tokens/tok_1", headers=wrong)).status_code == 401
         right = {"Authorization": "Bearer core"}
         assert (await http.post("/tokens/tok_1", headers=right)).json()["used"] is False
+        assert (await http.post("/allowance-payments/0", headers=wrong)).status_code == 401
+        assert (await http.post("/allowance-payments/0", headers=right)).json() == []

@@ -1,6 +1,6 @@
 """The formats that agents, owners, the check and the signer share."""
 
-from tillkeeper.contracts.agent import Budget, Me, OutcomeBody, OutcomeKind
+from tillkeeper.contracts.agent import AllowanceReply, Budget, Me, OutcomeBody, OutcomeKind
 from tillkeeper.contracts.assets import ASSETS, BASE_SEPOLIA, Asset, find_asset
 from tillkeeper.contracts.codes import Reason, ReasonCode, make_reason
 from tillkeeper.contracts.decision import (
@@ -24,8 +24,10 @@ from tillkeeper.contracts.forecast import (
 from tillkeeper.contracts.payment import PayeeSource, PaymentRequest, Role
 from tillkeeper.contracts.policy import Policy, PolicyError, load_policy, read_policy
 from tillkeeper.contracts.token import (
+    Allowance,
     ApprovalToken,
     TokenError,
+    issue_allowance,
     issue_token,
     read_token,
     token_for,
@@ -36,6 +38,8 @@ __all__ = [
     "ASSETS",
     "BASE_SEPOLIA",
     "ERRORS",
+    "Allowance",
+    "AllowanceReply",
     "ApprovalToken",
     "Asset",
     "Budget",
@@ -67,6 +71,7 @@ __all__ = [
     "Verdict",
     "WarningKind",
     "find_asset",
+    "issue_allowance",
     "issue_token",
     "load_policy",
     "make_reason",

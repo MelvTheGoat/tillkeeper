@@ -14,6 +14,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from tillkeeper.contracts import TillkeeperError
 from tillkeeper.risk.model import load_model
+from tillkeeper.service.allowance import keep_collecting
 from tillkeeper.service.checks import Checks
 from tillkeeper.service.config import Settings, read_settings
 from tillkeeper.service.db import Pool, connect, migrate
@@ -21,7 +22,7 @@ from tillkeeper.service.login import PersonCaller
 from tillkeeper.service.owner import OwnerActions, create_owner
 from tillkeeper.service.payees import load_facts
 from tillkeeper.service.sanctions import keep_fresh
-from tillkeeper.service.settle import make_settler
+from tillkeeper.service.settle import make_settler, make_signer
 from tillkeeper.service.watch import keep_watching
 from tillkeeper.service.webhooks import Webhooks
 
@@ -62,6 +63,7 @@ async def work() -> None:
     await migrate(pool)
     async with asyncio.TaskGroup() as jobs:
         jobs.create_task(settle_and_close(settings, pool))
+        jobs.create_task(ask_the_signer(settings, pool))
         jobs.create_task(keep_fresh(pool))
         jobs.create_task(keep_watching(pool))
         hooks = Webhooks(pool, settings.webhook_key, private=settings.private_webhooks)
@@ -81,6 +83,13 @@ async def settle_and_close(settings: Settings, pool: Pool) -> None:
             except Exception:
                 log.exception("this run failed, trying again soon")
             await asyncio.sleep(SECONDS_BETWEEN_RUNS)
+
+
+async def ask_the_signer(settings: Settings, pool: Pool) -> None:
+    """Record payments that were made from an allowance while we could not be reached."""
+    async with httpx.AsyncClient(timeout=10) as http:
+        if signer := make_signer(http, settings):
+            await keep_collecting(pool, signer, learn=load_model() is not None)
 
 
 async def add_owner(owner: str, name: str, policy: str) -> None:

@@ -72,6 +72,7 @@ class ReasonCode(StrEnum):
     CLEARED_BY_PERSON = "cleared_by_person"
     PAYEE_REFUSED = "payee_refused"
     AGENT_REFUSED = "agent_refused"
+    FROM_ALLOWANCE = "from_allowance"
 
 
 Value = int | float | Decimal | timedelta
@@ -130,6 +131,8 @@ SENTENCES: dict[ReasonCode, str] = {
     ReasonCode.PAYEE_REFUSED: "A person said no to this payee in the last 24 hours.",
     ReasonCode.AGENT_REFUSED: "A person said no to unusual payments by this agent in the last"
     " 24 hours.",
+    ReasonCode.FROM_ALLOWANCE: "Tillkeeper could not be reached, so this came from the owner's"
+    " allowance for known payees.",
 }
 
 _STEPS = ((86400, "day"), (3600, "hour"), (60, "minute"), (1, "second"))
