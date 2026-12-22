@@ -43,6 +43,7 @@
       "enum": [
         "invalid_request",
         "not_logged_in",
+        "payment_needed",
         "not_allowed",
         "not_found",
         "retry_key_reused",

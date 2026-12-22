@@ -2,9 +2,11 @@
 
 import base64
 import os
+import re
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import timedelta
+from decimal import Decimal
 from pathlib import Path
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
@@ -26,6 +28,18 @@ LOGIN_LIFE = timedelta(hours=12)
 
 
 @dataclass(frozen=True)
+class Shop:
+    """How strangers pay for a check. See `paid_checks`."""
+
+    wallet: str
+    """With its capital letters. They hold a checksum, and facilitators insist on them."""
+    facilitator: str
+    """The address of a service that checks signed payments and puts them on the blockchain."""
+    price: Decimal = Decimal("0.001")
+    """In USDC. An assumption: no other price has been tried."""
+
+
+@dataclass(frozen=True)
 class Settings:
     """Everything the core service needs to start."""
 
@@ -42,6 +56,8 @@ class Settings:
     """Webhooks may go to addresses inside our own network, and over plain HTTP."""
     checks_per_second: int = 50
     """How many requests one key may make each second."""
+    paid_checks: Shop | None = None
+    """How strangers pay for a check. Without it, they cannot."""
     metrics_port: int | None = None
     """Where to serve the numbers for Prometheus."""
     usd_per_hour: float | None = None
@@ -60,6 +76,23 @@ def _read_secret(path: str | None) -> bytes | None:
     if len(secret) < 32:
         raise SystemExit("TILLKEEPER_WEBHOOK_KEY_FILE: it must hold at least 32 bytes")
     return secret
+
+
+def _read_shop(env: Mapping[str, str]) -> Shop | None:
+    names = [f"TILLKEEPER_PAID_CHECKS_{name}" for name in ("WALLET", "FACILITATOR", "PRICE")]
+    wallet, facilitator, price = (env.get(name) for name in names)
+    if not wallet and not facilitator:
+        return None
+    if not facilitator or not wallet or not re.fullmatch("0x[0-9a-fA-F]{40}", wallet):
+        raise SystemExit(f"Set {names[0]} to a wallet address and {names[1]} to a web address.")
+    if wallet[2:] == wallet[2:].lower() and re.search("[a-f]", wallet[2:]):
+        raise SystemExit(f"{names[0]}: write the address with its capital letters")
+    shop = Shop(wallet, facilitator.rstrip("/"))
+    if not price:
+        return shop
+    if not re.fullmatch(r"\d{1,6}(\.\d{1,6})?", price) or not Decimal(price):
+        raise SystemExit(f"{names[2]}: write an amount of USDC, like 0.001")
+    return replace(shop, price=Decimal(price))
 
 
 def read_settings(env: Mapping[str, str] = os.environ) -> Settings:
@@ -81,6 +114,7 @@ def read_settings(env: Mapping[str, str] = os.environ) -> Settings:
         webhook_key=_read_secret(env.get("TILLKEEPER_WEBHOOK_KEY_FILE")),
         private_webhooks=env.get("TILLKEEPER_PRIVATE_WEBHOOKS", "") == "yes",
         checks_per_second=int(env.get("TILLKEEPER_CHECKS_PER_SECOND", "50")),
+        paid_checks=_read_shop(env),
         metrics_port=int(port) if (port := env.get("TILLKEEPER_METRICS_PORT")) else None,
         usd_per_hour=float(price) if (price := env.get("TILLKEEPER_USD_PER_HOUR")) else None,
     )

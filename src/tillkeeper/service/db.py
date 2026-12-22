@@ -9,6 +9,7 @@ import asyncpg
 
 type RawConnection = asyncpg.Connection[asyncpg.Record]
 type Connection = RawConnection | asyncpg.pool.PoolConnectionProxy[asyncpg.Record]
+type Record = asyncpg.Record
 type Pool = asyncpg.Pool[asyncpg.Record]
 
 _MIGRATION_LOCK = 402402

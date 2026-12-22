@@ -1,5 +1,6 @@
 """Error codes. Each has a fixed code, an HTTP status and a suggested next step."""
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from enum import StrEnum
 
@@ -11,6 +12,7 @@ class ErrorCode(StrEnum):
 
     INVALID_REQUEST = "invalid_request"
     NOT_LOGGED_IN = "not_logged_in"
+    PAYMENT_NEEDED = "payment_needed"
     NOT_ALLOWED = "not_allowed"
     NOT_FOUND = "not_found"
     RETRY_KEY_REUSED = "retry_key_reused"
@@ -42,6 +44,11 @@ ERRORS: dict[ErrorCode, ErrorInfo] = {
     ),
     ErrorCode.NOT_LOGGED_IN: ErrorInfo(
         401, "The key is missing or not valid.", "Send a valid key in the Authorization header."
+    ),
+    ErrorCode.PAYMENT_NEEDED: ErrorInfo(
+        402,
+        "This check costs money.",
+        "Pay over x402: the PAYMENT-REQUIRED header says how. Or use an agent's key.",
     ),
     ErrorCode.NOT_ALLOWED: ErrorInfo(
         403, "This key may not do that.", "Ask the owner to do it. An agent's key cannot."
@@ -133,3 +140,12 @@ class TillkeeperError(Exception):
                 fields=self.fields,
             )
         )
+
+
+def not_in_format(problems: Iterable[tuple[tuple[int | str, ...], str]]) -> TillkeeperError:
+    """Name each field and its problem. Never repeat the value, which may hold anything."""
+    fields = [
+        f"{'.'.join(map(str, place)) or 'body'}: {text.removeprefix('Value error, ')}"
+        for place, text in problems
+    ]
+    return TillkeeperError(ErrorCode.INVALID_REQUEST, *fields)

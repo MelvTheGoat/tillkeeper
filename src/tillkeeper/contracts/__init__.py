@@ -12,7 +12,14 @@ from tillkeeper.contracts.decision import (
     Verdict,
     strictest,
 )
-from tillkeeper.contracts.errors import ERRORS, ErrorBody, ErrorCode, ErrorResponse, TillkeeperError
+from tillkeeper.contracts.errors import (
+    ERRORS,
+    ErrorBody,
+    ErrorCode,
+    ErrorResponse,
+    TillkeeperError,
+    not_in_format,
+)
 from tillkeeper.contracts.forecast import (
     BudgetForecast,
     OwnerWarning,
@@ -75,6 +82,7 @@ __all__ = [
     "issue_token",
     "load_policy",
     "make_reason",
+    "not_in_format",
     "read_policy",
     "read_token",
     "score_without_lowering",

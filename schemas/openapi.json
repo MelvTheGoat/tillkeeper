@@ -35,6 +35,16 @@
               }
             }
           },
+          "402": {
+            "description": "payment_needed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
             "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
             "content": {
@@ -159,6 +169,16 @@
               }
             }
           },
+          "402": {
+            "description": "payment_needed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
             "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
             "content": {
@@ -265,6 +285,16 @@
           },
           "401": {
             "description": "not_logged_in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "payment_needed",
             "content": {
               "application/json": {
                 "schema": {
@@ -382,6 +412,16 @@
           },
           "401": {
             "description": "not_logged_in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "payment_needed",
             "content": {
               "application/json": {
                 "schema": {
@@ -511,6 +551,16 @@
               }
             }
           },
+          "402": {
+            "description": "payment_needed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
             "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
             "content": {
@@ -605,6 +655,16 @@
           },
           "401": {
             "description": "not_logged_in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "payment_needed",
             "content": {
               "application/json": {
                 "schema": {
@@ -734,6 +794,16 @@
               }
             }
           },
+          "402": {
+            "description": "payment_needed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
             "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
             "content": {
@@ -842,6 +912,16 @@
           },
           "401": {
             "description": "not_logged_in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "payment_needed",
             "content": {
               "application/json": {
                 "schema": {
@@ -962,6 +1042,16 @@
               }
             }
           },
+          "402": {
+            "description": "payment_needed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
             "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
             "content": {
@@ -1049,6 +1139,16 @@
           },
           "401": {
             "description": "not_logged_in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "payment_needed",
             "content": {
               "application/json": {
                 "schema": {
@@ -1155,6 +1255,16 @@
           },
           "401": {
             "description": "not_logged_in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "payment_needed",
             "content": {
               "application/json": {
                 "schema": {
@@ -1283,6 +1393,16 @@
               }
             }
           },
+          "402": {
+            "description": "payment_needed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
             "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
             "content": {
@@ -1381,6 +1501,16 @@
           },
           "401": {
             "description": "not_logged_in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "payment_needed",
             "content": {
               "application/json": {
                 "schema": {
@@ -1513,6 +1643,16 @@
               }
             }
           },
+          "402": {
+            "description": "payment_needed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
             "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
             "content": {
@@ -1611,6 +1751,16 @@
           },
           "401": {
             "description": "not_logged_in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "payment_needed",
             "content": {
               "application/json": {
                 "schema": {
@@ -1736,6 +1886,16 @@
               }
             }
           },
+          "402": {
+            "description": "payment_needed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
             "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
             "content": {
@@ -1830,6 +1990,16 @@
           },
           "401": {
             "description": "not_logged_in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "payment_needed",
             "content": {
               "application/json": {
                 "schema": {
@@ -1948,6 +2118,16 @@
               }
             }
           },
+          "402": {
+            "description": "payment_needed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
             "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
             "content": {
@@ -2046,6 +2226,16 @@
           },
           "401": {
             "description": "not_logged_in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "payment_needed",
             "content": {
               "application/json": {
                 "schema": {
@@ -2157,6 +2347,16 @@
               }
             }
           },
+          "402": {
+            "description": "payment_needed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
             "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
             "content": {
@@ -2254,6 +2454,16 @@
           },
           "401": {
             "description": "not_logged_in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "payment_needed",
             "content": {
               "application/json": {
                 "schema": {
@@ -2382,6 +2592,16 @@
               }
             }
           },
+          "402": {
+            "description": "payment_needed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
             "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
             "content": {
@@ -2480,6 +2700,16 @@
           },
           "401": {
             "description": "not_logged_in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "payment_needed",
             "content": {
               "application/json": {
                 "schema": {
@@ -2598,6 +2828,16 @@
               }
             }
           },
+          "402": {
+            "description": "payment_needed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
             "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
             "content": {
@@ -2697,6 +2937,16 @@
           },
           "401": {
             "description": "not_logged_in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "payment_needed",
             "content": {
               "application/json": {
                 "schema": {
@@ -2817,6 +3067,16 @@
               }
             }
           },
+          "402": {
+            "description": "payment_needed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
             "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
             "content": {
@@ -2916,6 +3176,138 @@
           },
           "401": {
             "description": "not_logged_in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "payment_needed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch, not_in_allowance, allowance_used_up",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "retry_key_reused, already_answered, token_used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "invalid_request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "too_many_requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal_error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/paid-checks": {
+      "post": {
+        "tags": [
+          "without an account"
+        ],
+        "summary": "Buy Check",
+        "description": "Without an account: pay for one check over x402, in test USDC. The answer is only advice.",
+        "operationId": "buy_check_v1_paid_checks_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaidCheckBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaidCheck"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not_logged_in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "payment_needed",
             "content": {
               "application/json": {
                 "schema": {
@@ -3427,6 +3819,7 @@
         "enum": [
           "invalid_request",
           "not_logged_in",
+          "payment_needed",
           "not_allowed",
           "not_found",
           "retry_key_reused",
@@ -3834,6 +4227,132 @@
         ],
         "title": "OwnerWarning",
         "description": "Something the owner should look at. A warning never stops a payment."
+      },
+      "PaidCheck": {
+        "properties": {
+          "decision": {
+            "$ref": "#/components/schemas/Verdict",
+            "description": "What the rules say that need no account."
+          },
+          "reasons": {
+            "items": {
+              "$ref": "#/components/schemas/Reason"
+            },
+            "type": "array",
+            "title": "Reasons"
+          },
+          "payee": {
+            "$ref": "#/components/schemas/PayeeView",
+            "description": "Public facts about the payee."
+          },
+          "not_checked": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Not Checked",
+            "default": [
+              "limits and budgets",
+              "what this agent usually does",
+              "if the same payment was made before"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "decision",
+          "reasons",
+          "payee"
+        ],
+        "title": "PaidCheck",
+        "description": "The answer. It is advice, not an approval."
+      },
+      "PaidCheckBody": {
+        "properties": {
+          "payee": {
+            "type": "string",
+            "title": "Payee"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          },
+          "asset": {
+            "type": "string",
+            "title": "Asset"
+          },
+          "network": {
+            "type": "string",
+            "title": "Network"
+          },
+          "resource": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resource"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "quoted_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quoted Amount"
+          },
+          "payee_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payee Name"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "payee",
+          "amount",
+          "asset",
+          "network"
+        ],
+        "title": "PaidCheckBody",
+        "description": "The payment that a stranger wants to make. The fields are the same as for a normal check."
       },
       "PastDecision": {
         "properties": {

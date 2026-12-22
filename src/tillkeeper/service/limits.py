@@ -46,6 +46,15 @@ class RateLimits:
         if count > self._checks_per_second:
             raise TillkeeperError(ErrorCode.TOO_MANY_REQUESTS)
 
+    async def for_strangers(self) -> None:
+        """Limit all callers without an account together. If Redis is down, refuse them."""
+        try:
+            count = await self._count("strangers", 1)
+        except RedisError as error:
+            raise TillkeeperError(ErrorCode.UNAVAILABLE) from error
+        if count > self._checks_per_second:
+            raise TillkeeperError(ErrorCode.TOO_MANY_REQUESTS)
+
     async def for_login(self, owner: str, name: str) -> None:
         """Limit password guesses. If Redis is down, refuse, so nobody can guess freely."""
         await self._per_minute(f"login:{owner}:{name}", LOGINS_PER_MINUTE)

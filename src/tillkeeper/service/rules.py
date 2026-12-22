@@ -279,6 +279,9 @@ RULES: tuple[Rule, ...] = (
 LIMITS: tuple[Rule, ...] = (_amount,)
 """Only what an owner sets as a number: a limit for one payment, budgets and approvals."""
 
+NEED_NO_OWNER: tuple[Rule, ...] = (_payee, _offer, _secrets, _quote)
+"""What can be said about a payment without knowing who pays."""
+
 MODEL: tuple[Rule, ...] = (_risk,)
 """Only the risk model, to measure what it does alone."""
 

@@ -32,12 +32,13 @@ from tillkeeper.contracts import (
     PaymentRequest,
     SpendForecast,
     TillkeeperError,
+    not_in_format,
 )
 from tillkeeper.contracts.types import Contract, Name
 from tillkeeper.mcp_server import McpOverHttp
 from tillkeeper.service import allowance, login, reviews
 from tillkeeper.service.checks import Checks
-from tillkeeper.service.config import Settings, read_settings
+from tillkeeper.service.config import Settings, Shop, read_settings
 from tillkeeper.service.db import Pool, connect, migrate
 from tillkeeper.service.history import AgentView, PastDecision, list_agents, newest_decisions
 from tillkeeper.service.limits import RateLimits
@@ -48,6 +49,16 @@ from tillkeeper.service.owner import (
     OwnerActions,
     Stop,
     read_budget,
+)
+from tillkeeper.service.paid_checks import (
+    REQUIRED,
+    RESPONSE,
+    SIGNATURE,
+    PaidCheck,
+    PaidCheckBody,
+    PaymentNeeded,
+    as_request,
+    sell_check,
 )
 from tillkeeper.service.payees import look_up
 from tillkeeper.service.questions import Held
@@ -74,6 +85,8 @@ class Service:
     owner: OwnerActions
     webhooks: Webhooks
     limits: RateLimits
+    http: httpx.AsyncClient
+    shop: Shop | None = None
 
 
 def get_service(request: Request) -> Service:
@@ -194,6 +207,7 @@ async def spread(response: Response) -> None:
 
 agents = APIRouter(prefix="/v1", tags=["agents"], dependencies=[Depends(spread)])
 people = APIRouter(prefix="/v1", tags=["people"])
+strangers = APIRouter(prefix="/v1", tags=["without an account"])
 
 
 @agents.get("/me")
@@ -403,12 +417,32 @@ async def revoke_key(service: ServiceArg, person: Person, key_id: Name) -> None:
     await service.owner.revoke_key(person, key_id)
 
 
+@strangers.post("/paid-checks")
+async def buy_check(
+    service: ServiceArg, request: Request, response: Response, body: PaidCheckBody
+) -> PaidCheck:
+    """Without an account: pay for one check over x402, in test USDC. The answer is only advice."""
+    if service.shop is None:
+        raise TillkeeperError(ErrorCode.NOT_FOUND)
+    url, wanted = str(request.url), as_request(body)
+    if not (payment := request.headers.get(SIGNATURE)):
+        raise PaymentNeeded(service.shop, url, "")
+    await service.limits.for_strangers()
+    answer, receipt = await sell_check(
+        service.pool, service.http, service.shop, url, wanted, payment
+    )
+    response.headers[RESPONSE] = receipt
+    return answer
+
+
 def _reply(error: TillkeeperError) -> JSONResponse:
     headers = {}
     if error.code is ErrorCode.TOO_MANY_REQUESTS:
         headers["Retry-After"] = "1"
     if error.code is ErrorCode.NOT_LOGGED_IN:
         headers["WWW-Authenticate"] = "Bearer"
+    if isinstance(error, PaymentNeeded):
+        headers[REQUIRED] = error.header
     body = error.response().model_dump(mode="json")
     return JSONResponse(body, status_code=error.status, headers=headers)
 
@@ -417,13 +451,7 @@ async def _show_error(_request: Request, error: Exception) -> Response:
     if isinstance(error, TillkeeperError):
         return _reply(error)
     if isinstance(error, RequestValidationError):
-        # Name the field and the problem. Never repeat the value, which may hold anything.
-        fields = [
-            f"{'.'.join(str(x) for x in e['loc'][1:]) or 'body'}:"
-            f" {e['msg'].removeprefix('Value error, ')}"
-            for e in error.errors()
-        ]
-        return _reply(TillkeeperError(ErrorCode.INVALID_REQUEST, *fields))
+        return _reply(not_in_format((e["loc"][1:], e["msg"]) for e in error.errors()))
     log.error("unexpected error", exc_info=error)
     return _reply(TillkeeperError(ErrorCode.INTERNAL_ERROR))
 
@@ -455,6 +483,8 @@ def make_app(settings: Settings | None = None) -> FastAPI:
             owner=OwnerActions(pool),
             webhooks=Webhooks(pool, config.webhook_key, private=config.private_webhooks),
             limits=RateLimits(redis, config.checks_per_second),
+            http=http,
+            shop=config.paid_checks,
         )
         async with mcp.sessions.run():
             watching = asyncio.create_task(keep_current(pool, checks.use))
@@ -469,7 +499,7 @@ def make_app(settings: Settings | None = None) -> FastAPI:
             "model": ErrorResponse,
             "description": ", ".join(c.value for c, i in ERRORS.items() if i.status == status),
         }
-        for status in (401, 403, 404, 409, 422, 429, 500, 503)
+        for status in (401, 402, 403, 404, 409, 422, 429, 500, 503)
     }
     app = FastAPI(
         title="Tillkeeper",
@@ -487,6 +517,7 @@ def make_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(Timed)
     app.include_router(agents)
     app.include_router(people)
+    app.include_router(strangers)
 
     mcp = McpOverHttp(app)
     app.router.routes.append(Route("/mcp", mcp, include_in_schema=False))
