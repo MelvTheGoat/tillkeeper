@@ -267,6 +267,21 @@
       "title": "Payees",
       "type": "object"
     },
+    "Reviews": {
+      "additionalProperties": false,
+      "description": "Payments that a person looks back at, so that we also learn from what was let through.",
+      "properties": {
+        "payments_a_week": {
+          "default": 5,
+          "maximum": 1000,
+          "minimum": 0,
+          "title": "Payments A Week",
+          "type": "integer"
+        }
+      },
+      "title": "Reviews",
+      "type": "object"
+    },
     "RiskSettings": {
       "additionalProperties": false,
       "description": "What the risk model may do.",
@@ -420,6 +435,12 @@
         "person_sees_it": null,
         "stopped_task": null,
         "follow_up_share": null
+      }
+    },
+    "reviews": {
+      "$ref": "#/$defs/Reviews",
+      "default": {
+        "payments_a_week": 5
       }
     },
     "assets": {

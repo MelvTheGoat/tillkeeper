@@ -35,7 +35,7 @@ from tillkeeper.contracts import (
 from tillkeeper.contracts.types import Contract, Name
 from tillkeeper.mcp_server import McpOverHttp
 from tillkeeper.risk.model import load_model
-from tillkeeper.service import allowance, login
+from tillkeeper.service import allowance, login, reviews
 from tillkeeper.service.checks import Checks
 from tillkeeper.service.config import Settings, read_settings
 from tillkeeper.service.db import Pool, connect, migrate
@@ -139,6 +139,13 @@ class AnswerBody(Contract):
     """A person's answer to a held payment."""
 
     approve: bool
+
+
+class ReviewBody(Contract):
+    """What a person says about a payment afterwards."""
+
+    fine: bool
+    """False if it was a mistake, a trick or bad value."""
 
 
 class PolicyBody(Contract):
@@ -293,6 +300,20 @@ async def answer_hold(
 ) -> Decision:
     """Approve or refuse a held payment. Hard limits still apply after a yes."""
     return _for_person(await service.checks.answer(person, decision_id, approve=body.approve))
+
+
+@people.get("/reviews")
+async def list_reviews(service: ServiceArg, person: Person) -> list[reviews.Review]:
+    """List a few paid payments, picked by chance. Please say if they were fine."""
+    return await reviews.open_reviews(service.pool, person.owner)
+
+
+@people.post("/decisions/{decision_id}/review", status_code=204)
+async def review_payment(
+    service: ServiceArg, person: Person, decision_id: DecisionId, body: ReviewBody
+) -> None:
+    """Say if a payment was fine. This works for every finished decision, and we learn from it."""
+    await reviews.look_back(service.pool, person, decision_id, fine=body.fine)
 
 
 @people.get("/policy")

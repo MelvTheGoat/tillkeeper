@@ -114,6 +114,13 @@ class Warnings(Contract):
     A higher number means fewer false warnings, but later ones. 0 turns them off."""
 
 
+class Reviews(Contract):
+    """Payments that a person looks back at, so that we also learn from what was let through."""
+
+    payments_a_week: Annotated[int, Field(ge=0, le=1000)] = 5
+    """How many paid payments we pick by chance. 0 turns this off."""
+
+
 class CostSettings(Contract):
     """What mistakes cost this owner, in the owner's currency.
 
@@ -148,6 +155,7 @@ class Policy(Contract):
     risk: RiskSettings = RiskSettings()
     warnings: Warnings = Warnings()
     costs: CostSettings = CostSettings()
+    reviews: Reviews = Reviews()
     assets: Annotated[tuple[AssetAllowed, ...], Field(min_length=1)]
     rates: dict[Currency, PositiveMoney] = Field(default_factory=dict)
     """What one unit of another currency is worth in the owner's currency."""

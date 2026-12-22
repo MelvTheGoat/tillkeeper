@@ -22,6 +22,7 @@ from tillkeeper.service.login import PersonCaller
 from tillkeeper.service.metrics import ran, serve, share_between_processes
 from tillkeeper.service.owner import OwnerActions, create_owner
 from tillkeeper.service.payees import load_facts
+from tillkeeper.service.reviews import keep_picking
 from tillkeeper.service.sanctions import keep_fresh
 from tillkeeper.service.settle import make_settler, make_signer
 from tillkeeper.service.watch import keep_watching
@@ -69,6 +70,7 @@ async def work() -> None:
         jobs.create_task(ask_the_signer(settings, pool))
         jobs.create_task(keep_fresh(pool))
         jobs.create_task(keep_watching(pool))
+        jobs.create_task(keep_picking(pool))
         hooks = Webhooks(pool, settings.webhook_key, private=settings.private_webhooks)
         jobs.create_task(hooks.keep_sending())
 
