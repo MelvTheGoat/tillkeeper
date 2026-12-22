@@ -7,14 +7,16 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from tests.service.conftest import AGENT, PERSON, POLICY, Api
-from tillkeeper.contracts import PaymentRequest
+from tillkeeper.contracts import PaymentRequest, Verdict
 from tillkeeper.risk.features import NAMES
 from tillkeeper.risk.model import load_model
+from tillkeeper.risk.outcomes import Source
 from tillkeeper.service.checks import Checks
 from tillkeeper.service.db import Pool
-from tillkeeper.service.lessons import FEATURES_ID, pack, unpack
+from tillkeeper.service.lessons import FEATURES_ID, Lesson, pack, read_lessons, unpack
 from tillkeeper.service.owner import OwnerActions
 from tillkeeper.service.reviews import (
+    look_back,
     open_reviews,
     pick_from_yesterday,
     what_people_said,
@@ -24,6 +26,11 @@ pytestmark = pytest.mark.anyio
 type Pay = Callable[..., PaymentRequest]
 EVER = datetime(2026, 1, 1, tzinfo=UTC)
 WALLET = "0x" + "1" * 40
+
+
+async def lessons(pool: Pool) -> list[Lesson]:
+    async with pool.acquire() as connection:
+        return await read_lessons(connection, EVER)
 
 
 async def bad_reports(pool: Pool, payee: str) -> int:
@@ -61,6 +68,39 @@ async def test_nothing_is_kept_for_a_dry_run_or_without_a_model(
 def test_packing_loses_nothing() -> None:
     rows = [[0.1 * n for n in range(len(NAMES))], [float("inf")] * len(NAMES)]
     assert unpack(pack(rows)) == tuple(rows)
+
+
+async def test_a_persons_answer_becomes_a_lesson(
+    model_checks: Checks, pay: Pay, pool: Pool
+) -> None:
+    for approve in (True, False):
+        held = await model_checks.check(AGENT, pay(0.6))
+        assert held.decision is Verdict.HOLD
+        await model_checks.answer(PERSON, held.decision_id, approve=approve)
+    found = [(one.truth.fine, one.truth.source) for one in await lessons(pool)]
+    assert found == [(True, Source.PERSON_ANSWERED), (False, Source.PERSON_ANSWERED)]
+
+
+async def test_a_happy_agent_teaches_nothing_and_a_complaint_does(
+    model_checks: Checks, pay: Pay, pool: Pool
+) -> None:
+    decision = await model_checks.check(AGENT, pay())
+    await model_checks.report(AGENT, decision.decision_id, "delivered")
+    assert await lessons(pool) == []
+    await model_checks.report(AGENT, decision.decision_id, "not_delivered")
+    (lesson,) = await lessons(pool)
+    assert (lesson.truth.fine, lesson.truth.source) == (False, Source.AGENT_COMPLAINED)
+    assert (lesson.owner, lesson.picked_with) == ("acme", None)
+
+
+async def test_numbers_from_an_older_list_are_left_out(
+    model_checks: Checks, pay: Pay, pool: Pool
+) -> None:
+    decision = await model_checks.check(AGENT, pay())
+    await look_back(pool, PERSON, decision.decision_id, fine=True)
+    assert len(await lessons(pool)) == 1
+    await pool.execute("UPDATE seen SET features = 'older'")
+    assert await lessons(pool) == []
 
 
 async def paid(checks: Checks, pay: Pay, pool: Pool, times: int) -> list[str]:
@@ -150,6 +190,8 @@ async def test_looking_back_through_the_api(api: Api, pay: Pay, pool: Pool) -> N
     row = await pool.fetchrow("SELECT * FROM reviews")
     assert row is not None
     assert (row["chance"], row["fine"], row["answered_by"]) == (0.5, False, "ada")
+    (lesson,) = await lessons(pool)
+    assert (lesson.truth.source, lesson.picked_with) == (Source.PERSON_LOOKED_BACK, 0.5)
 
 
 async def test_a_waiting_payment_needs_an_answer_and_not_a_review(
