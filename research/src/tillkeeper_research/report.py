@@ -27,6 +27,7 @@ PAGES = (
     "docs/models.md",
     "docs/forecast.md",
     "docs/holds.md",
+    "docs/learning.md",
     "docs/live-agents.md",
     "docs/service.md",
     "docs/cost.md",
@@ -581,6 +582,53 @@ def _stolen(cases: Sequence[Mapping[str, Any]]) -> Table:
     )
 
 
+def _learning(folder: Path) -> dict[str, Table]:
+    found = _read(folder, "learning.json")
+    steps, lied = zip(*found["new_attacks"].values(), strict=True), found["liar"]
+    return {
+        "learning-new": table(
+            ("Type of attack left out", *(f"{how_many(step)} noticed" for step in steps)),
+            (
+                [_words(kind), *(_share(row["caught"]) for row in rows)]
+                for kind, rows in found["new_attacks"].items()
+            ),
+        ),
+        "learning-weights": table(
+            ("One lesson counts as much as", "Left-out type caught", "Other types caught"),
+            (
+                (
+                    f"{row['weight']:g} honest payments",
+                    _share(row["this_type"]),
+                    _share(row["other_types"]),
+                )
+                for row in found["weights"]
+            ),
+        ),
+        "learning-liar": table(
+            ("Type of attack", "Lies", "Caught before", "Caught after", "Stopped by the tests"),
+            (
+                *(
+                    (
+                        _words(row["type"]),
+                        count(row["lies"]),
+                        _share(row["before"]["share"]),
+                        _share(row["after"]["share"]),
+                        f"{row['stopped']} of {row['of']}",
+                    )
+                    for row in lied["types"]
+                ),
+                ("No lies", "0", "-", "-", "{stopped} of {of}".format(**lied["without_lies"])),
+            ),
+        ),
+    }
+
+
+def how_many(rows: Iterable[Mapping[str, Any]]) -> str:
+    """Say how many attacks were noticed. Some types had fewer than others."""
+    counts = sorted({row["noticed"] for row in rows})
+    return " to ".join(str(n) for n in dict.fromkeys((counts[0], counts[-1])))
+
+
 def _share(value: float) -> str:
     """Write a share that may be very small."""
     return f"{number(value * 100)}%"
@@ -889,6 +937,7 @@ def write_tables(folder: Path) -> dict[str, Table]:
         | _models(folder)
         | _forecast(folder)
         | _money(folder)
+        | _learning(folder)
         | _live(folder)
         | _speed(folder)
         | {

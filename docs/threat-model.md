@@ -61,7 +61,7 @@ The last line matters most. The page about budgets on the website shows the most
 
 | Attack | What stops it | What is left |
 |---|---|---|
-| An owner calls attacks "fine" many times | All lessons of one owner count for at most a fifth | Many owners that work together |
+| An owner calls attacks "fine" many times | All lessons of one owner count for at most a fifth. A new model may not forget much of [any type of attack](learning.md#test-it-before-it-decides) | Many owners that work together. An attack of a type that the simulator does not have |
 | A bad model takes over | It has to pass [tests](learning.md#test-it-before-it-decides) and a silent run first, and one command goes back | The tests use simulated attacks, so a new kind of attack can get past them |
 | A harmful model file | Our file holds only numbers. Reading it cannot run code | Nothing that we know of |
 

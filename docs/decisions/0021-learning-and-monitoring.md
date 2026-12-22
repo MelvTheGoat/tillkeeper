@@ -13,9 +13,11 @@ With every decision we save the numbers that the model used, less than 1 kilobyt
 
 A seller or an agent can only make a payment look worse. Only a person can say that a payment was fine. One owner can give at most a fifth of the lessons. This follows [the rule for claims](0004-approval-token.md), and tests check it.
 
+**That share alone does not stop a liar.** We let one owner call 20 to 30 attacks of a known type "fine". For four of five types, the new model then found fewer attacks of that type. The average over all types hardly moved, so our first test of a new model would have let it through. Now no single type may lose more than 10 of 100, against the live model and against the one that came with Tillkeeper. This stops most of these models, but [not all](../learning.md#what-if-an-owner-lies).
+
 ## Real lessons join the simulated ones
 
-There will be few real lessons for a long time. A model trained only on them would forget most attacks. So we always train on the simulated worlds too, and give each real lesson the weight of one simulated attack.
+There will be few real lessons for a long time. A model trained only on them would forget most attacks. So we always train on the simulated worlds too, and give each real lesson about the weight of one simulated attack.
 
 ## A random sample, so that we know what we miss
 

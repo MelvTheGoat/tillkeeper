@@ -20,7 +20,7 @@ If two of them disagree, the first one in the table counts. How far we believe e
 
 **An agent can only make things look worse.** If it says that all went well, we learn nothing from that, because a tricked agent would say the same. The same is true for a seller. A refund can teach the model that a payment was wrong, but nothing a seller does can teach it that one was fine.
 
-**No single owner can teach it much.** All lessons of one owner together count for at most a fifth of all lessons, if there are enough other owners. Otherwise somebody could call their own attack "fine" many times, and then use it on others.
+**No single owner may teach it much.** All lessons of one owner together count for at most a fifth of all lessons, if there are enough other owners. Otherwise somebody could call their own attack "fine" many times, and then use it on others. This is [not enough by itself](#what-if-an-owner-lies), so a new model must also pass the tests below.
 
 ## Look at a few payments by chance
 
@@ -82,6 +82,66 @@ make rollback NAME=ada
 ```
 
 Every change is written down with the time and the name. If you prefer it, `scripts/retrain.py --promote` lets a model that passed everything take over by itself.
+
+## Does it work?
+
+We tried it with attacks that the model had never seen. We left one type of attack out of the training. Then people noticed some attacks of that type in other simulated worlds, and marked one payment of each as wrong. After training again, this share of attacks of that type was caught in worlds that no model has seen:
+
+<!-- table: learning-new -->
+
+| Type of attack left out | 0 noticed | 1 noticed | 3 noticed | 10 noticed | 20 to 30 noticed |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Runaway agent | 0% | 0% | 0% | 14.3% | 33.3% |
+| Swapped payee | 20% | 20% | 16% | 18% | 22% |
+| Creeping price | 23.7% | 26.3% | 27.6% | 40.8% | 53.9% |
+| Overcharge | 34.9% | 34.9% | 38.4% | 40.7% | 40.7% |
+| Fake seller | 39.5% | 39.5% | 42.1% | 42.1% | 48.7% |
+
+<!-- end -->
+
+**It learns slowly.** One to three noticed attacks changed almost nothing. After 20 to 30, two types were caught much more often: a runaway agent and a creeping price. A swapped payee was not caught more often at all. So do not count on learning to stop something new. The limits, and a question for every new payee, work from the first day.
+
+Each number is the average of two tries with other noticed attacks, on 25 to 43 attacks of that type. So a difference of a few points means nothing.
+
+**What this leaves out:** here, people were always right about what they noticed. In real life they miss some attacks and are wrong about others. And a real new attack may look less like the noticed ones than two simulated attacks of the same type do.
+
+### How much should one lesson count?
+
+We tried three weights. After 10 noticed attacks of a type, on the worlds that also set the limits, it made hardly any difference. We use the middle one, which is about the weight of one simulated attack.
+
+<!-- table: learning-weights -->
+
+| One lesson counts as much as | Left-out type caught | Other types caught |
+| --- | ---: | ---: |
+| 50 honest payments | 25.9% | 71.8% |
+| 150 honest payments | 27.3% | 72.2% |
+| 450 honest payments | 27.8% | 71.7% |
+
+<!-- end -->
+
+### What if an owner lies?
+
+One owner calls many attacks "fine" that the model already knows. The fifth that one owner may teach is enough to do harm:
+
+<!-- table: learning-liar -->
+
+| Type of attack | Lies | Caught before | Caught after | Stopped by the tests |
+| --- | ---: | ---: | ---: | ---: |
+| Runaway agent | 26 | 76.2% | 69% | 5 of 5 |
+| Swapped payee | 22 | 80% | 52% | 5 of 5 |
+| Creeping price | 20 | 84.2% | 68.4% | 0 of 5 |
+| Overcharge | 30 | 51.2% | 55.8% | 0 of 5 |
+| Fake seller | 29 | 65.8% | 50% | 3 of 5 |
+| No lies | 0 | - | - | 1 of 20 |
+
+<!-- end -->
+
+"Stopped by the tests" says how often the test for each type of attack would keep such a model away, against five models that were told only the truth.
+
+- **Most of the damage is found, but not all.** Two of the types that the model forgot are always stopped, and one in most cases. The lies about a creeping price are never stopped, because on the worlds that decide, the model lost less than 10 of 100.
+- **Without lies, 1 of 20 models is stopped by mistake.** Then the old model stays, and nothing is lost but a week.
+- **We chose the 10 of 100 after we saw these numbers.** With other lies it may work less well.
+- If you are the only owner, nobody else can teach your model.
 
 ## What it cannot do
 
