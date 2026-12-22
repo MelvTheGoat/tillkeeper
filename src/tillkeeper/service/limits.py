@@ -9,6 +9,8 @@ from redis.exceptions import RedisError
 from tillkeeper.contracts import ErrorCode, TillkeeperError
 
 LOGINS_PER_MINUTE = 5
+FORECASTS_PER_MINUTE = 10
+"""One forecast costs as much computer time as dozens of checks."""
 
 
 class RateLimits:
@@ -46,9 +48,16 @@ class RateLimits:
 
     async def for_login(self, owner: str, name: str) -> None:
         """Limit password guesses. If Redis is down, refuse, so nobody can guess freely."""
+        await self._per_minute(f"login:{owner}:{name}", LOGINS_PER_MINUTE)
+
+    async def for_forecast(self, owner: str, agent: str) -> None:
+        """Limit forecasts, so that nobody can slow down the checks with them."""
+        await self._per_minute(f"forecast:{owner}:{agent}", FORECASTS_PER_MINUTE)
+
+    async def _per_minute(self, name: str, most: int) -> None:
         try:
-            count = await self._count(f"login:{owner}:{name}", 60)
+            count = await self._count(name, 60)
         except RedisError as error:
             raise TillkeeperError(ErrorCode.UNAVAILABLE) from error
-        if count > LOGINS_PER_MINUTE:
+        if count > most:
             raise TillkeeperError(ErrorCode.TOO_MANY_REQUESTS)

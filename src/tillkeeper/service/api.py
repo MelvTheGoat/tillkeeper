@@ -26,6 +26,7 @@ from tillkeeper.contracts import (
     OutcomeKind,
     PayeeView,
     PaymentRequest,
+    SpendForecast,
     TillkeeperError,
 )
 from tillkeeper.contracts.types import Contract, Name
@@ -47,6 +48,7 @@ from tillkeeper.service.payees import look_up
 from tillkeeper.service.risk import place_of
 from tillkeeper.service.sanctions import loaded_list
 from tillkeeper.service.settle import Settler, make_settler
+from tillkeeper.service.spending import forecast_spending
 
 log = logging.getLogger("tillkeeper")
 ANSWERS_PER_CONNECTION = 100
@@ -230,6 +232,16 @@ def _whose(caller: AgentCaller | PersonCaller, agent: str | None) -> str:
     if agent is None:
         raise TillkeeperError(ErrorCode.INVALID_REQUEST, "agent: say which agent")
     return agent
+
+
+@agents.get("/forecast")
+async def get_forecast(
+    service: ServiceArg, caller: Anyone, agent: Name | None = None
+) -> SpendForecast:
+    """See what an agent will probably spend, and when its budgets run out."""
+    whose = _whose(caller, agent)
+    await service.limits.for_forecast(caller.owner, whose)
+    return await forecast_spending(service.pool, caller.owner, whose)
 
 
 @agents.get("/payees")

@@ -584,6 +584,127 @@
         }
       }
     },
+    "/v1/forecast": {
+      "get": {
+        "tags": [
+          "agents"
+        ],
+        "summary": "Get Forecast",
+        "description": "See what an agent will probably spend, and when its budgets run out.",
+        "operationId": "get_forecast_v1_forecast_get",
+        "parameters": [
+          {
+            "name": "agent",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{0,127}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Agent"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpendForecast"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not_logged_in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "not_allowed, token_invalid, token_expired, token_mismatch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "retry_key_reused, already_answered, token_used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "invalid_request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "too_many_requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal_error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/payees": {
       "get": {
         "tags": [
@@ -1949,6 +2070,92 @@
         "title": "Budget",
         "description": "An agent's budget."
       },
+      "BudgetForecast": {
+        "properties": {
+          "applies_to": {
+            "type": "string",
+            "enum": [
+              "owner",
+              "agent",
+              "parent_agent"
+            ],
+            "title": "Applies To"
+          },
+          "window_hours": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Window Hours"
+          },
+          "limit": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,17})(\\.[0-9]{1,18})?$",
+            "title": "Limit"
+          },
+          "left": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,17})(\\.[0-9]{1,18})?$",
+            "title": "Left"
+          },
+          "agent": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{0,127}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent",
+            "description": "Whose limit it is. Empty for all agents together."
+          },
+          "chance_next_hour": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Chance Next Hour"
+          },
+          "chance_next_day": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Chance Next Day"
+          },
+          "chance_next_30_days": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Chance Next 30 Days"
+          },
+          "likely_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Likely At",
+            "description": "When the budget has run out in half of the possible futures. Empty if that is more than 30 days away."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "applies_to",
+          "window_hours",
+          "limit",
+          "left",
+          "agent",
+          "chance_next_hour",
+          "chance_next_day",
+          "chance_next_30_days"
+        ],
+        "title": "BudgetForecast",
+        "description": "How likely one rolling limit is to run out."
+      },
       "BudgetLeft": {
         "properties": {
           "applies_to": {
@@ -2799,6 +3006,115 @@
         ],
         "title": "ScoredBy",
         "description": "What produced the answer. Anything but `model` means the risk model was not used."
+      },
+      "SpendForecast": {
+        "properties": {
+          "agent": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{0,127}$",
+            "title": "Agent"
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$",
+            "title": "Currency"
+          },
+          "made_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Made At"
+          },
+          "own_days": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Own Days",
+            "description": "Whole days of this agent's own past that the forecast is based on."
+          },
+          "borrowed_days": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Borrowed Days",
+            "description": "Days that were filled with the rhythm of the owner's other agents."
+          },
+          "next_hour": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SpendRange"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Empty if there is too little to go on, like all ranges here."
+          },
+          "next_day": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SpendRange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "next_30_days": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SpendRange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "budgets": {
+            "items": {
+              "$ref": "#/components/schemas/BudgetForecast"
+            },
+            "type": "array",
+            "title": "Budgets",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "agent",
+          "currency",
+          "made_at",
+          "own_days",
+          "borrowed_days"
+        ],
+        "title": "SpendForecast",
+        "description": "What an agent and its sub-agents will probably spend. An estimate, not a promise."
+      },
+      "SpendRange": {
+        "properties": {
+          "low": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,17})(\\.[0-9]{1,18})?$",
+            "title": "Low"
+          },
+          "middle": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,17})(\\.[0-9]{1,18})?$",
+            "title": "Middle"
+          },
+          "high": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,17})(\\.[0-9]{1,18})?$",
+            "title": "High"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "low",
+          "middle",
+          "high"
+        ],
+        "title": "SpendRange",
+        "description": "In 8 of 10 cases the spending lands between `low` and `high`."
       },
       "Stop": {
         "properties": {

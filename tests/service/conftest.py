@@ -5,7 +5,8 @@ import os
 import secrets
 from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import dataclass, replace
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from typing import Any
 
 import asyncpg
@@ -127,6 +128,22 @@ def pay(payment: dict[str, Any]) -> Callable[..., PaymentRequest]:
 
 
 SHOP = "0x" + "ab" * 20
+
+
+async def spent(pool: Pool, days_ago: float, amount: float, *names: str, payee: str = SHOP) -> None:
+    """Write a payment from the past into the database."""
+    at, name = datetime.now(UTC) - timedelta(days=days_ago), secrets.token_hex(12)
+    family = names or ("research-bot",)
+    async with pool.acquire() as connection, connection.transaction():
+        await connection.execute(
+            "INSERT INTO decisions VALUES"
+            " ($1, 'acme', $2, $1, '', $3, '', '{}'::jsonb, 'allow', $4)",
+            *(name, family[0], {"payee": payee}, at),
+        )
+        await connection.execute(
+            "INSERT INTO ledger VALUES ($1, 'acme', $2, $3, 'spent', $1, $4, $4, $4, $4, $4)",
+            *(name, list(family), Decimal(str(amount)), at),
+        )
 
 
 type TimeMachine = Callable[[timedelta], Awaitable[None]]
