@@ -28,7 +28,7 @@ It also forecasts what each agent will spend, and warns the owner before a budge
 | [Benchmarks](docs/benchmarks.md) | Work for limits, exact rules and the risk model |
 | [Risk model](docs/models.md) | Works. It learned only from simulated payments |
 | [Forecast, slow-drain test and payee trust score](docs/forecast.md) | Work |
-| [Holds, costs, webhooks and downtime](docs/holds.md) | Work. There is no web page for people yet |
+| [Holds, costs, webhooks and downtime](docs/holds.md) | Work |
 | [Learning from what became of payments](docs/learning.md) | Works in tests. It has never seen a real payment |
 | [Dashboards and alerts](docs/runbook.md) | Work |
 | Website | Planned |

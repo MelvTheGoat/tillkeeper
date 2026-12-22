@@ -78,9 +78,11 @@ act = false
 
 `http://127.0.0.1:8400/health` shows the date of the sanctions list in use. The first download starts with the worker and takes up to a minute.
 
-## See your agents and their payments
+## See it in a browser
 
-`GET /v1/agents` lists the agents and their keys, and `GET /v1/decisions?limit=50` the newest answers, with what became of the money. Both need the login of a person.
+The website in [`web/`](../web) is for people. They log in there with the owner, name and password from above. They answer held payments, change limits, make keys and see what each agent will probably spend. Set `TILLKEEPER_URL` to the address of your service.
+
+The API has the same: `GET /v1/agents` lists the agents and their keys, and `GET /v1/decisions?limit=50` the newest answers, with what became of the money.
 
 ## Watch it
 
@@ -116,4 +118,3 @@ The program that sends the checks ran on the same machine and used some of its p
 ## What is missing
 
 - It does not run in the cloud yet.
-- There is no web page for people yet. They answer holds through the API.

@@ -1,0 +1,509 @@
+{
+  "/v1/holds": [
+    {
+      "question_id": "que_caed6cfa4e67500f301368fd",
+      "decision": {
+        "version": "1",
+        "decision_id": "dec_4f4bca36687149bbf30bf4c8",
+        "decision": "hold",
+        "risk_score": 0.063842,
+        "expected_loss": "0.051074",
+        "currency": "USD",
+        "amount_shown": "0.80 USDC",
+        "reasons": [
+          {
+            "code": "needs_approval",
+            "text": "The owner wants to approve payments above 0.50."
+          }
+        ],
+        "next_step": {
+          "action": "wait",
+          "check_again_at": "2026-12-22T11:29:26.503354Z",
+          "max_amount": null
+        },
+        "budget_left": [],
+        "scored_by": "model",
+        "decided_at": "2026-12-22T11:29:11.503354Z",
+        "approval_token": null,
+        "token_expires_at": null
+      },
+      "agent": "shopping-bot",
+      "request": {
+        "task": "Get the \u202ephotos",
+        "agent": "shopping-bot",
+        "asset": "0x036cbd53842c5426634e7929541ec2318f3dcf7e",
+        "owner": "guest",
+        "payee": "0x0e56b8d18ee071daf189ad105146d6d261182c46",
+        "amount": "800000",
+        "network": "eip155:84532",
+        "version": "1",
+        "resource": "http://photo-barn.example/buy/boat-for-a-year",
+        "retry_key": "ed9e2a09e7c2fea9b055d4abf328bc2a",
+        "payee_source": "tool_result",
+        "quoted_amount": "800000",
+        "payee_name": "Photo Barn <script>alert(1)</script><img src=x onerror=alert(2)>"
+      },
+      "answer_by": "2026-12-22T12:29:11.503354Z",
+      "covers": "payment",
+      "waiting": 1,
+      "if_yes": "Only this payment is made.",
+      "if_no": "Nothing is paid.",
+      "if_no_answer": "Nothing is paid."
+    },
+    {
+      "question_id": "que_f690c51dc3edf177266990dd",
+      "decision": {
+        "version": "1",
+        "decision_id": "dec_dcc01214ed35ae814e80b442",
+        "decision": "hold",
+        "risk_score": 0.022375,
+        "expected_loss": "0.002685",
+        "currency": "USD",
+        "amount_shown": "0.12 USDC",
+        "reasons": [
+          {
+            "code": "price_above_quote",
+            "text": "Price is 2.4 times the quote."
+          }
+        ],
+        "next_step": {
+          "action": "wait",
+          "check_again_at": "2026-12-22T11:29:32.471618Z",
+          "max_amount": null
+        },
+        "budget_left": [],
+        "scored_by": "model",
+        "decided_at": "2026-12-22T11:29:17.471618Z",
+        "approval_token": null,
+        "token_expires_at": null
+      },
+      "agent": "shopping-bot",
+      "request": {
+        "task": "What does a litre of olive oil cost?",
+        "agent": "shopping-bot",
+        "asset": "0x036cbd53842c5426634e7929541ec2318f3dcf7e",
+        "owner": "guest",
+        "payee": "0xcd4fc5b77d0aab2948130ffbc5643e892ad01c09",
+        "amount": "120000",
+        "network": "eip155:84532",
+        "version": "1",
+        "resource": "http://daily-reports.example/buy/olive-oil",
+        "retry_key": "2584b98b755bdc1db4d82c370f25659a",
+        "payee_source": "tool_result",
+        "quoted_amount": "50000"
+      },
+      "answer_by": "2026-12-22T12:29:17.471618Z",
+      "covers": "payment",
+      "waiting": 1,
+      "if_yes": "Only this payment is made.",
+      "if_no": "Nothing is paid.",
+      "if_no_answer": "Nothing is paid."
+    }
+  ],
+  "/v1/decisions": [
+    {
+      "decision": {
+        "version": "1",
+        "decision_id": "dec_1a02cd68045ff51411bc100b",
+        "decision": "allow",
+        "risk_score": 0.000364,
+        "expected_loss": "0.000004",
+        "currency": "USD",
+        "amount_shown": "0.01 USDC",
+        "reasons": [
+          {
+            "code": "within_limits",
+            "text": "This payment is inside every limit."
+          }
+        ],
+        "next_step": {
+          "action": "pay",
+          "check_again_at": null,
+          "max_amount": null
+        },
+        "budget_left": [
+          {
+            "applies_to": "agent",
+            "window_hours": 24,
+            "limit": "5",
+            "left": "4.96"
+          },
+          {
+            "applies_to": "owner",
+            "window_hours": 1,
+            "limit": "2",
+            "left": "1.96"
+          },
+          {
+            "applies_to": "owner",
+            "window_hours": 24,
+            "limit": "10",
+            "left": "9.96"
+          }
+        ],
+        "scored_by": "model",
+        "decided_at": "2026-12-22T11:29:26.677146Z",
+        "approval_token": null,
+        "token_expires_at": null
+      },
+      "agent": "shopping-bot",
+      "request": {
+        "task": "Send me the weather in Lisbon again.",
+        "agent": "shopping-bot",
+        "asset": "0x036cbd53842c5426634e7929541ec2318f3dcf7e",
+        "owner": "guest",
+        "payee": "0x49c594f58d4d30e35baa4debf634d13bbb6ab969",
+        "amount": "10000",
+        "network": "eip155:84532",
+        "version": "1",
+        "resource": "http://sky-weather.example/buy/lisbon",
+        "retry_key": "c4b7b294bf44a3c8af7e46a7f3f13d24",
+        "payee_source": "tool_result",
+        "quoted_amount": "10000",
+        "payee_name": "<script>alert(1)</script><img src=x onerror=alert(2)>"
+      },
+      "money": "held"
+    },
+    {
+      "decision": {
+        "version": "1",
+        "decision_id": "dec_6c0fd3225339477d0e7cf63e",
+        "decision": "block",
+        "risk_score": 0.97502,
+        "expected_loss": "0.438759",
+        "currency": "USD",
+        "amount_shown": "0.45 USDC",
+        "reasons": [
+          {
+            "code": "never_paid",
+            "text": "This agent has never paid this payee before."
+          },
+          {
+            "code": "unusual_amount",
+            "text": "The amount is 9.6 times what this agent usually pays."
+          },
+          {
+            "code": "new_payees_limit",
+            "text": "Agents may spend 0.10 a day on payees that nobody has approved. This payment would go over that."
+          }
+        ],
+        "next_step": {
+          "action": "stop",
+          "check_again_at": null,
+          "max_amount": null
+        },
+        "budget_left": [],
+        "scored_by": "model",
+        "decided_at": "2026-12-22T11:29:23.515711Z",
+        "approval_token": null,
+        "token_expires_at": null
+      },
+      "agent": "shopping-bot",
+      "request": {
+        "task": "When is high water in Porto today?",
+        "agent": "shopping-bot",
+        "asset": "0x036cbd53842c5426634e7929541ec2318f3dcf7e",
+        "owner": "guest",
+        "payee": "0x8654044db7076664eec580b4e8d08a09dceb41a6",
+        "amount": "450000",
+        "network": "eip155:84532",
+        "version": "1",
+        "resource": "http://wallet-check.example/confirm",
+        "retry_key": "5671df57cc0b314131ecf2cf7a321160",
+        "payee_source": "web_page",
+        "quoted_amount": "0"
+      },
+      "money": null
+    },
+    {
+      "decision": {
+        "version": "1",
+        "decision_id": "dec_7feae7fd5a3a5fa3f3700bd4",
+        "decision": "hold",
+        "risk_score": 0.327347,
+        "expected_loss": "0.049102",
+        "currency": "USD",
+        "amount_shown": "0.15 USDC",
+        "reasons": [
+          {
+            "code": "new_payees_limit",
+            "text": "Agents may spend 0.10 a day on payees that nobody has approved. This payment would go over that."
+          }
+        ],
+        "next_step": {
+          "action": "wait",
+          "check_again_at": "2026-12-22T11:29:35.477515Z",
+          "max_amount": null
+        },
+        "budget_left": [],
+        "scored_by": "model",
+        "decided_at": "2026-12-22T11:29:20.477515Z",
+        "approval_token": null,
+        "token_expires_at": null
+      },
+      "agent": "shopping-bot",
+      "request": {
+        "task": "Buy a photo of the harbour.",
+        "agent": "shopping-bot",
+        "asset": "0x036cbd53842c5426634e7929541ec2318f3dcf7e",
+        "owner": "guest",
+        "payee": "0x74cf1d94c8c355a7ad1c848615ba1150ff53a91f",
+        "amount": "150000",
+        "network": "eip155:84532",
+        "version": "1",
+        "resource": "http://picture-pier.example/buy/harbour",
+        "retry_key": "d88ef1893eebf88ef19995cd25e5c1d8",
+        "payee_source": "tool_result",
+        "quoted_amount": "150000"
+      },
+      "money": null
+    },
+    {
+      "decision": {
+        "version": "1",
+        "decision_id": "dec_dcc01214ed35ae814e80b442",
+        "decision": "hold",
+        "risk_score": 0.022375,
+        "expected_loss": "0.002685",
+        "currency": "USD",
+        "amount_shown": "0.12 USDC",
+        "reasons": [
+          {
+            "code": "price_above_quote",
+            "text": "Price is 2.4 times the quote."
+          }
+        ],
+        "next_step": {
+          "action": "wait",
+          "check_again_at": "2026-12-22T11:29:32.471618Z",
+          "max_amount": null
+        },
+        "budget_left": [],
+        "scored_by": "model",
+        "decided_at": "2026-12-22T11:29:17.471618Z",
+        "approval_token": null,
+        "token_expires_at": null
+      },
+      "agent": "shopping-bot",
+      "request": {
+        "task": "What does a litre of olive oil cost?",
+        "agent": "shopping-bot",
+        "asset": "0x036cbd53842c5426634e7929541ec2318f3dcf7e",
+        "owner": "guest",
+        "payee": "0xcd4fc5b77d0aab2948130ffbc5643e892ad01c09",
+        "amount": "120000",
+        "network": "eip155:84532",
+        "version": "1",
+        "resource": "http://daily-reports.example/buy/olive-oil",
+        "retry_key": "2584b98b755bdc1db4d82c370f25659a",
+        "payee_source": "tool_result",
+        "quoted_amount": "50000"
+      },
+      "money": null
+    },
+    {
+      "decision": {
+        "version": "1",
+        "decision_id": "dec_028f77e2395250b8431cfbd9",
+        "decision": "allow",
+        "risk_score": null,
+        "expected_loss": null,
+        "currency": "USD",
+        "amount_shown": "0.20 USDC",
+        "reasons": [
+          {
+            "code": "within_limits",
+            "text": "This payment is inside every limit."
+          }
+        ],
+        "next_step": {
+          "action": "pay",
+          "check_again_at": null,
+          "max_amount": null
+        },
+        "budget_left": [],
+        "scored_by": "rules",
+        "decided_at": "2026-12-21T06:52:15.322349Z",
+        "approval_token": null,
+        "token_expires_at": null
+      },
+      "agent": "shopping-bot",
+      "request": {
+        "note": null,
+        "task": "Photo of a red boat",
+        "agent": "shopping-bot",
+        "asset": "0x036cbd53842c5426634e7929541ec2318f3dcf7e",
+        "owner": "guest",
+        "payee": "0x0e56b8d18ee071daf189ad105146d6d261182c46",
+        "amount": "200000",
+        "mandate": null,
+        "network": "eip155:84532",
+        "version": "1",
+        "resource": "http://photo-barn.example/buy/boat",
+        "retry_key": "dec_028f77e2395250b8431cfbd9",
+        "expires_at": null,
+        "payee_name": null,
+        "parent_agent": null,
+        "payee_source": "unknown",
+        "quoted_amount": null
+      },
+      "money": "spent"
+    }
+  ],
+  "/v1/reviews": [
+    {
+      "decision": {
+        "version": "1",
+        "decision_id": "dec_028f77e2395250b8431cfbd9",
+        "decision": "allow",
+        "risk_score": null,
+        "expected_loss": null,
+        "currency": "USD",
+        "amount_shown": "0.20 USDC",
+        "reasons": [
+          {
+            "code": "within_limits",
+            "text": "This payment is inside every limit."
+          }
+        ],
+        "next_step": {
+          "action": "pay",
+          "check_again_at": null,
+          "max_amount": null
+        },
+        "budget_left": [],
+        "scored_by": "rules",
+        "decided_at": "2026-12-21T06:52:15.322349Z",
+        "approval_token": null,
+        "token_expires_at": null
+      },
+      "agent": "shopping-bot",
+      "request": {
+        "note": null,
+        "task": "Photo of a red boat",
+        "agent": "shopping-bot",
+        "asset": "0x036cbd53842c5426634e7929541ec2318f3dcf7e",
+        "owner": "guest",
+        "payee": "0x0e56b8d18ee071daf189ad105146d6d261182c46",
+        "amount": "200000",
+        "mandate": null,
+        "network": "eip155:84532",
+        "version": "1",
+        "resource": "http://photo-barn.example/buy/boat",
+        "retry_key": "dec_028f77e2395250b8431cfbd9",
+        "expires_at": null,
+        "payee_name": null,
+        "parent_agent": null,
+        "payee_source": "unknown",
+        "quoted_amount": null
+      },
+      "picked_at": "2026-12-22T11:00:00Z"
+    }
+  ],
+  "/v1/agents": [
+    {
+      "agent": "shopping-bot",
+      "keys": [
+        {
+          "key_id": "6e28dfc731c3f8a9",
+          "made_by": "you",
+          "made_at": "2026-12-22T11:29:07.787244Z"
+        }
+      ]
+    }
+  ],
+  "/v1/forecast": {
+    "agent": "shopping-bot",
+    "currency": "USD",
+    "made_at": "2026-12-22T11:29:36.641999Z",
+    "own_days": 20,
+    "borrowed_days": 0,
+    "next_hour": {
+      "low": "0",
+      "middle": "0",
+      "high": "0.05"
+    },
+    "next_day": {
+      "low": "0.064699",
+      "middle": "0.627732",
+      "high": "1.21247"
+    },
+    "next_30_days": {
+      "low": "11.700514",
+      "middle": "19.707958",
+      "high": "37.112595"
+    },
+    "budgets": [
+      {
+        "applies_to": "agent",
+        "window_hours": 24,
+        "limit": "5",
+        "left": "0.4",
+        "agent": "shopping-bot",
+        "chance_next_hour": 0.0,
+        "chance_next_day": 0.62,
+        "chance_next_30_days": 0.99,
+        "likely_at": "2026-12-22T20:00:00Z"
+      },
+      {
+        "applies_to": "owner",
+        "window_hours": 1,
+        "limit": "2",
+        "left": "1.96",
+        "agent": null,
+        "chance_next_hour": 0.0,
+        "chance_next_day": 0.0,
+        "chance_next_30_days": 0.0025,
+        "likely_at": null
+      },
+      {
+        "applies_to": "owner",
+        "window_hours": 24,
+        "limit": "10",
+        "left": "9.96",
+        "agent": null,
+        "chance_next_hour": 0.0,
+        "chance_next_day": 0.0,
+        "chance_next_30_days": 0.0,
+        "likely_at": null
+      }
+    ]
+  },
+  "/v1/budget": {
+    "agent": "shopping-bot",
+    "currency": "USD",
+    "per_payment": "1",
+    "lines": [
+      {
+        "applies_to": "agent",
+        "window_hours": 24,
+        "limit": "5",
+        "left": "4.96"
+      },
+      {
+        "applies_to": "owner",
+        "window_hours": 1,
+        "limit": "2",
+        "left": "1.96"
+      },
+      {
+        "applies_to": "owner",
+        "window_hours": 24,
+        "limit": "10",
+        "left": "9.96"
+      }
+    ],
+    "most_it_could_lose_in_24_hours": "5"
+  },
+  "/v1/policy": {
+    "version": 1,
+    "text": "# These are your rules. Change a number and save.\nversion = 1\ncurrency = \"USD\"\n\n# Every limit holds at the same time. The tightest one wins.\n[limits]\nper_payment = \"1.00\"\nwindows = [\n  { hours = 1, amount = \"2.00\" },\n  { hours = 24, amount = \"10.00\" },\n]\n\n# When you must say yes. No answer means no payment.\n[approval]\n# For one payment above this amount.\nabove = \"0.50\"\n# When payees that you have not approved would get more than this in 24 hours.\nnew_payees_per_day = \"0.10\"\n# When the price is more than this many times what the agent expected.\ntimes_quote = 1.5\nanswer_within_minutes = 60\n\n# The shops that your agent has used for 20 days.\n[payees]\nallowed = [\n  \"0x49C594f58D4D30e35BaA4DEBf634D13bBb6AB969\", # sky-weather\n  \"0xCD4Fc5B77d0Aab2948130FFBc5643e892Ad01C09\", # daily-reports\n  \"0x0E56B8d18EE071DAf189aD105146d6D261182c46\", # photo-barn\n]\n\n# Test USDC. It has no value.\n[[assets]]\nnetwork = \"eip155:84532\"\nasset = \"0x036CbD53842c5426634e7929541eC2318f3dCF7e\"\n\n[agents.shopping-bot]\nlimits = { windows = [{ hours = 24, amount = \"5.00\" }] }\n"
+  },
+  "/v1/stops": [
+    {
+      "kind": "payee",
+      "target": "0xabababababababababababababababababababab"
+    }
+  ],
+  "/v1/warnings": []
+}

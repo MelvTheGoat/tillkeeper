@@ -1,0 +1,76 @@
+import "server-only";
+import { cookies, headers } from "next/headers";
+import { redirect } from "next/navigation";
+import type { ErrorReply } from "./api.ts";
+
+/**
+ * Talks to the Tillkeeper API for a person who has logged in.
+ *
+ * The session key stays in a cookie that scripts in the browser cannot read.
+ */
+
+const COOKIE = "tillkeeper_session";
+const HOURS = 12;
+
+export class KeeperError extends Error {
+  readonly status: number;
+
+  constructor(message: string, status = 503) {
+    super(message);
+    this.status = status;
+  }
+}
+
+export async function isLoggedIn(): Promise<boolean> {
+  return (await cookies()).has(COOKIE);
+}
+
+export async function keepSession(key: string): Promise<void> {
+  const overHttps = (await headers()).get("x-forwarded-proto") === "https";
+  (await cookies()).set(COOKIE, key, {
+    httpOnly: true,
+    sameSite: "strict",
+    secure: overHttps,
+    maxAge: HOURS * 3600,
+    path: "/",
+  });
+}
+
+export async function forgetSession(): Promise<void> {
+  (await cookies()).delete(COOKIE);
+}
+
+/** Ask the API something. Without a valid session, the person has to log in again. */
+export async function ask<T>(path: string, method = "GET", body?: unknown): Promise<T> {
+  const key = (await cookies()).get(COOKIE)?.value;
+  if (!key) redirect("/login");
+  const reply = await send(path, method, body, { Authorization: `Bearer ${key}` });
+  if (reply.status === 401) redirect("/login");
+  return read<T>(reply);
+}
+
+export async function logIn(owner: string, name: string, password: string): Promise<string> {
+  const reply = await send("/v1/login", "POST", { owner, name, password });
+  return (await read<{ session_key: string }>(reply)).session_key;
+}
+
+async function send(path: string, method: string, body?: unknown, more?: Record<string, string>) {
+  const address = process.env.TILLKEEPER_URL ?? "http://127.0.0.1:8400";
+  try {
+    return await fetch(`${address}${path}`, {
+      method,
+      headers: { "Content-Type": "application/json", ...more },
+      body: body === undefined ? null : JSON.stringify(body),
+      cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
+    });
+  } catch {
+    throw new KeeperError("Tillkeeper does not answer. Nothing was changed. Please try again.");
+  }
+}
+
+async function read<T>(reply: Response): Promise<T> {
+  if (reply.ok) return (reply.status === 204 ? undefined : await reply.json()) as T;
+  const { error } = (await reply.json()) as ErrorReply;
+  throw new KeeperError([error.message, ...error.fields].join(" "));
+}
