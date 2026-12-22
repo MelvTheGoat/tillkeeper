@@ -36,7 +36,8 @@ BASE_SEPOLIA = "eip155:84532"
 BASE_SEPOLIA_USDC = "0x036cbd53842c5426634e7929541ec2318f3dcf7e"
 
 # Decimals for ordinary currencies are from ISO 4217, the standard list of currency codes.
-_ORDINARY = {"USD": 2, "EUR": 2, "GBP": 2, "NGN": 2, "INR": 2, "BRL": 2, "SGD": 2, "JPY": 0}
+_CENTS = "AUD BRL CAD CHF CZK DKK EUR GBP INR MXN NGN NOK NZD PLN SEK SGD USD ZAR"
+_ORDINARY = {**dict.fromkeys(_CENTS.split(), 2), "JPY": 0, "KRW": 0}
 
 ASSETS: tuple[Asset, ...] = (
     Asset(BASE_SEPOLIA, BASE_SEPOLIA_USDC, "USDC", 6, "USD"),
