@@ -79,6 +79,11 @@ files = [
     "research",
 ]
 
+[[tool.mypy.overrides]]
+# Only scripts/try_sequence_model.py uses it, in an environment of its own.
+module = ["jax.*"]
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 testpaths = ["tests", "signer/tests", "clients/python/tests", "demo/tests", "research/tests"]
 addopts = ["--import-mode=importlib", "--strict-markers", "--strict-config"]

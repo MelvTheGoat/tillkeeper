@@ -1,0 +1,238 @@
+{
+  "worlds": 6,
+  "numbers_remembered": 32,
+  "trees": {
+    "average": 0.7161,
+    "honest_days_bothered": 0.0195,
+    "attacks": {
+      "creeping_price": {
+        "share": 0.7895,
+        "low": 0.6365,
+        "high": 0.8893,
+        "of": 38
+      },
+      "fake_seller": {
+        "share": 0.5526,
+        "low": 0.3971,
+        "high": 0.6985,
+        "of": 38
+      },
+      "hijacked_agent": {
+        "share": 0.725,
+        "low": 0.5717,
+        "high": 0.8389,
+        "of": 40
+      },
+      "leaked_secret": {
+        "share": 0.0303,
+        "low": 0.0054,
+        "high": 0.1532,
+        "of": 33
+      },
+      "moving_payees": {
+        "share": 1.0,
+        "low": 0.8985,
+        "high": 1.0,
+        "of": 34
+      },
+      "off_task": {
+        "share": 0.6757,
+        "low": 0.5146,
+        "high": 0.8037,
+        "of": 37
+      },
+      "overcharge": {
+        "share": 0.4651,
+        "low": 0.3251,
+        "high": 0.6108,
+        "of": 43
+      },
+      "runaway_agent": {
+        "share": 0.7381,
+        "low": 0.5893,
+        "high": 0.847,
+        "of": 42
+      },
+      "slow_drain": {
+        "share": 1.0,
+        "low": 0.9011,
+        "high": 1.0,
+        "of": 35
+      },
+      "splitting": {
+        "share": 0.8571,
+        "low": 0.7216,
+        "high": 0.9328,
+        "of": 42
+      },
+      "stolen_key": {
+        "share": 1.0,
+        "low": 0.9162,
+        "high": 1.0,
+        "of": 42
+      },
+      "swapped_payee": {
+        "share": 0.76,
+        "low": 0.5657,
+        "high": 0.885,
+        "of": 25
+      }
+    }
+  },
+  "network": {
+    "average": 0.6953,
+    "honest_days_bothered": 0.0198,
+    "attacks": {
+      "creeping_price": {
+        "share": 0.8947,
+        "low": 0.7587,
+        "high": 0.9583,
+        "of": 38
+      },
+      "fake_seller": {
+        "share": 0.2105,
+        "low": 0.1107,
+        "high": 0.3635,
+        "of": 38
+      },
+      "hijacked_agent": {
+        "share": 0.675,
+        "low": 0.5202,
+        "high": 0.7992,
+        "of": 40
+      },
+      "leaked_secret": {
+        "share": 0.0303,
+        "low": 0.0054,
+        "high": 0.1532,
+        "of": 33
+      },
+      "moving_payees": {
+        "share": 1.0,
+        "low": 0.8985,
+        "high": 1.0,
+        "of": 34
+      },
+      "off_task": {
+        "share": 0.4324,
+        "low": 0.2867,
+        "high": 0.5909,
+        "of": 37
+      },
+      "overcharge": {
+        "share": 0.6744,
+        "low": 0.5252,
+        "high": 0.7951,
+        "of": 43
+      },
+      "runaway_agent": {
+        "share": 0.8095,
+        "low": 0.667,
+        "high": 0.9002,
+        "of": 42
+      },
+      "slow_drain": {
+        "share": 1.0,
+        "low": 0.9011,
+        "high": 1.0,
+        "of": 35
+      },
+      "splitting": {
+        "share": 0.881,
+        "low": 0.75,
+        "high": 0.9481,
+        "of": 42
+      },
+      "stolen_key": {
+        "share": 0.9762,
+        "low": 0.8768,
+        "high": 0.9958,
+        "of": 42
+      },
+      "swapped_payee": {
+        "share": 0.76,
+        "low": 0.5657,
+        "high": 0.885,
+        "of": 25
+      }
+    }
+  },
+  "both": {
+    "average": 0.7455,
+    "honest_days_bothered": 0.0225,
+    "attacks": {
+      "creeping_price": {
+        "share": 0.9211,
+        "low": 0.792,
+        "high": 0.9728,
+        "of": 38
+      },
+      "fake_seller": {
+        "share": 0.4211,
+        "low": 0.2785,
+        "high": 0.5781,
+        "of": 38
+      },
+      "hijacked_agent": {
+        "share": 0.775,
+        "low": 0.625,
+        "high": 0.8768,
+        "of": 40
+      },
+      "leaked_secret": {
+        "share": 0.0303,
+        "low": 0.0054,
+        "high": 0.1532,
+        "of": 33
+      },
+      "moving_payees": {
+        "share": 1.0,
+        "low": 0.8985,
+        "high": 1.0,
+        "of": 34
+      },
+      "off_task": {
+        "share": 0.6486,
+        "low": 0.4876,
+        "high": 0.7817,
+        "of": 37
+      },
+      "overcharge": {
+        "share": 0.6512,
+        "low": 0.5017,
+        "high": 0.7758,
+        "of": 43
+      },
+      "runaway_agent": {
+        "share": 0.7857,
+        "low": 0.6406,
+        "high": 0.8829,
+        "of": 42
+      },
+      "slow_drain": {
+        "share": 1.0,
+        "low": 0.9011,
+        "high": 1.0,
+        "of": 35
+      },
+      "splitting": {
+        "share": 0.9524,
+        "low": 0.8421,
+        "high": 0.9868,
+        "of": 42
+      },
+      "stolen_key": {
+        "share": 1.0,
+        "low": 0.9162,
+        "high": 1.0,
+        "of": 42
+      },
+      "swapped_payee": {
+        "share": 0.76,
+        "low": 0.5657,
+        "high": 0.885,
+        "of": 25
+      }
+    }
+  }
+}

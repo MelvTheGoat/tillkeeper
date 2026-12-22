@@ -126,6 +126,33 @@ Honest agents in ACB almost never pay anyone new, and attackers do ([more](bench
 
 **ACB was not a blind test for us.** We looked at its honest sessions and at our first results while we built the model. Three changes came from that. Honest prices in the simulator may now differ a little from the quote. The model compares each price and quote with what is usual. And it adds up the money of the last hour, to find a large payment cut into pieces. No limit was set on ACB's test half, but a result on a benchmark that we had never opened would probably be lower.
 
+## A network that remembers did not help enough
+
+We also tried a small neural network that reads an agent's payments in order and keeps its own memory of 32 numbers. It saw the same numbers as the trees, and both learned from the same six simulated worlds.
+
+<!-- table: model-sequence -->
+
+|  | Trees | Network | Average of both |
+| --- | ---: | ---: | ---: |
+| **Average of the 12 types** | **72%** | **70%** | **75%** |
+| Honest working days with a stopped payment | 1.9% | 2.0% | 2.2% |
+| Creeping price | 79% (64-89) | 89% (76-96) | 92% (79-97) |
+| Fake seller | 55% (40-70) | 21% (11-36) | 42% (28-58) |
+| Hijacked agent | 72% (57-84) | 68% (52-80) | 78% (62-88) |
+| Leaked secret | 3% (1-15) | 3% (1-15) | 3% (1-15) |
+| Moving payees | 100% (90-100) | 100% (90-100) | 100% (90-100) |
+| Off task | 68% (51-80) | 43% (29-59) | 65% (49-78) |
+| Overcharge | 47% (33-61) | 67% (53-80) | 65% (50-78) |
+| Runaway agent | 74% (59-85) | 81% (67-90) | 79% (64-88) |
+| Slow drain | 100% (90-100) | 100% (90-100) | 100% (90-100) |
+| Splitting | 86% (72-93) | 88% (75-95) | 95% (84-99) |
+| Stolen key | 100% (92-100) | 98% (88-100) | 100% (92-100) |
+| Swapped payee | 76% (57-88) | 76% (57-88) | 76% (57-88) |
+
+<!-- end -->
+
+The network alone is no better. Both together catch a little more, but they also disturb slightly more honest days, and the difference is no larger than chance could explain. So we do not use it ([why trees](decisions/0017-why-trees.md)). We will try again when there is real data.
+
 ## Where it is weak
 
 - **New kinds of attack,** as shown above.

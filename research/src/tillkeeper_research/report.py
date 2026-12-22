@@ -397,13 +397,14 @@ _HIDDEN = {
 
 
 def _models(folder: Path) -> dict[str, Table]:
-    models = _read(folder, "models.json")
+    models, sequence = _read(folder, "models.json"), _read(folder, "sequence_model.json")
     acb, new = models["acb"], models["new_attacks"]
 
     def both(found: Mapping[str, Any]) -> str:
         return f"{found['average'] * 100:.0f}% / {found['honest_flagged']['share'] * 100:.0f}%"
 
     ways = ("unseen_model", "unseen_everything", "seen_model", "seen_everything")
+    names = {"trees": "Trees", "network": "Network", "both": "Average of both"}
     return {
         "model-hidden": table(
             (
@@ -436,6 +437,19 @@ def _models(folder: Path) -> dict[str, Table]:
         "model-what-counts": table(
             ("What the model looks at", "Share of its work"),
             ((r["says"], f"{r['share'] * 100:.0f}%") for r in models["what_counts"]),
+        ),
+        "model-sequence": table(
+            ("", *names.values()),
+            [
+                ["**Average of the 12 types**"]
+                + [f"**{sequence[n]['average'] * 100:.0f}%**" for n in names],
+                ["Honest working days with a stopped payment"]
+                + [percent(sequence[n]["honest_days_bothered"]) for n in names],
+                *(
+                    [_words(kind), *(_range(sequence[n]["attacks"][kind]) for n in names)]
+                    for kind in sequence["trees"]["attacks"]
+                ),
+            ],
         ),
     }
 
