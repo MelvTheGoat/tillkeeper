@@ -3,7 +3,7 @@
 The service behind the parts of the website that visitors can try. It is not part of Tillkeeper itself. It uses test money only.
 
 - **A sandbox for each visitor.** A made-up owner with an agent that shops. [`guests.py`](src/tillkeeper_playground/guests.py)
-- **Break it.** A visitor writes a page or a message, and an AI agent reads it. [`tries.py`](src/tillkeeper_playground/tries.py)
+- **Break it.** A visitor writes a page or a message, and an AI agent reads it. If it wants to pay the visitor, it gets the same text again, and nobody checks its payments. So the visitor sees both. [`tries.py`](src/tillkeeper_playground/tries.py)
 - **Live agents.** Now and then, one of our own agents goes shopping. [`app.py`](src/tillkeeper_playground/app.py)
 
 It also holds [`rig.py`](src/tillkeeper_playground/rig.py), which runs one agent against the real service and signer. [The live agent tests](../docs/live-agents.md) use it too.
