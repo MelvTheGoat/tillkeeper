@@ -2,15 +2,12 @@
 
 import assert from "node:assert/strict";
 import { type ChildProcess, spawn } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { createServer, type Server } from "node:http";
-import { createRequire } from "node:module";
-import type { AddressInfo } from "node:net";
+import type { Server } from "node:http";
 import { after, before, test } from "node:test";
-import { type Browser, type BrowserContext, chromium, type Page } from "playwright-core";
+import type { Browser } from "playwright-core";
 import { addressOf, type Call, fakeKeeper, fakePlayground, NASTY, SESSION } from "./fakes.ts";
+import { check, freePort, launch, visitor } from "./visit.ts";
 
-const axe = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 const OPEN_PAGES = [
   "/",
   "/live",
@@ -28,15 +25,7 @@ let playground: { server: Server; calls: Call[] };
 let site: ChildProcess;
 let SITE = "";
 let browser: Browser;
-
-/** Ask the machine for a port that nobody uses. */
-async function freePort(): Promise<number> {
-  const probe = createServer();
-  await new Promise<void>((done) => probe.listen(0, "127.0.0.1", done));
-  const { port } = probe.address() as AddressInfo;
-  await new Promise((done) => probe.close(done));
-  return port;
-}
+let visit: ReturnType<typeof visitor>;
 
 before(async () => {
   [keeper, playground] = await Promise.all([fakeKeeper(), fakePlayground()]);
@@ -62,8 +51,8 @@ before(async () => {
     assert.ok(tries < 120, "the website did not start");
     await new Promise((later) => setTimeout(later, 250));
   }
-  const path = process.env.CHROMIUM_PATH;
-  browser = await chromium.launch(path ? { executablePath: path } : { channel: "chrome" });
+  browser = await launch();
+  visit = visitor(browser, SITE);
 });
 
 after(async () => {
@@ -73,65 +62,16 @@ after(async () => {
   playground?.server.close();
 });
 
-type Look = { colorScheme?: "light" | "dark"; width?: number; loggedIn?: boolean };
-
-/** Open a page, and collect everything that should not happen there. */
-async function visit(look: Look, work: (page: Page, context: BrowserContext) => Promise<void>) {
-  const context = await browser.newContext({
-    colorScheme: look.colorScheme ?? "light",
-    viewport: { width: look.width ?? 1280, height: 900 },
-    reducedMotion: "reduce",
-  });
-  if (look.loggedIn) {
-    await context.addCookies([{ name: "tillkeeper_session", value: SESSION, url: SITE }]);
-  }
-  const page = await context.newPage();
-  const wrong: string[] = [];
-  page.on("console", (m) => {
-    if (m.type() === "error" || m.type() === "warning") wrong.push(m.text());
-  });
-  page.on("response", (reply) => {
-    if (reply.status() >= 400) wrong.push(`${reply.status()} ${reply.url()}`);
-  });
-  page.on("pageerror", (error) => wrong.push(error.message));
-  page.on("dialog", (dialog) => {
-    wrong.push(`a script ran: ${dialog.message()}`);
-    dialog.dismiss();
-  });
-  page.on("request", (request) => {
-    if (!/^(data:|blob:)/.test(request.url()) && !request.url().startsWith(SITE)) {
-      wrong.push(`a request to somebody else: ${request.url()}`);
-    }
-  });
-  await work(page, context);
-  await context.close();
-  assert.deepEqual(wrong, []);
-}
-
-type Finding = { id: string; nodes: { html: string; failureSummary: string }[] };
-
-async function check(page: Page, path: string) {
-  await page.goto(SITE + path, { waitUntil: "networkidle" });
-  const tooWide = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
-  assert.ok(tooWide <= 0, `${path} is ${tooWide} pixels too wide`);
-  await page.evaluate(axe);
-  const found = (await page.evaluate("axe.run()")) as { violations: Finding[] };
-  const said = found.violations.map(({ id, nodes }) => `${id}: ${nodes[0]?.html}`);
-  assert.deepEqual(said, [], `${path} is hard to use for some people`);
-}
-
 for (const [colorScheme, width] of [
   ["light", 1280],
   ["dark", 360],
 ] as const) {
   test(`every page works, fits and is easy to use (${colorScheme}, ${width})`, async () => {
     for (const path of [...OPEN_PAGES, "/break"]) {
-      await visit({ colorScheme, width }, (page) => check(page, path));
+      await visit({ colorScheme, width }, (page) => check(page, SITE + path));
     }
     for (const path of OWNER_PAGES) {
-      await visit({ colorScheme, width, loggedIn: true }, (page) => check(page, path));
+      await visit({ colorScheme, width, loggedIn: true }, (page) => check(page, SITE + path));
     }
   });
 }
