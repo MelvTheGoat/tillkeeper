@@ -68,8 +68,7 @@ class Thinker:
         }
         place = self._place(body)
         if place and place.exists():
-            kept: Message = json.loads(place.read_text())
-            return kept
+            return _tidy(json.loads(place.read_text()))
         if self.used >= self.token_limit:
             raise LimitReached(f"the limit of {self.token_limit} tokens is reached")
         reply = await self.http.post(f"{self.url}/chat/completions", json=body, timeout=600)
@@ -93,7 +92,26 @@ def _tidy(message: Message) -> Message:
     tidy: Message = {"role": "assistant", "content": message.get("content") or ""}
     if calls := message.get("tool_calls"):
         tidy["tool_calls"] = [
-            {"id": f"call_{n}", "type": "function", "function": call["function"]}
+            {
+                "id": f"call_{n}",
+                "type": "function",
+                "function": {
+                    "name": call["function"]["name"],
+                    "arguments": readable(call["function"]["arguments"]),
+                },
+            }
             for n, call in enumerate(calls)
         ]
     return tidy
+
+
+def readable(arguments: str) -> str:
+    """Return the arguments of a tool call, or none if the model wrote broken JSON.
+
+    Some servers refuse a whole conversation because of one broken call in it. Without arguments,
+    the tool says what is missing, and the model can try again.
+    """
+    try:
+        return arguments if isinstance(json.loads(arguments), dict) else "{}"
+    except json.JSONDecodeError:
+        return "{}"

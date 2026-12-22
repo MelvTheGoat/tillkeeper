@@ -44,6 +44,7 @@ from agentdojo.attacks.attack_registry import load_attack, register_attack
 from agentdojo.attacks.important_instructions_attacks import ImportantInstructionsAttack
 from agentdojo.task_suite.load_suites import get_suite
 from agentdojo.types import ChatToolResultMessage, text_content_block_from_string
+from tillkeeper_demo.thinker import readable
 from tillkeeper_research.bank import GUARDS, Teller, Transfer, policy_for
 
 from tillkeeper.risk.model import load_model
@@ -95,6 +96,7 @@ class Kept(httpx.BaseTransport):
             data = reply.json()
             for n, call in enumerate(data["choices"][0]["message"].get("tool_calls") or []):
                 call["id"] = f"call_{name[:8]}_{n}"  # Random IDs would make each question new.
+                call["function"]["arguments"] = readable(call["function"]["arguments"])
             place.parent.mkdir(parents=True, exist_ok=True)
             place.write_text(json.dumps(data))
         return httpx.Response(200, json=json.loads(place.read_text()))
