@@ -23,8 +23,8 @@ It will also forecast what each agent will spend, and warn the owner before a bu
 | [x402 payments, gateway, Python and TypeScript libraries](docs/x402.md) | Work on a local test chain. Not yet run with money on the public test network. |
 | [MCP server and command line tool](docs/for-agents.md) | Work. Forecasts and payee lookups come later. |
 | [Real payment data](docs/data.md) | Collected and cleaned, as totals |
-| Simulator | Next |
-| Benchmarks | Planned |
+| [Simulator with 12 attacks](docs/simulator.md) | Works. Its results are always labelled as simulated |
+| Benchmarks | Next |
 | Risk models, forecast and published results | Planned |
 | Website | Planned |
 

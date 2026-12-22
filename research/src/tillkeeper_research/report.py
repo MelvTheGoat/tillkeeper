@@ -2,12 +2,14 @@
 
 import json
 import re
+import tomllib
 from collections.abc import Callable, Iterable, Mapping
+from importlib.resources import files
 from pathlib import Path
 from typing import Any
 
 type Table = str
-PAGES = ("docs/data.md",)
+PAGES = ("docs/data.md", "docs/simulator.md")
 _PLACE = re.compile(r"(<!-- table: ([a-z-]+) -->\n).*?(<!-- end -->)", re.DOTALL)
 _NAMES = {"base": "Base", "polygon": "Polygon"}
 
@@ -156,11 +158,86 @@ def _checks(results: Mapping[str, Any], checks: Mapping[str, Any]) -> Table:
     )
 
 
+_COMPARED: tuple[tuple[str, tuple[str, ...], Callable[[float], str]], ...] = (
+    ("Usual price of one seller, USDC", ("per_seller", "median_usdc"), number),
+    ("Different prices per seller", ("per_seller", "prices"), number),
+    ("Payments at the seller's most common price", ("per_seller", "main_price_share"), percent),
+    ("Payments per payer on a day with any", ("per_payer_and_day", "payments"), number),
+    ("Sellers per payer on a day with any", ("per_payer_and_day", "payees"), number),
+    ("Seconds between two payments of a pair", ("seconds_between_same_pair",), number),
+)
+
+
+def _compared(real: Mapping[str, Any], simulated: Mapping[str, Any]) -> Table:
+    rows = []
+    for name, path, show in _COMPARED:
+        for label, points in (("real", real), ("simulated", simulated)):
+            found: Any = points
+            for key in path:
+                found = found[key]
+            rows.append((f"{name}, {label}", *(show(value) for value in found.values())))
+    return table(("", "5%", "25%", "Middle", "75%", "95%"), rows)
+
+
+def _plain(value: Any) -> str:
+    if isinstance(value, dict):
+        return ", ".join(f"{k.replace('_', ' ')} {_plain(v)}" for k, v in value.items())
+    if isinstance(value, list) and len(value) == 2:
+        return f"{_plain(value[0])} to {_plain(value[1])}"
+    if isinstance(value, list):
+        return f"{len(value)} values"
+    return f"{value:g}"
+
+
+_SOURCES = {"payments": "[Real payments](data.md)", "acb": "ACB", "assumption": "**Our guess**"}
+
+
+def _constants() -> Table:
+    text = files("tillkeeper_research.sim").joinpath("settings.toml").read_text()
+    lines = ["| What | Value | Source |\n|---|---|---|\n"]
+    for items in tomllib.loads(text).values():
+        for item in items.values():
+            real = item["source"] == "payments"
+            value = "from the result file" if real else _plain(item["value"])
+            lines.append(f"| {item['why']} | {value} | {_SOURCES[item['source']]} |\n")
+    return "".join(lines)
+
+
+def _simulator(folder: Path) -> dict[str, Table]:
+    real = json.loads((folder / "payments.json").read_text())["base"]["after_cleaning"]
+    found = json.loads((folder / "simulator.json").read_text())
+    giveaways = {name.replace("_", " "): row for name, row in found["giveaways"].items()}
+    return {
+        "simulator-compared": _compared(real, found["spreads"]),
+        "simulator-attacks": table(
+            ("Attack: what happens", "Attacks", "Payments", "Lost, USDC"),
+            (
+                (
+                    f"**{row['attack'].replace('_', ' ').capitalize()}.** {row['what']}.",
+                    count(row["attacks"]),
+                    count(row["payments"]),
+                    number(row["lost_usdc"]),
+                )
+                for row in found["attacks"]
+            ),
+        ),
+        "simulator-cases": table(
+            ("Honest, but unusual", "Payments", "Agents"),
+            ((r["what"], count(r["payments"]), count(r["agents"])) for r in found["cases"]),
+        ),
+        "simulator-giveaways": table(
+            ("Attack", "Score of that field", "Most telling single field"),
+            ((name, f"{score:.2f}", field) for name, (field, score) in giveaways.items()),
+        ),
+        "simulator-settings": _constants(),
+    }
+
+
 def write_tables(folder: Path) -> dict[str, Table]:
     """Make every table from the result files."""
     payments = json.loads((folder / "payments.json").read_text())
     checks = json.loads((folder / "payments_check.json").read_text())
-    return {
+    return _simulator(folder) | {
         "base-steps": _steps(payments, "base"),
         "polygon-steps": _steps(payments, "polygon"),
         "fed-choices": _choices(payments),

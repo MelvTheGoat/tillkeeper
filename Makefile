@@ -34,6 +34,7 @@ data: ## Collect 30 days of real payments. Takes about an hour
 
 results: ## Work out every published number again
 	uv run python scripts/report_payments.py
+	uv run python scripts/report_simulator.py
 
 generate: ## Rebuild the schemas and the token examples
 	uv run python scripts/write_schemas.py

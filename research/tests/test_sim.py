@@ -1,10 +1,12 @@
-"""The simulator: same seed same payments, attacks that do what they say."""
+"""The simulator: same seed same payments, attacks that do what they say, and no giveaways."""
 
 import json
 from pathlib import Path
 
 import polars as pl
 import pytest
+from tillkeeper_research.sim import check, honest
+from tillkeeper_research.sim.attacks import ATTACKS
 from tillkeeper_research.sim.run import Simulation, simulate
 from tillkeeper_research.sim.settings import SOURCES, Settings, from_spread, read_settings
 from tillkeeper_research.sim.world import DAY, START
@@ -13,6 +15,9 @@ from tillkeeper.contracts import PayeeSource, PaymentRequest
 from tillkeeper.contracts.assets import BASE_SEPOLIA, BASE_SEPOLIA_USDC
 
 RESULTS = Path(__file__).parents[2] / "results/payments.json"
+OVERALL = 0.65
+ONE_KIND = 0.9
+"""The most that a single field may tell. Splitting is defined by its amounts, so it sets this."""
 
 
 @pytest.fixture(scope="module")
@@ -50,6 +55,26 @@ def test_the_same_seed_gives_the_same_payments(settings: Settings) -> None:
     assert first.agents.equals(second.agents)
     assert first.wallets.equals(second.wallets)
     assert not first.payments.equals(simulate(6, settings, agents=30, days=20).payments)
+
+
+def test_no_single_field_gives_the_answer_away(run: Simulation) -> None:
+    found = check.giveaway_table(run.payments)
+    assert found.pop("all")[1] < OVERALL
+    assert {name: f for name, f in found.items() if f[1] >= ONE_KIND} == {}
+
+
+def test_the_giveaway_check_finds_a_giveaway(run: Simulation) -> None:
+    marked = run.payments.with_columns(
+        note=pl.when(pl.col("attack") != "").then(pl.lit("urgent")).otherwise("note")
+    )
+    assert check.giveaway_table(marked)["all"][1] > 0.9
+
+
+def test_every_attack_and_hard_case_is_there(run: Simulation) -> None:
+    assert {row["attack"] for row in check.attack_table(run.payments)} == set(ATTACKS)
+    cases = {row["case"]: row["agents"] for row in check.case_table(run.payments)}
+    assert set(cases) == set(honest.HARD_CASES)
+    assert min(cases.values()) >= 5
 
 
 def test_payments_fit_the_real_request(run: Simulation) -> None:
