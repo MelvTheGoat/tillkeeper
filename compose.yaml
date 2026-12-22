@@ -86,6 +86,7 @@ services:
       DEMO_NODE: http://chain:8545
       DEMO_FACILITATOR_KEY_FILE: /run/secrets/facilitator_key
     secrets: [facilitator_key]
+    ports: ["127.0.0.1:8501:8501"]
     depends_on:
       chain: { condition: service_healthy }
     healthcheck:
@@ -108,6 +109,20 @@ services:
       test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8500/health')"]
       interval: 2s
       retries: 30
+
+  # An AI model on your own machine, for the live agents. Put a GGUF file in data/models.
+  model:
+    profiles: [model]
+    image: ghcr.io/ggml-org/llama.cpp@sha256:717b514ae769fce39288dcc6eec8f19314d19e8339020881beae7fce03e6928e
+    command: ["--model", "/models/${LOCAL_MODEL_FILE:-model.gguf}", "--jinja", "--ctx-size", "16384", "--parallel", "1", "--host", "0.0.0.0"]
+    read_only: true
+    cap_drop: [ALL]
+    ports: ["127.0.0.1:8480:8080"]
+    volumes: ["./data/models:/models:ro"]
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://127.0.0.1:8080/health"]
+      interval: 2s
+      retries: 120
 
 secrets:
   token_key: { file: .local/token.key }
