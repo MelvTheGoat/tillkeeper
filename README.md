@@ -30,6 +30,7 @@ It also forecasts what each agent will spend, and warns the owner before a budge
 | [Risk model](docs/models.md) | Works. It learned only from simulated payments |
 | [Forecast, slow-drain test and payee trust score](docs/forecast.md) | Work |
 | [Holds, costs, webhooks and downtime](docs/holds.md) | Work |
+| [Tests with live AI agents](docs/live-agents.md) | Done with two small open AI models, on our own test chain |
 | [Learning from what became of payments](docs/learning.md) | Works in tests. It has never seen a real payment |
 | [Dashboards and alerts](docs/runbook.md) | Work |
 | [Website](docs/website.md), with pages for owners and a demo that you can attack | Works on one machine. It is not online yet |
@@ -95,7 +96,11 @@ make check
 ## Known limits
 
 - It runs on test money only, on the Base Sepolia test network.
-- No company publishes real, labelled fraud by paying agents. Results will come from public benchmarks, a simulator and our own test agents. Each will be labelled.
+- No company publishes real, labelled fraud by paying agents. Our results come from public benchmarks, a simulator and our own test agents. Each one says which.
+- **A new kind of attack often gets through.** [This table](docs/models.md#attacks-that-it-has-never-seen) shows how many the risk model catches if it never learned from that type.
+- **A thief who controls an agent and can try many times gets all that the limits allow.** [We tested it](docs/live-agents.md#a-thief-who-controls-the-agent). So choose limits that you can afford to lose.
+- **It sees payments and nothing else.** It cannot protect a password, or a secret that an agent has already sent.
+- **For payments of a few cents, people cost more than the thefts.** [This page](docs/holds.md#what-it-saves-and-what-it-costs) shows from where on it pays off.
 
 ## Docs
 
@@ -107,6 +112,7 @@ make check
 - [Forecasts, slow drains and payees](docs/forecast.md)
 - [Holds, costs and webhooks](docs/holds.md)
 - [How the model learns](docs/learning.md)
+- [Live AI agents and attacks on them](docs/live-agents.md)
 - [Settings, keys and backups on a server](docs/operations.md)
 - [Dashboards, alerts and what to do](docs/runbook.md)
 - [Attacks on Tillkeeper itself](docs/threat-model.md)

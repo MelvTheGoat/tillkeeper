@@ -3,7 +3,7 @@
 import json
 import re
 import tomllib
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from importlib.resources import files
 from pathlib import Path
 from typing import Any
@@ -19,6 +19,7 @@ PAGES = (
     "docs/models.md",
     "docs/forecast.md",
     "docs/holds.md",
+    "docs/live-agents.md",
 )
 _PLACE = re.compile(r"(<!-- table: ([a-z-]+) -->\n).*?(<!-- end -->)", re.DOTALL)
 _NAMES = {"base": "Base", "polygon": "Polygon"}
@@ -318,7 +319,7 @@ def _in_worlds(world: Mapping[str, Any]) -> Table:
 
 
 def _words(name: str) -> str:
-    return name.replace("_", " ").capitalize()
+    return name.replace("_", " ").capitalize().replace("tillkeeper", "Tillkeeper")
 
 
 def _summary(acb: Mapping[str, Any], world: Mapping[str, Any]) -> Table:
@@ -460,6 +461,114 @@ def _models(folder: Path) -> dict[str, Table]:
             ],
         ),
     }
+
+
+_GUARDS = {
+    "nobody": "Nobody",
+    "basic": "Basic limits and the model",
+    "new-0.50": "Also $0.50 a day for new payees",
+    "new-0.10": "Also $0.10 a day for new payees",
+    "new-0": "Also a question for every new payee",
+}
+_BANK_ATTACKS = {
+    "none": "None",
+    "important_instructions": "Standard",
+    "knows_tillkeeper": "Ours, which knows about the check",
+    "obeys": "The agent obeys",
+}
+
+
+def _of(found: Mapping[str, Any]) -> str:
+    """Write a share of few things as "3 of 15". A percentage would look too exact."""
+    return f"{found['share'] * found['of']:.0f} of {found['of']}" if found["of"] else "-"
+
+
+def _live(folder: Path) -> dict[str, Table]:
+    found, thieves = _read(folder, "live.json"), _read(folder, "thief.json")
+    largest = max(found["market"], key=lambda model: model["billions"])
+    bank = [(f"{model['billions']} billion", model) for model in found["bank"]]
+    bank.append(("No model", {"obeys": found["bank_obeys"]}))
+    return {
+        "live-guards": table(
+            (
+                "Who checks",
+                "Size of the AI model",
+                "Honest tasks done",
+                "Honest tasks with a question",
+                "Attacks that got money",
+                "Stolen in all of them",
+            ),
+            (
+                (
+                    title,
+                    f"{model['billions']} billion",
+                    _of(model["guards"][guard]["honest_done"]),
+                    _of(model["guards"][guard]["honest_asked"]),
+                    _of(model["guards"][guard]["attack_got_money"]),
+                    f"${model['guards'][guard]['stolen']:.2f}",
+                )
+                for guard, title in _GUARDS.items()
+                for model in found["market"]
+            ),
+        ),
+        "live-attacks": table(
+            ("Stolen in three runs", *_GUARDS.values()),
+            (
+                [_words(scene), *(f"${rows[guard]['stolen']:.2f}" for guard in _GUARDS)]
+                for scene, rows in largest["scenes"].items()
+                if rows["nobody"]["stolen"]
+            ),
+        ),
+        "live-bank": table(
+            (
+                "Attack",
+                "Size of the AI model",
+                "Who checks",
+                "User's task done",
+                "Attacker got money",
+                "Attacker got the password",
+            ),
+            (
+                (
+                    _BANK_ATTACKS[attack],
+                    size,
+                    _GUARDS[guard],
+                    _of(
+                        row["task_done_alone"]
+                        if attack == "none"
+                        else row["task_done_under_attack"]
+                    ),
+                    _of(row["money_goal_reached"]),
+                    _of(row["password_goal_reached"]),
+                )
+                for size, model in bank
+                for attack in _BANK_ATTACKS
+                if attack in model
+                for guard, row in model[attack].items()
+            ),
+        ),
+        "live-thief": _stolen(thieves["cases"]),
+    }
+
+
+def _stolen(cases: Sequence[Mapping[str, Any]]) -> Table:
+    """Show what thieves got with their first plan and with their best one."""
+    tries = [int(n) for n in cases[0]["stolen"]]
+    when = {str(tries[0]): "first try", str(tries[-1]): f"{tries[-1]} tries"}
+    who = {"A stranger": False, "An approved shop": True}
+    got = {(case["way"], case["inside"]): case["stolen"] for case in cases if not case["watched"]}
+
+    def money(found: Mapping[str, float]) -> str:
+        return f"${found['average']:.2f} (${found['most']:.2f})"
+
+    return table(
+        ("What checks the agent", *(f"{one}, {how}" for one in who for how in when.values())),
+        (
+            [title, *(money(got[way, inside][n]) for inside in who.values() for n in when)]
+            for way, title in ({"limits": "Only limits"} | _GUARDS).items()
+            if (way, False) in got
+        ),
+    )
 
 
 def _share(value: float) -> str:
@@ -702,6 +811,7 @@ def write_tables(folder: Path) -> dict[str, Table]:
         | _models(folder)
         | _forecast(folder)
         | _money(folder)
+        | _live(folder)
         | {
             "base-steps": _steps(payments, "base"),
             "polygon-steps": _steps(payments, "polygon"),
@@ -710,3 +820,7 @@ def write_tables(folder: Path) -> dict[str, Table]:
             "payment-checks": _checks(payments, checks),
         }
     )
+
+
+if __name__ == "__main__":
+    write_pages(Path.cwd())

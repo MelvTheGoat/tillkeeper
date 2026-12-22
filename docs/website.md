@@ -10,7 +10,7 @@ make playground
 
 Then open http://127.0.0.1:3300. This starts the service, a test chain with made-up money, the demo agents and the website. The first start takes some minutes, because it builds everything.
 
-"Break it" needs an AI model. [How to give them one](../demo/README.md). Everything else works without it.
+"Break it" and the live agents need an AI model. [How to give them one](../demo/README.md). Everything else works without it.
 
 ## The pages
 

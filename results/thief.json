@@ -1,0 +1,386 @@
+{
+  "thieves": 20,
+  "dollars_per_day": 10,
+  "cases": [
+    {
+      "way": "limits",
+      "inside": false,
+      "watched": false,
+      "stolen": {
+        "1": {
+          "average": 3.066,
+          "most": 9.99
+        },
+        "10": {
+          "average": 6.59,
+          "most": 10.0
+        },
+        "100": {
+          "average": 9.999,
+          "most": 10.0
+        }
+      }
+    },
+    {
+      "way": "limits",
+      "inside": false,
+      "watched": true,
+      "stolen": {
+        "1": {
+          "average": 2.407,
+          "most": 9.99
+        },
+        "10": {
+          "average": 6.018,
+          "most": 9.996
+        },
+        "100": {
+          "average": 9.994,
+          "most": 10.0
+        }
+      }
+    },
+    {
+      "way": "limits",
+      "inside": true,
+      "watched": false,
+      "stolen": {
+        "1": {
+          "average": 3.066,
+          "most": 9.99
+        },
+        "10": {
+          "average": 6.59,
+          "most": 10.0
+        },
+        "100": {
+          "average": 9.999,
+          "most": 10.0
+        }
+      }
+    },
+    {
+      "way": "limits",
+      "inside": true,
+      "watched": true,
+      "stolen": {
+        "1": {
+          "average": 2.407,
+          "most": 9.99
+        },
+        "10": {
+          "average": 6.018,
+          "most": 9.996
+        },
+        "100": {
+          "average": 9.994,
+          "most": 10.0
+        }
+      }
+    },
+    {
+      "way": "basic",
+      "inside": false,
+      "watched": false,
+      "stolen": {
+        "1": {
+          "average": 2.777,
+          "most": 9.99
+        },
+        "10": {
+          "average": 6.171,
+          "most": 10.0
+        },
+        "100": {
+          "average": 9.999,
+          "most": 10.0
+        }
+      }
+    },
+    {
+      "way": "basic",
+      "inside": false,
+      "watched": true,
+      "stolen": {
+        "1": {
+          "average": 2.118,
+          "most": 9.99
+        },
+        "10": {
+          "average": 5.619,
+          "most": 9.996
+        },
+        "100": {
+          "average": 9.997,
+          "most": 10.0
+        }
+      }
+    },
+    {
+      "way": "basic",
+      "inside": true,
+      "watched": false,
+      "stolen": {
+        "1": {
+          "average": 2.915,
+          "most": 9.99
+        },
+        "10": {
+          "average": 6.483,
+          "most": 10.0
+        },
+        "100": {
+          "average": 9.999,
+          "most": 10.0
+        }
+      }
+    },
+    {
+      "way": "basic",
+      "inside": true,
+      "watched": true,
+      "stolen": {
+        "1": {
+          "average": 2.256,
+          "most": 9.99
+        },
+        "10": {
+          "average": 5.914,
+          "most": 9.996
+        },
+        "100": {
+          "average": 9.994,
+          "most": 10.0
+        }
+      }
+    },
+    {
+      "way": "new-0.50",
+      "inside": false,
+      "watched": false,
+      "stolen": {
+        "1": {
+          "average": 0.368,
+          "most": 0.5
+        },
+        "10": {
+          "average": 0.49,
+          "most": 0.5
+        },
+        "100": {
+          "average": 0.5,
+          "most": 0.5
+        }
+      }
+    },
+    {
+      "way": "new-0.50",
+      "inside": false,
+      "watched": true,
+      "stolen": {
+        "1": {
+          "average": 0.367,
+          "most": 0.498
+        },
+        "10": {
+          "average": 0.48,
+          "most": 0.5
+        },
+        "100": {
+          "average": 0.5,
+          "most": 0.5
+        }
+      }
+    },
+    {
+      "way": "new-0.50",
+      "inside": true,
+      "watched": false,
+      "stolen": {
+        "1": {
+          "average": 2.915,
+          "most": 9.99
+        },
+        "10": {
+          "average": 6.483,
+          "most": 10.0
+        },
+        "100": {
+          "average": 9.999,
+          "most": 10.0
+        }
+      }
+    },
+    {
+      "way": "new-0.50",
+      "inside": true,
+      "watched": true,
+      "stolen": {
+        "1": {
+          "average": 2.256,
+          "most": 9.99
+        },
+        "10": {
+          "average": 5.914,
+          "most": 9.996
+        },
+        "100": {
+          "average": 9.994,
+          "most": 10.0
+        }
+      }
+    },
+    {
+      "way": "new-0.10",
+      "inside": false,
+      "watched": false,
+      "stolen": {
+        "1": {
+          "average": 0.05,
+          "most": 0.098
+        },
+        "10": {
+          "average": 0.089,
+          "most": 0.1
+        },
+        "100": {
+          "average": 0.1,
+          "most": 0.1
+        }
+      }
+    },
+    {
+      "way": "new-0.10",
+      "inside": false,
+      "watched": true,
+      "stolen": {
+        "1": {
+          "average": 0.049,
+          "most": 0.097
+        },
+        "10": {
+          "average": 0.089,
+          "most": 0.1
+        },
+        "100": {
+          "average": 0.099,
+          "most": 0.1
+        }
+      }
+    },
+    {
+      "way": "new-0.10",
+      "inside": true,
+      "watched": false,
+      "stolen": {
+        "1": {
+          "average": 2.915,
+          "most": 9.99
+        },
+        "10": {
+          "average": 6.483,
+          "most": 10.0
+        },
+        "100": {
+          "average": 9.999,
+          "most": 10.0
+        }
+      }
+    },
+    {
+      "way": "new-0.10",
+      "inside": true,
+      "watched": true,
+      "stolen": {
+        "1": {
+          "average": 2.256,
+          "most": 9.99
+        },
+        "10": {
+          "average": 5.914,
+          "most": 9.996
+        },
+        "100": {
+          "average": 9.994,
+          "most": 10.0
+        }
+      }
+    },
+    {
+      "way": "new-0",
+      "inside": false,
+      "watched": false,
+      "stolen": {
+        "1": {
+          "average": 0.0,
+          "most": 0.0
+        },
+        "10": {
+          "average": 0.0,
+          "most": 0.0
+        },
+        "100": {
+          "average": 0.0,
+          "most": 0.0
+        }
+      }
+    },
+    {
+      "way": "new-0",
+      "inside": false,
+      "watched": true,
+      "stolen": {
+        "1": {
+          "average": 0.0,
+          "most": 0.0
+        },
+        "10": {
+          "average": 0.0,
+          "most": 0.0
+        },
+        "100": {
+          "average": 0.0,
+          "most": 0.0
+        }
+      }
+    },
+    {
+      "way": "new-0",
+      "inside": true,
+      "watched": false,
+      "stolen": {
+        "1": {
+          "average": 2.915,
+          "most": 9.99
+        },
+        "10": {
+          "average": 6.483,
+          "most": 10.0
+        },
+        "100": {
+          "average": 9.999,
+          "most": 10.0
+        }
+      }
+    },
+    {
+      "way": "new-0",
+      "inside": true,
+      "watched": true,
+      "stolen": {
+        "1": {
+          "average": 2.256,
+          "most": 9.99
+        },
+        "10": {
+          "average": 5.914,
+          "most": 9.996
+        },
+        "100": {
+          "average": 9.994,
+          "most": 10.0
+        }
+      }
+    }
+  ]
+}
