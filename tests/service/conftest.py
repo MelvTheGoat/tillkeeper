@@ -39,6 +39,8 @@ limits = { per_payment = "1.00", windows = [{ hours = 24, amount = "10.00" }] }
 approval = { above = "0.50" }
 payees = { blocked = ["0x000000000000000000000000000000000000dEaD"] }
 assets = [{ network = "eip155:84532", asset = "0x036CbD53842c5426634e7929541eC2318f3dCF7e" }]
+# One bad payment may cost all of the budget, so that a question is worth it even here.
+costs = { follow_up_share = 1 }
 [agents.research-bot]
 limits = { windows = [{ hours = 1, amount = "3.00" }] }
 [agents.search-helper]
@@ -157,6 +159,7 @@ def time_passes(pool: Pool) -> TimeMachine:
         "ledger": ["token_issued_at", "token_expires_at", "settle_by", "spent_at", "next_look_at"],
         "decisions": ["decided_at", "answer_by"],
         "sessions": ["expires_at"],
+        "questions": ["opened_at", "until"],
     }
 
     async def move(by: timedelta) -> None:

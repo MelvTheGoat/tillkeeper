@@ -40,12 +40,12 @@ from tillkeeper.service.db import Pool, connect, migrate
 from tillkeeper.service.limits import RateLimits
 from tillkeeper.service.login import AgentCaller, PersonCaller
 from tillkeeper.service.owner import (
-    Held,
     OwnerActions,
     Stop,
     read_budget,
 )
 from tillkeeper.service.payees import look_up
+from tillkeeper.service.questions import Held
 from tillkeeper.service.risk import place_of
 from tillkeeper.service.sanctions import loaded_list
 from tillkeeper.service.settle import Settler, make_settler

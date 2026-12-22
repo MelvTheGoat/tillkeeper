@@ -34,8 +34,11 @@ SHOP, OTHER = "0x" + "c1" * 20, "0x" + "c2" * 20
 
 @pytest.fixture
 def model() -> RiskModel:
-    """A model that holds a new payee on a known site, and blocks it if the quote was lower."""
-    return read_model(simple_model())
+    """A model that finds a new payee on a known site odd, and a price above the quote as well.
+
+    With the budget of the test policy, one of them is worth a question. Both together are not.
+    """
+    return read_model(simple_model(scale=[[0.0, -6.0], [1.0, 0.0], [2.0, 2.0]]))
 
 
 @pytest.fixture
@@ -62,7 +65,8 @@ async def test_the_model_adds_a_score_an_expected_loss_and_reasons(
     assert [r.code for r in moved.reasons] == [ReasonCode.PAYEE_CHANGED]
     assert moved.risk_score is not None
     assert moved.risk_score > fine.risk_score
-    dearer = await judged.check(AGENT, pay(0.02, payee=OTHER, quoted_amount="10000"))
+    third = "0x" + "c3" * 20
+    dearer = await judged.check(AGENT, pay(0.02, payee=third, quoted_amount="10000"))
     assert dearer.decision is Verdict.BLOCK
 
 

@@ -2314,6 +2314,16 @@
         "title": "BudgetLeft",
         "description": "What is left of one rolling limit."
       },
+      "Covers": {
+        "type": "string",
+        "enum": [
+          "payment",
+          "payee",
+          "agent"
+        ],
+        "title": "Covers",
+        "description": "What a reason is about, and what a person's answer counts for."
+      },
       "Decision": {
         "properties": {
           "version": {
@@ -2509,6 +2519,11 @@
       },
       "Held": {
         "properties": {
+          "question_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{0,127}$",
+            "title": "Question Id"
+          },
           "decision": {
             "$ref": "#/components/schemas/Decision"
           },
@@ -2526,18 +2541,43 @@
             "type": "string",
             "format": "date-time",
             "title": "Answer By"
+          },
+          "covers": {
+            "$ref": "#/components/schemas/Covers"
+          },
+          "waiting": {
+            "type": "integer",
+            "title": "Waiting",
+            "default": 1
+          },
+          "if_yes": {
+            "type": "string",
+            "title": "If Yes"
+          },
+          "if_no": {
+            "type": "string",
+            "title": "If No"
+          },
+          "if_no_answer": {
+            "type": "string",
+            "title": "If No Answer",
+            "default": "Nothing is paid."
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
+          "question_id",
           "decision",
           "agent",
           "request",
-          "answer_by"
+          "answer_by",
+          "covers",
+          "if_yes",
+          "if_no"
         ],
         "title": "Held",
-        "description": "A payment that waits for a person."
+        "description": "A payment that waits for a person, and what the answer would do."
       },
       "KeyBody": {
         "properties": {

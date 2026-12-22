@@ -58,6 +58,8 @@ class Finding:
     reason: Reason
     fits: Decimal | None = None
     """For limits: the largest amount that would fit."""
+    by_model: bool = False
+    """The risk model said this, not an exact rule."""
 
 
 @dataclass(frozen=True)
@@ -76,6 +78,11 @@ class Outcome:
         """Reasons for the verdict first, then the others."""
         ranked = sorted(self.findings, key=lambda f: f.verdict is not self.verdict)
         return tuple(f.reason for f in ranked)
+
+    @property
+    def needs_own_answer(self) -> bool:
+        """An exact rule wants a person to look at this very payment."""
+        return any(f.verdict is Verdict.HOLD and not f.by_model for f in self.findings)
 
     @property
     def largest_that_fits(self) -> Decimal | None:
@@ -183,10 +190,8 @@ def _risk(request: PaymentRequest, facts: Facts) -> Iterator[Finding]:
     risk = facts.risk
     if risk is None or risk.verdict is Verdict.ALLOW:
         return
-    if risk.verdict is Verdict.HOLD and facts.approved:
-        return
     for reason in risk.reasons:
-        yield Finding(risk.verdict, reason)
+        yield Finding(risk.verdict, reason, by_model=True)
 
 
 type Rule = Callable[[PaymentRequest, Facts], Iterator[Finding]]

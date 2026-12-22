@@ -7,12 +7,14 @@ payments at the same moment cannot both look like the first one.
 import ipaddress
 import logging
 import statistics
+from collections.abc import Callable, Collection, Sequence
 from datetime import datetime
 from hashlib import blake2b
 
 from pydantic_core import from_json, to_json
 
-from tillkeeper.contracts import PaymentRequest, Policy
+from tillkeeper.contracts import PaymentRequest, Policy, Verdict
+from tillkeeper.risk.decide import Choice, Question, costs_for, decide
 from tillkeeper.risk.features import FEWEST_OWNERS
 from tillkeeper.risk.memory import (
     NO_PRICE_FACTS,
@@ -25,6 +27,7 @@ from tillkeeper.risk.memory import (
     over_quote,
 )
 from tillkeeper.risk.model import Risk, RiskModel
+from tillkeeper.service.budget import Line, most_it_could_lose
 from tillkeeper.service.db import Connection
 from tillkeeper.service.rules import approval_limit, value_of
 
@@ -112,10 +115,30 @@ async def look(
     return request, memory, around
 
 
-def judge(model: RiskModel, asked: Asked) -> Risk | None:
-    """Ask the model. If it fails, the exact rules still protect the payment."""
+def judge(
+    model: RiskModel,
+    asked: Asked,
+    policy: Policy,
+    lines: Sequence[Line],
+    questions: Collection[Question] = (),
+    *,
+    approved: bool = False,
+) -> Choice | None:
+    """Ask the model, and choose the answer that is expected to cost least.
+
+    After a person has approved this payment, the model only gives its score. If the model fails,
+    the exact rules still protect the payment.
+    """
+    request, memory, around = asked
+
+    def ask_model(choose: Callable[[float], Verdict]) -> Risk:
+        return model.judge(request, memory, around, choose)
+
     try:
-        return model.judge(*asked)
+        if approved or not policy.risk.act:
+            return Choice(ask_model(lambda _: Verdict.ALLOW))
+        could_lose, costs = float(most_it_could_lose(lines)), costs_for(policy)
+        return decide(ask_model, request.payee, around.usd, could_lose, costs, questions)
     except Exception:
         log.exception("the risk model failed, so only the rules were used")
         return None

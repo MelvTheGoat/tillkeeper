@@ -31,9 +31,11 @@ from tillkeeper.contracts import (
     token_for,
 )
 from tillkeeper.contracts.token import hash_resource
+from tillkeeper.risk.decide import Choice, State, what_to_ask
+from tillkeeper.risk.explain import Covers
 from tillkeeper.risk.memory import Asked
 from tillkeeper.risk.model import Risk, RiskModel
-from tillkeeper.service import budget, risk
+from tillkeeper.service import budget, questions, risk
 from tillkeeper.service.config import (
     REPEAT_WINDOW,
     SIGNATURE_LIFE,
@@ -138,11 +140,22 @@ class Judged:
 
     request: PaymentRequest
     outcome: Outcome
-    risk: Risk | None
+    choice: Choice | None
+    """What the model thinks, and the question to a person that this payment belongs to."""
     asked: Asked | None
     """What the model saw, so that it can be remembered if the payment is let through."""
     lines: tuple[budget.Line, ...]
     """How much of each limit was used before this payment."""
+
+
+@dataclass(frozen=True)
+class _Waiting:
+    """The question that a held payment waits for."""
+
+    question_id: str
+    answer_by: datetime
+    new: Covers | None = None
+    """What the answer will count for, if this question was just opened."""
 
 
 def _left_after(judged: Judged, policy: Policy) -> tuple[BudgetLeft, ...]:
@@ -181,14 +194,15 @@ class Checks:
             policy = await load_policy(connection, agent.owner)
             judged = await self._judge(connection, agent, request, policy, now, approved=False)
             decision = self._decide(request, policy, judged, now)
-            answer, answer_by = decision.model_dump(mode="json"), None
+            answer = decision.model_dump(mode="json")
+            asked = None
             if decision.decision is Verdict.HOLD:
-                answer_by = now + timedelta(minutes=policy.approval.answer_within_minutes)
+                asked = await self._ask_person(connection, judged, policy, now)
             stored, resource_hash = _hidden(request), hash_resource(request.resource)
             await connection.execute(
                 "INSERT INTO decisions (decision_id, owner, agent, retry_key, request_hash,"
-                " request, resource_hash, answer, verdict, decided_at, answer_by, place)"
-                " VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)",
+                " request, resource_hash, answer, verdict, decided_at, answer_by, place,"
+                " question_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)",
                 decision.decision_id,
                 agent.owner,
                 agent.agent,
@@ -199,8 +213,9 @@ class Checks:
                 answer,
                 decision.decision.value,
                 now,
-                answer_by,
+                asked.answer_by if asked else None,
                 agent.place,
+                asked.question_id if asked else None,
             )
             await log_event(
                 connection,
@@ -235,19 +250,33 @@ class Checks:
             return await self._current(connection, row, now)
 
     async def answer(self, person: PersonCaller, decision_id: str, *, approve: bool) -> Decision:
-        """Let a person approve or refuse a held payment."""
+        """Let a person approve or refuse a held payment, and others that wait for the same answer.
+
+        The person looked at this payment. So it goes through if the exact rules allow it, whatever
+        the model thinks. The others are judged again when their agent comes back for them.
+        """
         async with self._pool.acquire() as connection, connection.transaction():
             now = await budget.lock_owner(connection, person.owner)
             row = await self._find(connection, person.owner, decision_id)
             if row["verdict"] != Verdict.HOLD or row["answer_by"] <= now:
                 raise TillkeeperError(ErrorCode.ALREADY_ANSWERED)
             actor = f"person:{person.name}"
+            request = PaymentRequest.model_validate(row["request"])
+            policy = await load_policy(connection, person.owner)
+            if not await questions.answer(
+                connection,
+                row["question_id"],
+                person.name,
+                now,
+                approve=approve,
+                amount=float(value_of(request, policy) or 0),
+                collect_until=now + TOKEN_LIFE_AFTER_APPROVAL,
+            ):
+                raise TillkeeperError(ErrorCode.ALREADY_ANSWERED)
             if not approve:
                 refused = make_reason(ReasonCode.REFUSED_BY_PERSON)
                 return await self._close(connection, row, refused, actor, now)
-            request = PaymentRequest.model_validate(row["request"])
             caller = AgentCaller("", row["owner"], row["agent"], row["place"])
-            policy = await load_policy(connection, person.owner)
             judged = await self._judge(connection, caller, request, policy, now, approved=True)
             decision = self._decide(
                 request, policy, judged, now, decision_id=decision_id, approved=True
@@ -310,10 +339,12 @@ class Checks:
     ) -> Judged:
         lines = await budget.read_lines(connection, agent.owner, agent.agent, policy, now)
         stops, sanctioned = await load_stops(connection, agent.owner, request.payee)
-        asked = found = None
+        asked = choice = None
         if self._model is not None:
             asked = await risk.look(connection, request, policy, now, agent.place)
-            found = risk.judge(self._model, asked) if asked else None
+            known = await questions.that_count(connection, agent.owner, agent.agent, now)
+            if asked is not None:
+                choice = risk.judge(self._model, asked, policy, lines, known, approved=approved)
         facts = Facts(
             now=now,
             owner=agent.owner,
@@ -322,11 +353,37 @@ class Checks:
             stops=stops,
             payee_sanctioned=sanctioned,
             paid_before_at=await find_first_payment(connection, request, now),
-            risk=found if policy.risk.act else None,
+            risk=choice.risk if choice else None,
             lines=tuple(lines),
             approved=approved,
         )
-        return Judged(request, apply_rules(request, facts), found, asked, facts.lines)
+        return Judged(request, apply_rules(request, facts), choice, asked, facts.lines)
+
+    async def _ask_person(
+        self, connection: Connection, judged: Judged, policy: Policy, now: datetime
+    ) -> _Waiting:
+        """Find the question that this payment waits for, or open a new one."""
+        request, choice = judged.request, judged.choice
+        if choice and choice.question and not judged.outcome.needs_own_answer:
+            question_id = choice.question.question_id
+            return _Waiting(question_id, await questions.closes_at(connection, question_id))
+        by_model = choice is not None and choice.risk.verdict is Verdict.HOLD
+        covers = what_to_ask(choice.risk) if choice and by_model else Covers.PAYMENT
+        if choice and choice.question:
+            covers = Covers.PAYMENT  # The payee or the agent is already being asked about.
+        until = now + timedelta(minutes=policy.approval.answer_within_minutes)
+        question_id = await questions.ask(
+            connection,
+            request.owner,
+            request.agent,
+            covers,
+            request.payee,
+            float(value_of(request, policy) or 0),
+            choice.risk.chance if choice else 0.0,
+            now,
+            until,
+        )
+        return _Waiting(question_id, until, covers)
 
     def _decide(
         self,
@@ -338,14 +395,19 @@ class Checks:
         decision_id: str | None = None,
         approved: bool = False,
     ) -> Decision:
-        outcome, found = judged.outcome, judged.risk
+        outcome, choice = judged.outcome, judged.choice
+        found = choice.risk if choice else None
         if outcome.verdict is Verdict.HOLD:
             next_step = NextStep(action=NextAction.WAIT, check_again_at=now + CHECK_AGAIN)
         elif outcome.verdict is Verdict.BLOCK:
             next_step = _next_step(request, policy, outcome)
         else:
             next_step = NextStep(action=NextAction.PAY)
-        fine = ReasonCode.APPROVED_BY_PERSON if approved else ReasonCode.WITHIN_LIMITS
+        fine = ReasonCode.WITHIN_LIMITS
+        if approved:
+            fine = ReasonCode.APPROVED_BY_PERSON
+        elif choice and choice.question:
+            fine = ReasonCode.CLEARED_BY_PERSON
         asset = find_asset(request.network, request.asset)
         return Decision(
             decision_id=decision_id or f"dec_{secrets.token_hex(12)}",
@@ -428,13 +490,9 @@ class Checks:
         self, connection: Connection, row: asyncpg.Record, now: datetime
     ) -> Decision:
         """Return a saved decision as it stands now."""
-        closed = await self._close_if_late(connection, row, now)
-        if closed is not None:
-            return closed
+        if row["verdict"] == Verdict.HOLD:
+            return await self._still_held(connection, row, now)
         decision = Decision.model_validate(row["answer"])
-        if decision.decision is Verdict.HOLD:
-            again = NextStep(action=NextAction.WAIT, check_again_at=now + CHECK_AGAIN)
-            return decision.model_copy(update={"next_step": again})
         if decision.decision is not Verdict.ALLOW:
             return decision
         held = await connection.fetchrow(
@@ -446,12 +504,51 @@ class Checks:
         request = PaymentRequest.model_validate(row["request"])
         return self._with_token(decision, request, row["resource_hash"], *held)
 
-    async def _close_if_late(
+    async def _still_held(
         self, connection: Connection, row: asyncpg.Record, now: datetime
-    ) -> Decision | None:
-        if row["verdict"] != Verdict.HOLD or row["answer_by"] > now:
-            return None
-        return await self._close(connection, row, make_reason(ReasonCode.NO_ANSWER), "clock", now)
+    ) -> Decision:
+        """See if a held payment has its answer by now."""
+        question_id: str = row["question_id"]
+        said = await questions.answer_to(connection, question_id)
+        if said is not None and said[0] is State.REFUSED:
+            refused = make_reason(ReasonCode.REFUSED_BY_PERSON)
+            return await self._close(connection, row, refused, f"person:{said[1]}", now)
+        if row["answer_by"] <= now:
+            await questions.give_up(connection, question_id)
+            why = ReasonCode.NOT_COLLECTED if said else ReasonCode.NO_ANSWER
+            return await self._close(connection, row, make_reason(why), "clock", now)
+        if said is not None:
+            return await self._collect(connection, row, f"person:{said[1]}", now)
+        again = NextStep(action=NextAction.WAIT, check_again_at=now + CHECK_AGAIN)
+        return Decision.model_validate(row["answer"]).model_copy(update={"next_step": again})
+
+    async def _collect(
+        self, connection: Connection, row: asyncpg.Record, actor: str, now: datetime
+    ) -> Decision:
+        """A person said yes to a payment like this one. Judge this one again."""
+        request = PaymentRequest.model_validate(row["request"])
+        policy = await load_policy(connection, row["owner"])
+        caller = AgentCaller("", row["owner"], row["agent"], row["place"])
+        judged = await self._judge(connection, caller, request, policy, now, approved=False)
+        decision = self._decide(request, policy, judged, now, decision_id=row["decision_id"])
+        if decision.decision is Verdict.HOLD:
+            # The yes does not reach this far, for example because this payment is larger.
+            asked = await self._ask_person(connection, judged, policy, now)
+            answer = decision.model_dump(mode="json")
+            await connection.execute(
+                "UPDATE decisions SET answer = $2, question_id = $3, answer_by = $4"
+                " WHERE decision_id = $1",
+                decision.decision_id,
+                answer,
+                asked.question_id,
+                asked.answer_by,
+            )
+            return decision
+        await self._save(connection, decision, actor, now)
+        if decision.decision is Verdict.BLOCK:
+            return decision
+        fingerprint, life = row["resource_hash"], TOKEN_LIFE_AFTER_APPROVAL
+        return await self._grant(connection, decision, judged, policy, fingerprint, now, life)
 
     async def _close(
         self,

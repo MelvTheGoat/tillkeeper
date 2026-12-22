@@ -3,21 +3,20 @@
 import re
 from datetime import datetime
 from enum import StrEnum
-from typing import Any
 
 from tillkeeper.contracts import (
     Budget,
-    Decision,
     ErrorCode,
     PolicyError,
     TillkeeperError,
     read_policy,
 )
-from tillkeeper.contracts.types import Contract, Name, Time
+from tillkeeper.contracts.types import Contract
 from tillkeeper.service import budget, login
 from tillkeeper.service.checks import load_policy
 from tillkeeper.service.db import Connection, Pool, log_event
 from tillkeeper.service.login import PersonCaller
+from tillkeeper.service.questions import Held, waiting_for
 
 _ADDRESS = re.compile(r"0[xX][0-9a-fA-F]{40}")
 
@@ -35,15 +34,6 @@ class Stop(Contract):
 
     kind: StopKind
     target: str = ""
-
-
-class Held(Contract):
-    """A payment that waits for a person."""
-
-    decision: Decision
-    agent: Name
-    request: dict[str, Any]
-    answer_by: Time
 
 
 async def read_budget(pool: Pool, owner: str, agent: str) -> Budget:
@@ -168,21 +158,11 @@ class OwnerActions:
             await self._log_key(connection, person, "key_revoked", key_id, agent, now)
 
     async def holds(self, person: PersonCaller) -> list[Held]:
-        """List payments that wait for an answer, the most urgent first."""
-        rows = await self._pool.fetch(
-            "SELECT answer, agent, request, answer_by FROM decisions WHERE owner = $1"
-            " AND verdict = 'hold' AND answer_by > clock_timestamp() ORDER BY answer_by LIMIT 500",
-            person.owner,
-        )
-        return [
-            Held(
-                decision=Decision.model_validate(row["answer"]),
-                agent=row["agent"],
-                request=row["request"],
-                answer_by=row["answer_by"],
-            )
-            for row in rows
-        ]
+        """List what waits for an answer, the most urgent first.
+
+        Payments that wait for the same answer are listed once, with the first of them.
+        """
+        return await waiting_for(self._pool, person.owner)
 
     @staticmethod
     async def _log_key(
