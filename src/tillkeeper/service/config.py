@@ -58,6 +58,8 @@ class Settings:
     """How many requests one key may make each second."""
     paid_checks: Shop | None = None
     """How strangers pay for a check. Without it, they cannot."""
+    sanctions_within: timedelta | None = None
+    """Pay nothing if nobody has looked for a newer sanctions list for this long."""
     metrics_port: int | None = None
     """Where to serve the numbers for Prometheus."""
     usd_per_hour: float | None = None
@@ -115,6 +117,9 @@ def read_settings(env: Mapping[str, str] = os.environ) -> Settings:
         private_webhooks=env.get("TILLKEEPER_PRIVATE_WEBHOOKS", "") == "yes",
         checks_per_second=int(env.get("TILLKEEPER_CHECKS_PER_SECOND", "50")),
         paid_checks=_read_shop(env),
+        sanctions_within=timedelta(days=float(days))
+        if (days := env.get("TILLKEEPER_SANCTIONS_DAYS"))
+        else None,
         metrics_port=int(port) if (port := env.get("TILLKEEPER_METRICS_PORT")) else None,
         usd_per_hour=float(price) if (price := env.get("TILLKEEPER_USD_PER_HOUR")) else None,
     )

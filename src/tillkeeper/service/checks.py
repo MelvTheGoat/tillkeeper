@@ -54,7 +54,7 @@ from tillkeeper.service.rules import (
     value_of,
     which_question,
 )
-from tillkeeper.service.sanctions import same_form
+from tillkeeper.service.sanctions import same_form, too_old
 from tillkeeper.service.webhooks import announce
 
 CHECK_AGAIN = timedelta(seconds=15)
@@ -202,12 +202,18 @@ class Checks:
     """Everything that can happen to a payment request."""
 
     def __init__(
-        self, pool: Pool, token_key: Ed25519PrivateKey, model: RiskModel | None = None
+        self,
+        pool: Pool,
+        token_key: Ed25519PrivateKey,
+        model: RiskModel | None = None,
+        *,
+        sanctions_within: timedelta | None = None,
     ) -> None:
         """Set up the checks. Without a model, only the exact rules decide."""
         self._pool = pool
         self._token_key = token_key
         self._model = model
+        self._sanctions_within = sanctions_within
 
     def use(self, model: RiskModel) -> None:
         """Let another model decide from now on."""
@@ -414,6 +420,7 @@ class Checks:
             policy=policy,
             stops=stops,
             payee_sanctioned=sanctioned,
+            sanctions_unknown=await too_old(connection, self._sanctions_within),
             paid_before_at=await find_first_payment(connection, request, now),
             mandate_problem=mandate_problem,
             risk=choice.risk if choice else None,

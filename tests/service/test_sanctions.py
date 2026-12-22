@@ -1,14 +1,17 @@
 """The sanctions list: reading the file, keeping it fresh and the rule. The wallets are made up."""
 
 import io
-from datetime import date
+from dataclasses import replace
+from datetime import date, timedelta
 from typing import Any
 
 import httpx
 import pytest
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from tests.service.conftest import Api
 from tillkeeper.service import sanctions
+from tillkeeper.service.checks import Checks
 from tillkeeper.service.db import Pool
 from tillkeeper.service.sanctions import BadListError, SanctionsList
 
@@ -81,6 +84,33 @@ async def test_a_listed_payee_is_blocked_and_nobody_can_allow_it(
     assert late["decision"] == "block"
     assert late["reasons"][0]["code"] == "payee_sanctioned"
     assert (await api.http.get("/health")).json()["sanctions_list"] == "2026-12-18"
+
+
+async def test_an_old_list_stops_payments_if_we_need_a_fresh_one(
+    api: Api, pool: Pool, token_key: Ed25519PrivateKey, payment: dict[str, Any]
+) -> None:
+    checks = Checks(pool, token_key, sanctions_within=timedelta(days=2))
+    api.app.state.service = replace(
+        api.app.state.service, checks=checks, sanctions_within=timedelta(days=2)
+    )
+
+    async def ask() -> dict[str, Any]:
+        other = payment | {"payee": "0x" + "cd" * 20}
+        reply = await api.http.post("/v1/checks?dry_run=true", json=other, headers=api.agent)
+        found: dict[str, Any] = reply.json()
+        return found
+
+    async with pool.acquire() as connection:
+        assert await sanctions.too_old(connection, timedelta(days=2)), "there is none"
+        assert not await sanctions.too_old(connection, None)
+    missing = await ask()
+    assert missing["decision"] == "block"
+    assert missing["reasons"][0]["code"] == "sanctions_unknown"
+    async with server(httpx.Response(200, content=FILE)) as http:
+        await sanctions.refresh(pool, http)
+    assert (await ask())["decision"] == "allow"
+    await pool.execute("UPDATE sanctions_list SET checked_at = checked_at - interval '3 days'")
+    assert (await ask())["reasons"][0]["code"] == "sanctions_unknown"
 
 
 async def test_a_list_that_did_not_change_is_not_read_again(pool: Pool) -> None:

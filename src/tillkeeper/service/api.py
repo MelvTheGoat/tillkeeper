@@ -6,6 +6,7 @@ import secrets
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, replace
+from datetime import timedelta
 from typing import Annotated
 
 import httpx
@@ -90,6 +91,7 @@ class Service:
     limits: RateLimits
     http: httpx.AsyncClient
     shop: Shop | None = None
+    sanctions_within: timedelta | None = None
 
 
 def get_service(request: Request) -> Service:
@@ -271,7 +273,7 @@ def _whose(caller: AgentCaller | PersonCaller, agent: str | None) -> str:
 @agents.get("/allowance")
 async def get_allowance(service: ServiceArg, agent: Agent) -> AllowanceReply:
     """Get what this agent may spend while Tillkeeper cannot be reached. Keep it for that time."""
-    return await allowance.give(service.pool, service.token_key, agent)
+    return await allowance.give(service.pool, service.token_key, agent, service.sanctions_within)
 
 
 @agents.get("/forecast")
@@ -432,7 +434,7 @@ async def buy_check(
         raise PaymentNeeded(service.shop, url, "")
     await service.limits.for_strangers()
     answer, receipt = await sell_check(
-        service.pool, service.http, service.shop, url, wanted, payment
+        service.pool, service.http, service.shop, url, wanted, payment, service.sanctions_within
     )
     response.headers[RESPONSE] = receipt
     return answer
@@ -477,7 +479,12 @@ def make_app(settings: Settings | None = None) -> FastAPI:
         redis: Redis = Redis.from_url(config.redis_url, socket_timeout=0.25)
         http = httpx.AsyncClient(timeout=10)
         async with pool.acquire() as connection:
-            checks = Checks(pool, config.token_key, await load_live(connection))
+            checks = Checks(
+                pool,
+                config.token_key,
+                await load_live(connection),
+                sanctions_within=config.sanctions_within,
+            )
         app.state.service = Service(
             pool=pool,
             token_key=config.token_key,
@@ -488,6 +495,7 @@ def make_app(settings: Settings | None = None) -> FastAPI:
             limits=RateLimits(redis, config.checks_per_second),
             http=http,
             shop=config.paid_checks,
+            sanctions_within=config.sanctions_within,
         )
         async with mcp.sessions.run():
             watching = asyncio.create_task(keep_current(pool, checks.use))

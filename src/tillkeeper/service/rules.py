@@ -43,6 +43,8 @@ class Facts:
     stops: Stops = Stops()
     payee_sanctioned: bool = False
     """The payee is on the US sanctions list. No owner or person can allow it."""
+    sanctions_unknown: bool = False
+    """The sanctions list is missing or too old, and this installation needs a fresh one."""
     paid_before_at: datetime | None = None
     """When the same payment was made. The agent said that it failed, but the money left."""
     mandate_problem: ReasonCode | None = None
@@ -142,6 +144,8 @@ def _stops(request: PaymentRequest, facts: Facts) -> Iterator[Finding]:
 def _payee(request: PaymentRequest, facts: Facts) -> Iterator[Finding]:
     if facts.payee_sanctioned:
         yield _block(ReasonCode.PAYEE_SANCTIONED)
+    elif facts.sanctions_unknown:
+        yield _block(ReasonCode.SANCTIONS_UNKNOWN)
     if request.payee in facts.policy.payees.blocked:
         yield _block(ReasonCode.PAYEE_BLOCKED)
     if facts.policy.payees.only_allowed and request.payee not in facts.policy.payees.allowed:

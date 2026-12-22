@@ -12,7 +12,7 @@ signed payment go through only once.
 import base64
 import binascii
 import json
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 import httpx
@@ -36,6 +36,7 @@ from tillkeeper.service.config import Shop
 from tillkeeper.service.db import Pool
 from tillkeeper.service.payees import public_view
 from tillkeeper.service.rules import NEED_NO_OWNER, Facts, apply_rules
+from tillkeeper.service.sanctions import too_old
 
 REQUIRED, SIGNATURE, RESPONSE = "PAYMENT-REQUIRED", "PAYMENT-SIGNATURE", "PAYMENT-RESPONSE"
 """The names of the x402 headers, version 2."""
@@ -178,9 +179,18 @@ async def _ask(
 
 
 async def sell_check(
-    pool: Pool, http: httpx.AsyncClient, shop: Shop, url: str, request: PaymentRequest, header: str
+    pool: Pool,
+    http: httpx.AsyncClient,
+    shop: Shop,
+    url: str,
+    request: PaymentRequest,
+    header: str,
+    sanctions_within: timedelta | None = None,
 ) -> tuple[PaidCheck, str]:
     """Check the payment for the check, work out the answer, take the money, then give both."""
+    async with pool.acquire() as connection:
+        if await too_old(connection, sanctions_within):
+            raise TillkeeperError(ErrorCode.UNAVAILABLE)  # Our advice would be worth little.
     payment = read_payment(shop, url, header)
     checked = await _ask(http, shop, "verify", payment)
     if checked.get("isValid") is not True:

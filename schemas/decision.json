@@ -121,6 +121,7 @@
         "payee_blocked",
         "payee_not_on_list",
         "payee_sanctioned",
+        "sanctions_unknown",
         "asset_not_allowed",
         "offer_expired",
         "duplicate_payment",

@@ -18,4 +18,4 @@ The worker loads every wallet address on the US sanctions list from the US Treas
 
 - It covers the US list only. Other countries have their own.
 - The Treasury itself says that its list of addresses is not complete.
-- Until the first download is done, the rule has nothing to compare with. `/health` shows the date of the list in use, or `null`. Today Tillkeeper pays with test money only. Before it handles real money, a missing or old list must stop payments.
+- Until the first download is done, the rule has nothing to compare with. `/health` shows the date of the list in use, or `null`. Today Tillkeeper pays with test money only, so checks go on without a list. With `TILLKEEPER_SANCTIONS_DAYS=2` they do not: nothing is paid while the list is missing, or nobody has looked for a newer one for 2 days. Real money needs this setting.

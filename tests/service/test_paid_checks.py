@@ -227,6 +227,16 @@ async def test_no_money_no_answer(
     assert "decision" not in response.text
 
 
+async def test_we_sell_nothing_without_the_list_that_we_need(
+    selling: Api, buyer: httpx.AsyncClient, facilitator: Facilitator
+) -> None:
+    selling.app.state.service = replace(
+        selling.app.state.service, sanctions_within=timedelta(days=2)
+    )
+    assert (await buyer.post(PATH, json=BODY)).status_code == 503
+    assert facilitator.calls == []
+
+
 async def test_strangers_share_one_limit(selling: Api) -> None:
     send = {"json": BODY, "headers": {"PAYMENT-SIGNATURE": "x"}}
     codes = [(await selling.http.post(PATH, **send)).status_code for _ in range(21)]  # type: ignore[arg-type]

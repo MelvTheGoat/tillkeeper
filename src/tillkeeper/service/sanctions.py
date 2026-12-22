@@ -16,7 +16,7 @@ from xml.etree import ElementTree
 
 import httpx
 
-from tillkeeper.service.db import Pool
+from tillkeeper.service.db import Connection, Pool
 from tillkeeper.service.metrics import ran
 
 log = logging.getLogger("tillkeeper")
@@ -128,6 +128,19 @@ async def keep_fresh(pool: Pool) -> None:
                 wait = BETWEEN_TRIES
                 log.exception("could not refresh the sanctions list, the loaded one stays in use")
             await asyncio.sleep(wait.total_seconds())
+
+
+async def too_old(connection: Connection, within: timedelta | None) -> bool:
+    """Say if the list is missing, or if nobody has looked for a newer one for this long.
+
+    Without a time, any list will do, and none as well. That is for test money only.
+    """
+    if within is None:
+        return False
+    fresh = await connection.fetchval(
+        "SELECT checked_at > clock_timestamp() - $1::interval FROM sanctions_list", within
+    )
+    return not fresh
 
 
 async def loaded_list(pool: Pool) -> date | None:

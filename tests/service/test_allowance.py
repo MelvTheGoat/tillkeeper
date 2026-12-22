@@ -3,6 +3,7 @@
 import secrets
 from collections.abc import AsyncIterator, Callable, Iterator
 from contextlib import closing
+from datetime import timedelta
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -96,6 +97,15 @@ async def test_it_holds_what_the_owner_approved(pool: Pool, token_key: Ed25519Pr
     assert (found.owner, found.agent, found.payees) == ("acme", "research-bot", [SHOP])
     assert (found.per_payment, found.total) == ("20000", "50000")
     assert found.expires_at - found.issued_at == 3600
+
+
+@pytest.mark.usefixtures("_on")
+async def test_there_is_none_if_we_need_a_fresh_sanctions_list_and_have_none(
+    pool: Pool, token_key: Ed25519PrivateKey
+) -> None:
+    await _pay_often(pool)
+    assert (await give(pool, token_key, AGENT)).allowance is not None
+    assert (await give(pool, token_key, AGENT, timedelta(days=2))).allowance is None
 
 
 @pytest.mark.usefixtures("_on")

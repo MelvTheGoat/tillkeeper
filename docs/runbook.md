@@ -74,9 +74,9 @@ The usual reason is that the node cannot be reached. A node is the server that w
 
 ### SanctionsListIsOld
 
-*Look now.* The list of sanctioned wallets is missing, or we could not look for a newer one for 2 days. Checks go on with the old list. If there is none, nobody is stopped because of sanctions.
+*Look now.* The list of sanctioned wallets is missing, or we could not look for a newer one for 2 days. Checks go on with the old list. If there is none, nobody is stopped because of sanctions. Set `TILLKEEPER_SANCTIONS_DAYS=2` and nothing is paid while the list is missing or nobody has looked for a newer one for 2 days.
 
-`http://127.0.0.1:8400/health` shows the date of the list. The logs of the worker say why it could not be loaded. With real money, stop everything until the list is there.
+`http://127.0.0.1:8400/health` shows the date of the list. The logs of the worker say why it could not be loaded.
 
 ### NobodyAnswers
 

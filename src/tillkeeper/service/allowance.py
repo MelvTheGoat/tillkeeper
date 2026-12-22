@@ -42,7 +42,7 @@ from tillkeeper.service.db import Connection, Pool, log_event
 from tillkeeper.service.login import AgentCaller
 from tillkeeper.service.metrics import ran
 from tillkeeper.service.rules import approval_limit, value_of
-from tillkeeper.service.sanctions import same_form
+from tillkeeper.service.sanctions import same_form, too_old
 
 log = logging.getLogger("tillkeeper")
 
@@ -73,12 +73,19 @@ WHERE owner = $1 AND state = 'refused' AND covers <> 'payment' AND until > $2
 """
 
 
-async def give(pool: Pool, key: Ed25519PrivateKey, agent: AgentCaller) -> AllowanceReply:
+async def give(
+    pool: Pool,
+    key: Ed25519PrivateKey,
+    agent: AgentCaller,
+    sanctions_within: timedelta | None = None,
+) -> AllowanceReply:
     """Give an agent its allowance, if the owner wants that."""
     async with pool.acquire() as connection, connection.transaction(readonly=True):
         now: datetime = await connection.fetchval("SELECT clock_timestamp()")
         policy = await load_policy(connection, agent.owner)
-        allowance = await _work_out(connection, agent, policy, now)
+        allowance = None
+        if not await too_old(connection, sanctions_within):
+            allowance = await _work_out(connection, agent, policy, now)
     return AllowanceReply(
         allowance=issue_allowance(allowance, key) if allowance else None,
         renew_at=now + RENEW_AFTER,

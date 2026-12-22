@@ -23,6 +23,7 @@ class ReasonCode(StrEnum):
     PAYEE_BLOCKED = "payee_blocked"
     PAYEE_NOT_ON_LIST = "payee_not_on_list"
     PAYEE_SANCTIONED = "payee_sanctioned"
+    SANCTIONS_UNKNOWN = "sanctions_unknown"
     ASSET_NOT_ALLOWED = "asset_not_allowed"
     OFFER_EXPIRED = "offer_expired"
     DUPLICATE_PAYMENT = "duplicate_payment"
@@ -88,6 +89,7 @@ SENTENCES: dict[ReasonCode, str] = {
     ReasonCode.PAYEE_BLOCKED: "The owner has blocked this payee.",
     ReasonCode.PAYEE_NOT_ON_LIST: "This payee is not on the owner's list of allowed payees.",
     ReasonCode.PAYEE_SANCTIONED: "This payee is on the US sanctions list.",
+    ReasonCode.SANCTIONS_UNKNOWN: "The US sanctions list is missing or too old to check the payee.",
     ReasonCode.ASSET_NOT_ALLOWED: "The owner does not allow this token, currency or network.",
     ReasonCode.OFFER_EXPIRED: "The seller's offer has expired.",
     ReasonCode.DUPLICATE_PAYMENT: "The same payment was made {ago} ago.",

@@ -74,7 +74,9 @@ async def work() -> None:
     settings = read_settings()
     pool = await connect(settings.database_url, size=4)
     await migrate(pool)
-    checks = Checks(pool, settings.token_key, load_model())
+    checks = Checks(
+        pool, settings.token_key, load_model(), sanctions_within=settings.sanctions_within
+    )
     if settings.metrics_port:
         serve(settings.metrics_port)
     async with asyncio.TaskGroup() as jobs:
