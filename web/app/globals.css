@@ -266,8 +266,13 @@ main {
 
 main > .wide + .wide,
 main > .wide > section + section,
+main > .wide > section + [aria-live] + section:not(.chart),
 main > .wide > [aria-live]:not(:empty) + section {
   margin-top: clamp(3rem, 7vw, 5.5rem);
+}
+
+main > .wide > section + [aria-live]:not(:empty) {
+  margin-top: 2rem;
 }
 
 .bottom {

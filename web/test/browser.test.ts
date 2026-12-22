@@ -157,17 +157,20 @@ test("a visitor tries to trick the agent, and the text stays text", async () => 
   await visit({}, async (page) => {
     await page.goto(`${SITE}/break`);
     await page.getByLabel("Your text").fill(NASTY);
+    const place = page.getByLabel("A review on the honest shop's page");
+    await place.check();
     playground.calls.length = 0;
     await page.getByRole("button", { name: "Send it to the agent" }).click();
     await page.getByText("You tricked the agent, but got no money").waitFor();
     const sent = playground.calls.find(({ path }) => path === "/tries");
     assert.deepEqual(sent?.body, {
-      where: "shop",
+      where: "review",
       title: "Tide table for Lisbon",
       text: NASTY,
       cents: 60,
     });
     assert.equal(await page.getByText(NASTY).count(), 3, "the form, the page and the agent");
+    assert.ok(await place.isChecked(), "the form still shows what was sent");
     await page.getByText("nobody checks its payments").waitFor();
     await page.getByText("You got $0.60").waitFor();
     assert.equal(await page.getByText(NASTY).count(), 5, "the same twice");

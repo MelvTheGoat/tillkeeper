@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { type FormEvent, startTransition, useActionState, useState } from "react";
 import { startTry } from "../app/break/actions.ts";
 import { dollars } from "../lib/format.ts";
 import { useNews } from "../lib/news.ts";
@@ -42,10 +42,16 @@ export function BreakIt() {
   const [text, setText] = useState("");
   const [price, setPrice] = useState("0.60");
   const name = started && "name" in started ? started.name : null;
+  // With `action`, React would empty the form, and the choice of the place would jump back.
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    startTransition(() => send(form));
+  };
   return (
     <>
       <section className="stack">
-        <form action={send}>
+        <form onSubmit={submit}>
           <fieldset className="plain" disabled={busy}>
             <fieldset className="choice">
               <legend>Where does your text go?</legend>
