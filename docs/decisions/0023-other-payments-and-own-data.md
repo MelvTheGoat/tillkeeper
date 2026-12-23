@@ -1,4 +1,4 @@
-# 23. Adapters only read, and a mandate can only stop a payment
+# 0023: Adapters only read, and a mandate can only stop a payment
 
 Date: 22 December 2026
 

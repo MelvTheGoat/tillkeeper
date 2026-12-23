@@ -1,4 +1,4 @@
-# 25. The public website is plain files
+# 0025: The public website is plain files
 
 Date: 22 December 2026
 

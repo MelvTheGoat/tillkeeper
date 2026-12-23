@@ -1,4 +1,4 @@
-# 24. The public website runs on one small server
+# 0024: The public website runs on one small server
 
 Date: 22 December 2026
 
