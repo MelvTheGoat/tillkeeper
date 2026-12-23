@@ -90,7 +90,7 @@ export function render(text: string, slug: string): string {
 }
 
 /** Name a heading the way GitHub does, so that a link works in both places. */
-export function anchor(words: string, seen: Map<string, number>): string {
+function anchor(words: string, seen: Map<string, number>): string {
   const plain = words
     .replace(/<[^>]+>/g, "")
     .replace(/&[a-z#0-9]+;/g, "")

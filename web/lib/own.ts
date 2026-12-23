@@ -18,7 +18,7 @@ export const NEEDED: Field[] = ["at", "payee", "amount"];
 /** Which column holds what. Empty if the file has no such column. */
 export type Choice = Record<Field, string>;
 
-export const MOST_ROWS = 10_000;
+const MOST_ROWS = 10_000;
 export const MOST_BYTES = 5_000_000;
 
 export class CannotRead extends Error {}
@@ -151,7 +151,7 @@ type Sent = {
   agent?: string;
   bad?: "yes" | "no";
 };
-export type Hidden = { rows: Sent[]; names: Map<string, string> };
+type Hidden = { rows: Sent[]; names: Map<string, string> };
 
 /**
  * Keep only the chosen columns, and give each payee and agent another name.

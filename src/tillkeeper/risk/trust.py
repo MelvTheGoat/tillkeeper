@@ -12,8 +12,6 @@ from dataclasses import dataclass
 
 CAREFUL_MONEY = 1.0
 """A buyer counts in full once it spent this many USDC at other well-used sellers."""
-WELL_USED = 10
-"""A seller with this many buyers is well used."""
 FULL_AGE_DAYS = 30.0
 """Buyers count in full once the payee is this old."""
 GOOD, BAD = 1.0, 2.0

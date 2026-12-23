@@ -3,7 +3,7 @@
 import { KeeperError } from "../../lib/keeper.ts";
 import { play } from "../../lib/playground.ts";
 
-export type Started = { name: string } | { problem: string } | null;
+type Started = { name: string } | { problem: string } | null;
 
 /** Give the visitor's text to the demo agent. */
 export async function startTry(_: Started, form: FormData): Promise<Started> {
