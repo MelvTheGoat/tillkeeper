@@ -8,7 +8,7 @@ all trees are added up. Reading a file here can never run code, and a broken fil
 import json
 import math
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from itertools import pairwise
 from pathlib import Path
 from typing import Any
@@ -30,7 +30,7 @@ class Forest:
     """A trained model that turns a row of numbers into one number. Higher is riskier."""
 
     names: tuple[str, ...]
-    trees: tuple[Node | float, ...]
+    trees: tuple[Node | float, ...] = field(repr=False)
 
     def score(self, row: Sequence[float]) -> float:
         """Add up the answers of all trees."""

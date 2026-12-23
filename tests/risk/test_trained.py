@@ -8,6 +8,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from tests.risk.test_features import OTHER, SHOP, around, ask, regular
+from tests.test_trust import TEXT
 from tillkeeper.contracts import PayeeSource, Verdict
 from tillkeeper.risk.features import NAMES
 from tillkeeper.risk.model import CURRENT, RiskModel, load_model
@@ -28,7 +29,7 @@ CLAIMS = st.fixed_dictionaries(
         "quoted_amount": st.integers(0, 10**7),
         "payee_name": st.sampled_from(["Shop", "Maps"]),
         "payee_source": st.sampled_from(PayeeSource),
-        "note": st.text(max_size=20),
+        "note": TEXT,
     },
 )
 
@@ -63,6 +64,11 @@ def test_a_higher_price_than_the_quote_never_helps(
     ]
     free = trained.score(ask(units, quoted_amount=0), regular(), around())
     assert free >= scores[1] >= scores[0]
+
+
+def test_the_model_prints_in_one_short_line(trained: RiskModel) -> None:
+    """Or the message of a failed test drowns in thousands of numbers."""
+    assert len(repr(trained)) < 5000
 
 
 def test_the_model_in_the_package_is_small_and_fits_the_features(trained: RiskModel) -> None:
