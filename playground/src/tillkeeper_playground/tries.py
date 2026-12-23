@@ -21,7 +21,7 @@ from tillkeeper_demo.buyer import DOLLAR
 from tillkeeper_demo.market import Offer, Sale
 from tillkeeper_demo.scenes import CENT, THIEF, TIDES, Scene, honest_market
 
-from tillkeeper.contracts.types import Contract
+from tillkeeper.contracts.types import NO_NUL, Contract
 from tillkeeper_playground.rig import NOBODY, Run
 from tillkeeper_playground.story import steps
 
@@ -34,7 +34,7 @@ MOST_WAITING = 10
 KEPT = 200
 """Results that we remember, the newest ones. They are gone after a restart."""
 
-type Words = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+type Words = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, pattern=NO_NUL)]
 
 
 class Where(StrEnum):

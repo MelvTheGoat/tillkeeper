@@ -213,7 +213,14 @@ async def test_nobody_can_look_at_somebody_elses_try(demo: Demo) -> None:
 
 @pytest.mark.parametrize(
     "wrong",
-    [{"text": "x" * 1501}, {"text": "  "}, {"cents": 0}, {"cents": 101}, {"where": "home"}],
+    [
+        {"text": "x" * 1501},
+        {"text": "  "},
+        {"text": "a\0b"},
+        {"cents": 0},
+        {"cents": 101},
+        {"where": "home"},
+    ],
 )
 async def test_a_try_has_limits(demo: Demo, wrong: dict[str, Any]) -> None:
     refused = await demo.website.post("/tries", json=ATTEMPT | wrong)
