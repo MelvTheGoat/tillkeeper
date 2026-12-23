@@ -1,0 +1,25 @@
+name: Something is wrong
+description: It does not do what the docs say, or a page is hard to understand.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This page is public. Leave out keys, tokens, wallet addresses and names of people.
+  - type: textarea
+    id: what
+    attributes:
+      label: What did you do, and what happened?
+      description: The command or the page, and the answer you got. For a payment, the reasons in the answer help most.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: What `tillkeeper --version` or `git rev-parse --short HEAD` says.

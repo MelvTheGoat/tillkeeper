@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: A hole that a thief could use
+    url: https://github.com/MelvTheGoat/tillkeeper/blob/main/SECURITY.md
+    about: Please do not write the details into a public issue. This page says how to tell us.
