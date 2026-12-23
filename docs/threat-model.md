@@ -102,6 +102,7 @@ The first three lines are why the wallet should hold little. The signer cannot k
 
 | Date | Found | Now |
 |---|---|---|
+| 23 December 2026 | The API had help pages that ran scripts from another website | They are gone. The list of all calls stays |
 | 23 December 2026 | A logged-in person could send any number of requests, and fill the disk with new policies | At most 600 a minute, and 60 policies an hour |
 | 23 December 2026 | Text with a character that Postgres cannot store ended in an internal error. Nothing was paid | A clear error that names the field |
 | 22 December 2026 | One owner could pay from the wallet of another, because the signer did not look at the owner in the token | The signer knows its owners. It does not start without them |

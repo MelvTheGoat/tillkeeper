@@ -16,8 +16,10 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import Field
 from redis.asyncio import Redis
+from starlette.datastructures import MutableHeaders
 from starlette.exceptions import HTTPException
 from starlette.routing import Route
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from tillkeeper.contracts import (
     ERRORS,
@@ -485,6 +487,25 @@ async def _in_our_format(_request: Request, error: Exception) -> Response:
     return _reply(ours)
 
 
+class NotKept:
+    """Tells everybody between us and the caller to keep no copy. Answers hold keys and tokens."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self._app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        """Add two headers to the answer."""
+
+        async def add(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                headers = MutableHeaders(scope=message)
+                headers["cache-control"] = "no-store"
+                headers["x-content-type-options"] = "nosniff"
+            await send(message)
+
+        await self._app(scope, receive, add if scope["type"] == "http" else send)
+
+
 def make_app(settings: Settings | None = None) -> FastAPI:
     """Build the API."""
 
@@ -537,6 +558,10 @@ def make_app(settings: Settings | None = None) -> FastAPI:
         summary="A risk check for AI agents that spend money.",
         lifespan=run,
         responses=errors,
+        # The framework's help pages run scripts from another website, next to our API. The list of
+        # all calls stays at /openapi.json.
+        docs_url=None,
+        redoc_url=None,
     )
     handler: Callable[[Request, Exception], Awaitable[Response]] = _show_error
     app.add_exception_handler(TillkeeperError, handler)
@@ -546,6 +571,7 @@ def make_app(settings: Settings | None = None) -> FastAPI:
     for gone in GONE:
         app.add_exception_handler(gone, _database_gone)
     app.add_middleware(LimitBody, largest=LARGEST_BODY)
+    app.add_middleware(NotKept)
     app.add_middleware(Timed)
     app.include_router(agents)
     app.include_router(people)

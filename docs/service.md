@@ -44,7 +44,7 @@ make key
 
 ## The API
 
-The page `http://127.0.0.1:8400/docs` lists every call. The same list is in [`schemas/openapi.json`](../schemas/openapi.json).
+[`schemas/openapi.json`](../schemas/openapi.json) lists every call, in a format that most API tools can open. The service has the same list at `http://127.0.0.1:8400/openapi.json`.
 
 There are two kinds of caller, and they cannot do each other's work:
 

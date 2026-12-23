@@ -225,6 +225,7 @@ def main() -> None:
             port=args.port,
             workers=args.workers,
             access_log=False,
+            server_header=False,
             # A process needs some seconds to start. On a busy machine, 5 are not enough.
             timeout_worker_healthcheck=60,
         )

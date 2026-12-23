@@ -383,6 +383,24 @@ async def test_a_person_gets_a_clear_answer_to_text_that_cannot_be_stored(
     assert error_of(reply) is ErrorCode.INVALID_REQUEST
 
 
+async def test_no_page_of_the_api_loads_anything_from_another_website(api: Api) -> None:
+    """The framework has help pages that do. A script there could read what a person types."""
+    for path in ("/docs", "/redoc"):
+        assert error_of(await api.http.get(path)) is ErrorCode.NOT_FOUND
+    assert (await api.http.get("/openapi.json")).json()["paths"]
+
+
+async def test_answers_are_never_kept_on_the_way(api: Api, pay: Pay) -> None:
+    """They hold keys and approval tokens."""
+    for reply in (
+        await api.http.post("/v1/checks", json=body(pay()), headers=api.agent),
+        await api.http.get("/v1/nope"),
+        await api.http.post("/v1/login", content=b"x" * (LARGEST_BODY + 1)),
+    ):
+        assert reply.headers["cache-control"] == "no-store"
+        assert reply.headers["x-content-type-options"] == "nosniff"
+
+
 async def test_unknown_pages_use_the_same_error_format(api: Api) -> None:
     for method, path in (("GET", "/nope"), ("DELETE", "/v1/checks"), ("GET", "/v1/nope")):
         reply = await api.http.request(method, path, headers=api.agent)

@@ -14,7 +14,7 @@ A runbook says what an alert means and what to do about it. Every alert of Tillk
   docker compose stop signer
   ```
 
-- If you are an owner, log in and use a stop switch. `POST /v1/stops` stops one agent, one payee or everything, with a body like `{"kind": "all"}` or `{"kind": "agent", "target": "research-bot"}`. The agents then get the answer `block`. `POST /v1/stops/remove` with the same body starts them again. The page `http://127.0.0.1:8400/docs` has a form for each.
+- If you are an owner, log in and use a stop switch. `POST /v1/stops` stops one agent, one payee or everything, with a body like `{"kind": "all"}` or `{"kind": "agent", "target": "research-bot"}`. The agents then get the answer `block`. `POST /v1/stops/remove` with the same body starts them again. [The website](website.md) has a button for each, on the page "Agents and keys".
 
 ## The service
 
