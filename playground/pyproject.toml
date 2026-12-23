@@ -1,6 +1,6 @@
 [project]
 name = "tillkeeper-playground"
-version = "0.0.0"
+version = "0.1.0"
 description = "Lets visitors of the website try Tillkeeper with demo agents and test money."
 readme = "README.md"
 requires-python = ">=3.12"

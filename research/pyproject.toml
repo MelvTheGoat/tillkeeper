@@ -1,6 +1,6 @@
 [project]
 name = "tillkeeper-research"
-version = "0.0.0"
+version = "0.1.0"
 description = "Data, simulator, models and benchmarks behind Tillkeeper."
 readme = "README.md"
 requires-python = ">=3.12"

@@ -1,6 +1,6 @@
 {
   "name": "tillkeeper",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "Check every x402 payment with Tillkeeper before it is signed.",
   "license": "Apache-2.0",

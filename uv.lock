@@ -3810,7 +3810,7 @@ wheels = [
 
 [[package]]
 name = "tillkeeper"
-version = "0.0.0"
+version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "asyncpg" },
@@ -3888,7 +3888,7 @@ dev = [
 
 [[package]]
 name = "tillkeeper-client"
-version = "0.0.0"
+version = "0.1.0"
 source = { editable = "clients/python" }
 dependencies = [
     { name = "httpx" },
@@ -3912,7 +3912,7 @@ provides-extras = ["gateway"]
 
 [[package]]
 name = "tillkeeper-demo"
-version = "0.0.0"
+version = "0.1.0"
 source = { editable = "demo" }
 dependencies = [
     { name = "mcp" },
@@ -3929,7 +3929,7 @@ requires-dist = [
 
 [[package]]
 name = "tillkeeper-playground"
-version = "0.0.0"
+version = "0.1.0"
 source = { editable = "playground" }
 dependencies = [
     { name = "asyncpg" },
@@ -3956,7 +3956,7 @@ requires-dist = [
 
 [[package]]
 name = "tillkeeper-research"
-version = "0.0.0"
+version = "0.1.0"
 source = { editable = "research" }
 dependencies = [
     { name = "httpx" },
@@ -3977,7 +3977,7 @@ requires-dist = [
 
 [[package]]
 name = "tillkeeper-signer"
-version = "0.0.0"
+version = "0.1.0"
 source = { editable = "signer" }
 dependencies = [
     { name = "cryptography" },
