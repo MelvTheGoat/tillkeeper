@@ -37,6 +37,7 @@ Rules for an agent: ask before every payment. Pay only after "allow". After "hol
 - [On a server](docs/operations.md): settings, keys, backups, new versions, and what to do when it gets full
 - [Runbook](docs/runbook.md): every alert, what it means and what to do
 - [Attacks on Tillkeeper itself](docs/threat-model.md): who could try what, what stops them and what is left
+- [Privacy](docs/privacy.md): what the website and Tillkeeper keep about you
 - [The website](docs/website.md): pages for owners, results, and a demo that visitors can attack
 - [Forecasts, slow drains and payees](docs/forecast.md): what an agent will spend, warnings for the owner, and what speaks for a payee
 - [Other tools](docs/alternatives.md): what else exists and how it differs

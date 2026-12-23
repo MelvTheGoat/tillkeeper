@@ -25,12 +25,12 @@ export const MENU: { title: string; pages: string[] }[] = [
   },
   {
     title: "Run it",
-    pages: ["operations", "runbook", "cost", "website", "architecture", "threat-model"],
+    pages: ["operations", "runbook", "cost", "website", "privacy", "architecture", "threat-model"],
   },
   { title: "Look things up", pages: ["glossary", "sources", "alternatives"] },
 ];
 
-export type Page = { slug: string; title: string; html: string };
+type Page = { slug: string; title: string; about: string; html: string };
 
 /** Return every page, such as `service` or `decisions/0004-approval-token`. */
 export function slugs(): string[] {
@@ -43,11 +43,23 @@ export function slugs(): string[] {
 /** Read a page and turn it into HTML. Our docs are the only input, never a visitor's text. */
 export function readPage(slug: string): Page {
   const text = readFileSync(join(DOCS, `${slug}.md`), "utf8");
-  return { slug, title: titleOf(text, slug), html: render(text, slug) };
+  const title = /^# (.+)$/m.exec(text)?.[1] ?? slug;
+  return { slug, title, about: aboutOf(text), html: render(text, slug) };
 }
 
-export function titleOf(text: string, fallback: string): string {
-  return /^# (.+)$/m.exec(text)?.[1] ?? fallback;
+/** The first sentences of a page, for search engines. They show about 160 characters. */
+export function aboutOf(text: string): string {
+  const first = text.split(/\n\n+/).find((part) => /^(?!Date: )[A-Za-z[*`]/.test(part)) ?? "";
+  const words = first
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/[*`]/g, "")
+    .replace(/\s+/g, " ");
+  let about = "";
+  for (const sentence of words.match(/.+?[.:?](?= |$)/g) ?? [words]) {
+    if (about && about.length + sentence.length > 160) break;
+    about += sentence;
+  }
+  return about.replace(/:$/, ".");
 }
 
 /** Turn the text of a page into HTML. The title is left out, because the page shows it itself. */
