@@ -8,7 +8,7 @@ There are three ways to ask Tillkeeper about a payment. All three use the same c
 | [Command line](#command-line) | Agents and scripts that run commands |
 | [API](#api) | Your own code |
 
-**Asking is not enough to be safe.** An agent that asks by itself can also forget to ask. If the agent holds no wallet key, and only the signer does, it cannot pay without a yes. [This page](x402.md) shows how.
+**Asking is not enough to be safe.** An agent that asks by itself can also forget to ask. If the agent holds no wallet key, and only the signer does, it cannot pay without a yes. [How to set that up](x402.md).
 
 ## What you need
 
@@ -163,7 +163,7 @@ curl --fail --silent "$TILLKEEPER_URL/v1/budget" \
   --header "Authorization: Bearer $TILLKEEPER_KEY"
 ```
 
-[`schemas/openapi.json`](../schemas/openapi.json) describes every call. [This page](contracts.md) explains each field.
+[`schemas/openapi.json`](../schemas/openapi.json) describes every call. [Every field is explained](contracts.md) too.
 
 An error has a fixed `code`, a `message`, a `next_step`, and `retry`, which says if trying again can help:
 

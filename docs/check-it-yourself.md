@@ -43,7 +43,7 @@ If it falls for your text, you see two results side by side: what you got with T
 
 ## Use your own payments
 
-Do you have a list of past payments? [This page](bring-your-own-data.md) shows how to test Tillkeeper with it. On the command line, nothing leaves your machine.
+Do you have a list of past payments? You can [test Tillkeeper with it](bring-your-own-data.md). On the command line, nothing leaves your machine.
 
 ## What nobody has shown yet
 

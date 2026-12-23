@@ -16,7 +16,7 @@ This makes new keys in `.local`, then starts five parts:
 | Postgres | The database | `127.0.0.1:25432` |
 | Redis | Counts requests for the rate limits | `127.0.0.1:26379` |
 
-The passwords in `compose.yaml` are public. Never use that file on a server. [This page](operations.md) says what a server needs.
+The passwords in `compose.yaml` are public. Never use that file on a server. [A server needs more](operations.md).
 
 ## Try to cheat it
 
@@ -42,7 +42,7 @@ Then make a key for the agent `research-bot`. It is shown only once:
 make key
 ```
 
-[This page](for-agents.md) shows what an agent can do with it.
+[What an agent can do with it](for-agents.md).
 
 ## The API
 
@@ -96,7 +96,7 @@ This starts two more parts, and shows three dashboards on `http://localhost:3000
 
 The API and the worker serve their numbers on port 9400, if `TILLKEEPER_METRICS_PORT` says so. That port is for your own network only.
 
-[This page](learning.md) explains how the risk model learns from what became of payments.
+The risk model [learns from what became of payments](learning.md).
 
 ## How fast it is
 
@@ -139,8 +139,11 @@ Everything ran on the same machine: the service, the database, and the program t
 
 No single part is slow. But a check asks the database more than ten questions, one after another, and each one costs both sides some time. Asking them in fewer trips is what we would change next.
 
-[This page](cost.md) says what a check costs, and [this one](operations.md#when-one-database-is-not-enough) what to do when one machine is not enough.
+See also [what a check costs](cost.md), and [what to do when one machine is not enough](operations.md#when-one-database-is-not-enough).
 
 ## What is missing
 
 - It does not run in the cloud yet.
+- People log in with a password only. There is no second step.
+- People are added and removed with [a command](operations.md#people-and-passwords), not on a page.
+- Nothing is deleted by itself after some time. [What is kept](operations.md#what-is-kept-and-for-how-long).

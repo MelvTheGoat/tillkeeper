@@ -1,6 +1,6 @@
 # How Tillkeeper is built
 
-[This guide](service.md) shows how to run it. The [README](../README.md#where-it-stands) says which parts work today. [This page](threat-model.md) says who could attack it and what stops them.
+How the parts of Tillkeeper work together. There are other pages on [how to run it](service.md), [which parts work today](../README.md#where-it-stands), and [who could attack it and what stops them](threat-model.md).
 
 ## The path of a payment
 

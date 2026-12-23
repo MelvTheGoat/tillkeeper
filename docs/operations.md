@@ -15,7 +15,7 @@ A small version for one machine is [at the end](#a-small-version-on-one-machine)
 | Redis | One. It holds nothing that you need to keep | The API and the worker |
 | Website | As many as you need | People, over HTTPS |
 
-[This page](threat-model.md) says what somebody can do who gets into one of them.
+[What somebody can do who gets into one of them](threat-model.md#if-somebody-is-already-inside).
 
 ## Settings of the API and the worker
 

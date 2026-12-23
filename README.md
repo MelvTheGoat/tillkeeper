@@ -78,15 +78,17 @@ The model stops a payment at fixed limits here, so that others can compare. **Th
 
 <!-- end -->
 
-[This page](docs/holds.md#what-it-saves-and-what-it-costs) shows what that saves and costs.
+See also [what that saves and what it costs](docs/holds.md#what-it-saves-and-what-it-costs).
 
-The benchmark is [ACB](docs/benchmarks.md), which others made. The simulated results come from [our own simulator](docs/simulator.md), which also trained the model, so they look better than real life would. [This page](docs/benchmarks.md) shows every attack type, how sure each number is, and where we do badly. Scripts in this repo write every number.
+The benchmark is [ACB](docs/benchmarks.md), which others made. The simulated results come from [our own simulator](docs/simulator.md), which also trained the model, so they look better than real life would. [The benchmark page](docs/benchmarks.md) shows every attack type, how sure each number is, and where we do badly. Scripts in this repo write every number.
 
 ## Use it
 
 `make playground` starts everything on your own machine, with [a website](docs/website.md) on http://localhost:3300. You get an agent that shops with test money, and you can attack it.
 
-`make up` starts only the core service. [This guide](docs/service.md) shows how to use it, and how to try to cheat it. `make demo` also starts a demo shop and a scripted buyer that pays it. [This page](docs/x402.md) shows how to connect an agent that pays, and [this one](docs/for-agents.md) how an agent can ask by itself.
+`make up` starts only the core service. The [guide to the service](docs/service.md) shows how to use it, and how to try to cheat it. `make demo` also starts a demo shop and a scripted buyer that pays it.
+
+There are two ways to connect an agent: [put the check between it and its wallet](docs/x402.md), or [let it ask by itself](docs/for-agents.md).
 
 To work on the code, install [uv](https://docs.astral.sh/uv/), Docker and Node.js 22.18 or newer, then run:
 
@@ -101,12 +103,12 @@ make check
 
 - It knows only test money: the Base Sepolia test network, and a test chain on your machine.
 - No company publishes real, labelled fraud by paying agents. Our results come from public benchmarks, a simulator and our own test agents. Each one says which.
-- **A new kind of attack often gets through.** [This table](docs/models.md#attacks-that-it-has-never-seen) shows how many the risk model catches if it never learned from that type.
+- **A new kind of attack often gets through.** We measured [how many the risk model catches](docs/models.md#attacks-that-it-has-never-seen) if it never learned from that type.
 - **A thief who controls an agent and can try many times gets all that the limits allow.** [We tested it](docs/live-agents.md#a-thief-who-controls-the-agent). So choose limits that you can afford to lose.
 - **It sees payments and nothing else.** It cannot protect a password, or a secret that an agent has already sent.
-- **For payments of a few cents, people cost more than the thefts.** [This page](docs/holds.md#what-it-saves-and-what-it-costs) shows from where on it pays off.
-
+- **For payments of a few cents, people cost more than the thefts.** It pays off [from larger payments on](docs/holds.md#what-it-saves-and-what-it-costs).
 - **One machine with 4 cores answers 100 checks a second within 50 milliseconds.** Our goal is 500. [Our load test](docs/service.md#how-fast-it-is).
+- **Nobody from outside has examined its security.** We list [what we found ourselves](docs/threat-model.md#what-the-last-review-found), and [how to report a hole](SECURITY.md).
 
 ## Docs
 
@@ -125,6 +127,7 @@ make check
 - [Settings, keys and backups on a server](docs/operations.md)
 - [Dashboards, alerts and what to do](docs/runbook.md)
 - [Attacks on Tillkeeper itself](docs/threat-model.md)
+- [What happens to your details](docs/privacy.md)
 - [The website](docs/website.md)
 - [The formats](docs/contracts.md)
 - [Other tools](docs/alternatives.md)
@@ -132,6 +135,10 @@ make check
 - [Glossary](docs/glossary.md)
 - [Decisions](docs/decisions)
 - [`llms.txt`](llms.txt): the same list for AI tools
+
+## Take part
+
+[How to help](CONTRIBUTING.md), [how to report a hole](SECURITY.md) and [what changed](CHANGELOG.md).
 
 ## Licence
 
