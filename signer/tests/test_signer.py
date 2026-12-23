@@ -385,6 +385,24 @@ async def test_the_api_reads_requests_strictly(signer: Signer, body: bytes, code
 
 
 @pytest.mark.anyio
+async def test_a_failure_says_nothing_about_the_request(
+    signer: Signer, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    def broken(text: str, _: Payment) -> None:
+        raise RuntimeError(text)
+
+    monkeypatch.setattr(signer, "sign", broken)
+    transport = httpx.ASGITransport(app=make_app(signer, "core"))
+    async with httpx.AsyncClient(transport=transport, base_url="http://signer") as http:
+        sent = {"token": "tk1.secret", "payment": vars(PAYMENT)}
+        reply = await http.post("/sign", json=sent)
+    assert (reply.status_code, reply.json()["error"]["code"]) == (500, "internal_error")
+    assert "RuntimeError" in caplog.text
+    assert "in broken" in caplog.text
+    assert "tk1.secret" not in reply.text + caplog.text
+
+
+@pytest.mark.anyio
 async def test_an_endless_request_is_refused(signer: Signer) -> None:
     async def endless() -> AsyncIterator[bytes]:
         while True:

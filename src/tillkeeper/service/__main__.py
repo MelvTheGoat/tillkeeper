@@ -16,6 +16,7 @@ from asyncpg import PostgresError
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from tillkeeper.contracts import TillkeeperError
+from tillkeeper.quiet_log import SETUP, keep_quiet
 from tillkeeper.risk.model import load_model
 from tillkeeper.service.accounts import (
     add_person,
@@ -228,8 +229,7 @@ def once(work: Coroutine[None, None, None]) -> None:
 
 def main() -> None:
     """Read the command and run it."""
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    logging.getLogger("httpx").setLevel(logging.WARNING)
+    keep_quiet()
     parser = argparse.ArgumentParser(prog="python -m tillkeeper.service")
     commands = parser.add_subparsers(dest="command", required=True)
     api = commands.add_parser("api", help="run the API")
@@ -282,11 +282,16 @@ def main() -> None:
             workers=args.workers,
             access_log=False,
             server_header=False,
+            log_config=SETUP,
             # A process needs some seconds to start. On a busy machine, 5 are not enough.
             timeout_worker_healthcheck=60,
         )
     elif args.command == "worker":
-        asyncio.run(work())
+        try:
+            asyncio.run(work())
+        except Exception:
+            log.exception("the worker stopped")
+            sys.exit(1)
     elif args.command == "migrate":
         once(prepare(args.app_user))
     elif args.command == "new-keys":

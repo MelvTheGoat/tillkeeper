@@ -28,6 +28,7 @@ from tillkeeper_demo.thinker import LimitReached, Thinker
 from x402.http import FacilitatorConfig, HTTPFacilitatorClient
 
 from tillkeeper.adapters import CannotRead
+from tillkeeper.quiet_log import keep_quiet
 from tillkeeper.service.db import Pool, connect
 from tillkeeper_playground.guests import Guests
 from tillkeeper_playground.reports import Busy, OwnRows, Reports
@@ -358,9 +359,7 @@ def _fill(node: str, signer: str) -> None:
 
 def from_environment() -> FastAPI:
     """Build the service from environment variables."""
-    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
-    # It writes a line for each request.
-    logging.getLogger("httpx").setLevel(logging.WARNING)
+    keep_quiet()
     settings = read_settings()
     mind = None
     if os.environ.get("AGENT_MODEL_URL"):

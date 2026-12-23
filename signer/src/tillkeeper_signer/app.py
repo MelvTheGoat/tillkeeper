@@ -3,7 +3,9 @@
 import base64
 import hmac
 import json
+import logging
 import os
+import traceback
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
@@ -11,9 +13,11 @@ from typing import Any
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from starlette.applications import Starlette
 from starlette.concurrency import run_in_threadpool
+from starlette.middleware import Middleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
+from starlette.types import ASGIApp, Receive, Scope, Send
 
 from tillkeeper_signer.signer import (
     DOMAINS,
@@ -26,7 +30,10 @@ from tillkeeper_signer.signer import (
 )
 
 MAX_BODY = 16_384
+log = logging.getLogger("uvicorn.error")
+"""The web server's own log. It is set up already when the signer starts."""
 ERRORS = {
+    "internal_error": (500, "Something went wrong on our side.", "Do not pay. Try again later."),
     "invalid_request": (
         422,
         "The request is not in the right format.",
@@ -67,6 +74,27 @@ def _error(code: str) -> JSONResponse:
     status, message, next_step = ERRORS[code]
     body = {"code": code, "message": message, "next_step": next_step, "retry": False, "fields": []}
     return JSONResponse({"error": body}, status_code=status)
+
+
+class Broken:
+    """Answers in our format if something breaks. The log gets the place, never the text.
+
+    The text of an error can repeat a value that somebody sent, such as a token.
+    """
+
+    def __init__(self, app: ASGIApp) -> None:
+        self._app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        """Pass the request on, and catch what nobody else has caught."""
+        try:
+            await self._app(scope, receive, send)
+        except Exception as error:
+            if scope["type"] != "http":
+                raise
+            where = "".join(traceback.format_tb(error.__traceback__))
+            log.error("unexpected error: %s\n%s", type(error).__name__, where)
+            await _error("internal_error")(scope, receive, send)
 
 
 async def _body(request: Request) -> bytes:
@@ -133,12 +161,13 @@ def make_app(signer: Signer, core_secret: str) -> Starlette:
         return JSONResponse({"status": "ok", "address": signer.address})
 
     return Starlette(
+        middleware=[Middleware(Broken)],
         routes=[
             Route("/sign", sign, methods=["POST"]),
             Route("/tokens/{token_id}", look_up, methods=["POST"]),
             Route("/allowance-payments/{recorded:int}", tell, methods=["POST"]),
             Route("/health", about),
-        ]
+        ],
     )
 
 

@@ -34,6 +34,7 @@ from tillkeeper.contracts import (
     SpendForecast,
     Verdict,
 )
+from tillkeeper.quiet_log import SETUP
 from tillkeeper.remote import LOCAL, Refused, Remote
 
 EXIT_CODES = {
@@ -289,7 +290,8 @@ def run(arguments: Sequence[str] | None = None) -> int:
 
             from tillkeeper.card_gateway import from_environment
 
-            uvicorn.run(from_environment(), host=args.host, port=args.port, access_log=False)
+            app = from_environment()
+            uvicorn.run(app, host=args.host, port=args.port, access_log=False, log_config=SETUP)
             return 0
         elif args.command == "serve":
             module = "tillkeeper.service"
