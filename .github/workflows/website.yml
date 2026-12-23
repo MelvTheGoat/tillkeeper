@@ -45,6 +45,8 @@ jobs:
           node-version: 24
       - run: npm ci --no-fund --no-audit && npm run plain
         working-directory: web
+        env:
+          SITE_ADDRESS: https://${{ github.repository_owner }}.github.io
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: web/out

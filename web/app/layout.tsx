@@ -8,11 +8,27 @@ import { Nav } from "../components/Nav.tsx";
 import { SOURCE } from "../lib/links.ts";
 import { BASE, HAS_SERVER } from "../lib/plain.ts";
 import { POLICY } from "../lib/policy.ts";
+import { SITE } from "../lib/site.ts";
 
 export const metadata: Metadata = {
   title: { default: "Tillkeeper: a check before your AI agent pays", template: "%s · Tillkeeper" },
   description:
     "Tillkeeper checks each payment of an AI agent before the money moves, and says allow, hold or block, with reasons.",
+  metadataBase: SITE,
+  alternates: { canonical: SITE && "./" }, // The address of the page itself.
+  openGraph: {
+    siteName: "Tillkeeper",
+    type: "website",
+    locale: "en",
+    // Drawn by test/pictures.ts.
+    images: SITE && {
+      url: "/link.png",
+      width: 1200,
+      height: 630,
+      alt: "Tillkeeper. A check before your AI agent pays. Allow, hold or block, with reasons.",
+    },
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {
@@ -47,6 +63,7 @@ export default function Layout({ children }: { children: ReactNode }) {
             <span>Test money only. Nothing here can spend real money.</span>
             <a href={SOURCE}>Source code</a>
             <Link href="/docs/glossary">Glossary</Link>
+            <Link href="/docs/privacy">Privacy</Link>
             <a href={`${BASE}/llms.txt`}>llms.txt, for AI tools</a>
           </div>
         </footer>

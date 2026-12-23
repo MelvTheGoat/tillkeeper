@@ -4,7 +4,10 @@ import { readPage, slugs } from "../../lib/docs.ts";
 import { SOURCE } from "../../lib/links.ts";
 import { BASE } from "../../lib/plain.ts";
 
-export const metadata: Metadata = { title: "Docs" };
+export const metadata: Metadata = {
+  title: "Docs",
+  description: "How to start Tillkeeper, connect an agent to it, and run it, and how it works.",
+};
 
 export default function Docs() {
   const decisions = slugs().filter((slug) => slug.startsWith("decisions/"));

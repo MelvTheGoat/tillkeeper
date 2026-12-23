@@ -41,12 +41,13 @@ A workflow, [`website.yml`](../.github/workflows/website.yml), publishes them on
 
 ## For your own Tillkeeper
 
-The website needs one setting: `TILLKEEPER_URL`, the address of your service. Then people log in with the owner, name and password that you made with [`make owner`](service.md#create-your-own-owner).
+The website needs only one setting: `TILLKEEPER_URL`, the address of your service. Then people log in with the owner, name and password that you made with [`make owner`](service.md#create-your-own-owner).
 
 | Setting | What it is |
 |---|---|
 | `TILLKEEPER_URL` | The address of the Tillkeeper API |
 | `PLAYGROUND_URL` | The address of the demo agents. Leave it empty for your own Tillkeeper |
+| `SITE_ADDRESS` | The address of the website, such as `https://example.com`. Set it while you build. Search engines and chat apps need it to show a link and its picture |
 | `VISITOR_ADDRESS_HEADER` | The header in which your host puts the visitor's internet address. Only for the demo |
 
 Serve it over HTTPS. The part of your setup that ends HTTPS must set the header `X-Forwarded-Proto`. Then the browser sends the session over HTTPS only.
@@ -58,7 +59,7 @@ Agents, sellers and visitors write some of the text on these pages. So we treat 
 - **Text stays text.** No page turns it into HTML or a link. Signs that are invisible, or that turn text around, show up as a mark.
 - **Only our own scripts run.** On each page with such text, the browser runs only scripts that carry a random number, new for each visit.
 - **The session is out of reach.** It is in a cookie that no script can read and that other websites cannot send. The website's server talks to the API, never the browser.
-- **Nothing from others.** Fonts and scripts come from the same place as the pages. There is no tracking. GitHub Pages [stores the internet addresses of visitors](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection), and we do not see them.
+- **Nothing from others.** Fonts and scripts come from the same place as the pages. There is no tracking. [What is kept about visitors](privacy.md).
 
 [The tests](../web/test/browser.test.ts) check this in a real browser. They also look for pages that are too wide for a phone, and for problems for people who use a screen reader or who see less contrast.
 

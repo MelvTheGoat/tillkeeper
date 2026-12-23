@@ -10,6 +10,8 @@ import { check, launch, visitor } from "./visit.ts";
 
 const OUT = "out";
 const FOLDER = "/tillkeeper";
+/** What the Makefile gives as SITE_ADDRESS, and the folder. */
+const SITE = `https://tillkeeper.example${FOLDER}`;
 const TYPES: Record<string, string> = {
   ".css": "text/css",
   ".html": "text/html; charset=utf-8",
@@ -35,11 +37,10 @@ let server: Server;
 
 before(async () => {
   server = createServer((request, reply) => {
-    const file = fileFor(new URL(request.url ?? "", "http://here").pathname);
-    reply.writeHead(file ? 200 : 404, {
-      "Content-Type": TYPES[extname(file ?? "")] ?? "text/plain",
-    });
-    reply.end(file ? readFileSync(file) : "");
+    const found = fileFor(new URL(request.url ?? "", "http://here").pathname);
+    const file = found ?? join(OUT, "404.html");
+    reply.writeHead(found ? 200 : 404, { "Content-Type": TYPES[extname(file)] ?? "text/plain" });
+    reply.end(readFileSync(file));
   });
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
 });
@@ -63,6 +64,37 @@ test("every link on every page leads somewhere", () => {
     }
   }
   assert.ok(checked > 1000);
+});
+
+test("every page says what it is, and where", () => {
+  const seen = new Set<string>();
+  for (const page of pages) {
+    const html = readFileSync(join(OUT, page), "utf8");
+    const find = (pattern: RegExp) => pattern.exec(html)?.[1] ?? "";
+    const name = page.replace(/index\.html$/, "");
+    if (name.startsWith("_not-found") || name.startsWith("404")) continue;
+    assert.equal(find(/<link rel="canonical" href="([^"]*)"/), `${SITE}/${name}`);
+    const picture = find(/<meta property="og:image" content="([^"]*)"/);
+    assert.ok(picture.startsWith(`${SITE}/`) && existsSync(join(OUT, picture.slice(SITE.length))));
+    const about = find(/<meta name="description" content="([^"]*)"/);
+    assert.ok(about.length > 30 && !seen.has(about), `${page} says about itself: ${about}`);
+    seen.add(about);
+  }
+  const map = readFileSync(join(OUT, "sitemap.xml"), "utf8");
+  for (const [, address] of map.matchAll(/<loc>([^<]*)<\/loc>/g)) {
+    assert.ok(existsSync(join(OUT, (address ?? "").slice(SITE.length), "index.html")), address);
+  }
+});
+
+test("a wrong address gets a page of ours", async () => {
+  const browser = await launch();
+  const page = await browser.newPage();
+  const reply = await page.goto(`${addressOf(server)}${FOLDER}/break`);
+  assert.equal(reply?.status(), 404);
+  await page.getByRole("heading", { name: "This page does not exist" }).waitFor();
+  await page.getByRole("link", { name: "Go to the first page" }).click();
+  await page.waitForURL(`**${FOLDER}/`);
+  await browser.close();
 });
 
 test("nothing that needs a server is here", () => {

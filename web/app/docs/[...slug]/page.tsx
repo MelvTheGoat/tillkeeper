@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { readPage, slugs } from "../../../lib/docs.ts";
 import { SOURCE } from "../../../lib/links.ts";
 import { BASE } from "../../../lib/plain.ts";
+import { SITE } from "../../../lib/site.ts";
 
 type Props = { params: Promise<{ slug: string[] }> };
 
@@ -13,9 +14,14 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const slug = (await params).slug.join("/");
+  const { title, about } = readPage(slug);
   return {
-    title: readPage(slug).title,
-    alternates: { types: { "text/markdown": `${BASE}/docs/${slug}.md` } },
+    title,
+    description: about,
+    alternates: {
+      canonical: SITE && "./",
+      types: { "text/markdown": `${BASE}/docs/${slug}.md` },
+    },
   };
 }
 

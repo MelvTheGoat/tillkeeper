@@ -16,6 +16,7 @@
     "start": "next start",
     "check": "biome check . && next typegen && tsc --noEmit",
     "film": "node test/film.ts",
+    "pictures": "node test/pictures.ts",
     "test": "node --test \"test/*.test.ts\""
   },
   "dependencies": {

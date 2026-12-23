@@ -3,10 +3,14 @@ import { Form } from "../../components/Form.tsx";
 import { hasPlayground } from "../../lib/playground.ts";
 import { enterSandbox, logInWithForm } from "../(owner)/actions.ts";
 
-export const metadata: Metadata = { title: "Log in" };
+export const metadata: Metadata = {
+  title: "Log in",
+  description: "For owners of agents: answer held payments, set budgets and make keys.",
+};
 export const dynamic = "force-dynamic";
 
 export default function LogIn() {
+  const Title = hasPlayground() ? "h2" : "h1";
   return (
     <div className="wide login">
       {hasPlayground() && (
@@ -27,7 +31,7 @@ export default function LogIn() {
         </section>
       )}
       <section className="stack">
-        <h2>Log in to your own Tillkeeper</h2>
+        <Title>Log in to your own Tillkeeper</Title>
         <Form action={logInWithForm}>
           <label>
             Owner

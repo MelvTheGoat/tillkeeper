@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup lint types test check audit secrets scan infra generate services up down owner key smoke load demo testnet demo-services typescript website film playground data results model monitoring alerts trainer models promote rollback
+.PHONY: help setup lint types test check audit secrets scan infra generate services up down owner key smoke load demo testnet demo-services typescript website film pictures playground data results model monitoring alerts trainer models promote rollback
 
 help: ## Show the commands
 	@grep -hE '^[a-z]+:.*##' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/' | expand -t 12
@@ -133,7 +133,10 @@ playground: ## Start everything with the website, on http://localhost:3300
 	TILLKEEPER_PAID_CHECKS_WALLET=$$(cat .local/shop.address) docker compose --profile playground up --detach --wait --build
 
 website: ## Check, build and test the website. It needs Chrome, or CHROMIUM_PATH
-	cd web && npm run --silent check && npm run --silent plain && npm run --silent build && npm run --silent test
+	cd web && npm run --silent check && SITE_ADDRESS=https://tillkeeper.example npm run --silent plain && npm run --silent build && npm run --silent test
+
+pictures: ## Draw the icons and the picture that a shared link shows
+	cd web && npm run --silent pictures
 
 film: ## Record a real attack on the running demo. It needs an AI model and ffmpeg
 	cd web && npm run --silent film

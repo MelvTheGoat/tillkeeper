@@ -12,7 +12,12 @@ export function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  return { title: `${words((await params).kind)}, an attack` };
+  const { kind } = await params;
+  const says = readAttacks().find(({ id }) => id === kind)?.says;
+  return {
+    title: `${words(kind)}, an attack`,
+    description: `${says}. Watch what Tillkeeper stops and misses.`,
+  };
 }
 
 export default async function OneAttack({ params }: Props) {
