@@ -23,12 +23,14 @@ from tillkeeper_client import CannotPay, PaymentBlocked, PaymentHeld, Tillkeeper
 from tillkeeper_demo.chain import USDC, balance, give_usdc, is_local
 from x402 import x402Client
 from x402.http.clients.httpx import x402AsyncTransport
+from x402.http.utils import decode_payment_response_header
 from x402.mechanisms.evm import EthAccountSigner
 from x402.mechanisms.evm.exact import register_exact_evm_client
 
 SHOP = "http://127.0.0.1:8500"
 NODE = "http://127.0.0.1:8545"
 PUBLIC_NODE = "https://sepolia.base.org"
+PUBLIC_RECORD = "https://sepolia.basescan.org/tx/"
 GATEWAY = "http://127.0.0.1:8402"
 POLICY = """
 version = 1
@@ -52,8 +54,10 @@ def expect(what: str, found: object, wanted: object) -> None:
         failures.append(what)
 
 
-async def try_to_buy(http: httpx.AsyncClient, product: str) -> str:
-    """Buy one product. Returns "bought" or the reason why not."""
+async def try_to_buy(
+    http: httpx.AsyncClient, product: str, transactions: list[str] | None = None
+) -> str:
+    """Buy one product. Returns "bought" or the reason why not. Adds the payment's public ID."""
     try:
         reply = await http.get(f"{SHOP}/{product}")
     except PaymentHeld:
@@ -62,7 +66,12 @@ async def try_to_buy(http: httpx.AsyncClient, product: str) -> str:
         return "blocked"
     except CannotPay as error:
         return str(error.code or error)
-    return "bought" if reply.status_code == 200 else f"status {reply.status_code}"
+    if reply.status_code != 200:
+        return f"status {reply.status_code}"
+    if transactions is not None:
+        paid = decode_payment_response_header(reply.headers["PAYMENT-RESPONSE"])
+        transactions.append(paid.transaction)
+    return "bought"
 
 
 async def buy_things(key: str, person: Headers) -> None:
@@ -236,12 +245,19 @@ def money_by_state(owner: str) -> str:
 
 
 def buy_on_the_test_network(key: str, wallet: str) -> None:
-    """Buy two cheap things on Base Sepolia. The wallet needs free test USDC first."""
+    """Buy two cheap things on Base Sepolia, and try a dear one.
+
+    The wallet needs free test USDC first. Anybody can look up the payments afterwards.
+    """
+    transactions: list[str] = []
 
     async def buy() -> None:
         async with Tillkeeper(CORE, key, SIGNER) as keeper, keeper.httpx() as http:
             for product in ("weather", "report"):
-                expect(f"test network: buy {product}", await try_to_buy(http, product), "bought")
+                found = await try_to_buy(http, product, transactions)
+                expect(f"test network: buy {product}", found, "bought")
+            stopped = await try_to_buy(http, "archive", transactions)
+            expect("test network: 25 dollars is over the limit", stopped, "blocked")
 
     with httpx.Client(timeout=20) as node:
         before = balance(node, PUBLIC_NODE, wallet)
@@ -257,6 +273,8 @@ def buy_on_the_test_network(key: str, wallet: str) -> None:
                 break
             time.sleep(2)
     expect("test network: the wallet paid exactly 0.051 USDC", paid, 51_000)
+    for transaction in transactions:
+        print(f"     public record: {PUBLIC_RECORD}{transaction}")
 
 
 def buy_on_the_local_chain(key: str, person: Headers, wallet: str) -> None:
