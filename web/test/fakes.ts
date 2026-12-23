@@ -45,6 +45,8 @@ export function fakeKeeper() {
   const refused = { error: { message: "This key or session is not valid.", fields: [] } };
   return serve(({ method, path, key }) => {
     if (path === "/v1/login") return { body: { session_key: SESSION } };
+    // What a load balancer says if the API is gone.
+    if (key === "Bearer gone") return { status: 502, body: "Bad gateway" };
     if (key !== `Bearer ${SESSION}`) return { status: 401, body: refused };
     if (method === "GET" && path in saved) return { body: saved[path] };
     if (path === "/v1/policy") {

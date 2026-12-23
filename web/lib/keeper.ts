@@ -11,6 +11,7 @@ import type { ErrorReply } from "./api.ts";
 
 const COOKIE = "tillkeeper_session";
 const HOURS = 12;
+const NO_ANSWER = "Tillkeeper does not answer. Look if your change is there before you try again.";
 
 export class KeeperError extends Error {
   readonly status: number;
@@ -19,10 +20,6 @@ export class KeeperError extends Error {
     super(message);
     this.status = status;
   }
-}
-
-export async function isLoggedIn(): Promise<boolean> {
-  return (await cookies()).has(COOKIE);
 }
 
 export async function keepSession(key: string): Promise<void> {
@@ -65,12 +62,14 @@ async function send(path: string, method: string, body?: unknown, more?: Record<
       signal: AbortSignal.timeout(10_000),
     });
   } catch {
-    throw new KeeperError("Tillkeeper does not answer. Nothing was changed. Please try again.");
+    throw new KeeperError(NO_ANSWER);
   }
 }
 
 async function read<T>(reply: Response): Promise<T> {
   if (reply.ok) return (reply.status === 204 ? undefined : await reply.json()) as T;
-  const { error } = (await reply.json()) as ErrorReply;
-  throw new KeeperError([error.message, ...error.fields].join(" "));
+  // Something between us and the API, such as a load balancer, may answer in its own way.
+  const said = (await reply.json().catch(() => null)) as Partial<ErrorReply> | null;
+  if (!said?.error) throw new KeeperError(NO_ANSWER);
+  throw new KeeperError([said.error.message, ...said.error.fields].join(" "));
 }

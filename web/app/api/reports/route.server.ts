@@ -13,11 +13,8 @@ export async function POST(request: Request) {
   if (!request.headers.get("content-type")?.startsWith("application/json")) {
     return answer("Send JSON.", 415);
   }
-  if (Number(request.headers.get("content-length") ?? Number.NaN) > MOST_BYTES) {
-    return answer("This file is too large.", 413);
-  }
-  const text = await request.text();
-  if (text.length > MOST_BYTES) return answer("This file is too large.", 413);
+  const text = await readUpTo(MOST_BYTES, request);
+  if (text === null) return answer("This file is too large.", 413);
   try {
     const report = await play("/reports", JSON.parse(text), SECONDS);
     return Response.json(report, { headers: { "Cache-Control": "no-store" } });
@@ -26,4 +23,17 @@ export async function POST(request: Request) {
     if (error instanceof KeeperError) return answer(error.message, 400);
     throw error;
   }
+}
+
+/** Read the body, and stop as soon as it is too large. The sender may lie about the size. */
+async function readUpTo(most: number, request: Request): Promise<string | null> {
+  if (Number(request.headers.get("content-length")) > most) return null;
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  for await (const part of request.body ?? []) {
+    size += part.length;
+    if (size > most) return null;
+    parts.push(part);
+  }
+  return Buffer.concat(parts).toString("utf8");
 }

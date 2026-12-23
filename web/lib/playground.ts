@@ -27,8 +27,8 @@ export async function play<T>(path: string, body?: unknown, seconds = 20): Promi
   } catch {
     throw new KeeperError("The demo agents do not answer. Please try again later.");
   }
-  const data = await reply.json();
-  if (!reply.ok) throw new KeeperError(String(data.message ?? "That did not work."));
+  const data = await reply.json().catch(() => null);
+  if (!reply.ok || !data) throw new KeeperError(String(data?.message ?? "That did not work."));
   return data as T;
 }
 

@@ -233,6 +233,42 @@ test("other websites cannot use our visitors to write reports", async () => {
   assert.equal(reply.status, 415);
 });
 
+test("a large file is refused before all of it is read", async () => {
+  let sent = 0;
+  const endless = new ReadableStream({
+    pull(to) {
+      sent += 1;
+      to.enqueue(new Uint8Array(100_000));
+    },
+  });
+  const reply = await fetch(`${SITE}/api/reports`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: endless,
+    duplex: "half",
+  } as RequestInit).catch(() => null); // The server may hang up while we still send.
+  assert.ok(reply === null || reply.status === 413);
+  assert.ok(sent < 200, `${sent} parts were sent`);
+});
+
+test("a wrong address and a missing API get a page of ours", async () => {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  const wrong = await page.goto(`${SITE}/nope`);
+  assert.equal(wrong?.status(), 404);
+  await page.getByRole("heading", { name: "This page does not exist" }).waitFor();
+  await context.addCookies([{ name: "tillkeeper_session", value: "gone", url: SITE }]);
+  await page.goto(`${SITE}/approvals`);
+  await page.getByRole("heading", { name: "This page cannot be shown now" }).waitFor();
+  await page.getByRole("button", { name: "Try again" }).waitFor();
+  await context.close();
+});
+
+test("search engines leave the pages for owners alone", async () => {
+  const rules = await (await fetch(`${SITE}/robots.txt`)).text();
+  for (const path of OWNER_PAGES) assert.ok(rules.includes(`Disallow: ${path}\n`), path);
+});
+
 test("only scripts of our own can run next to somebody else's text", async () => {
   const seen = new Set<string>();
   for (const path of ["/login", "/break", "/your-data"]) {
