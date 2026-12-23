@@ -43,6 +43,7 @@
       "enum": [
         "invalid_request",
         "too_large",
+        "too_slow",
         "not_logged_in",
         "payment_needed",
         "not_allowed",

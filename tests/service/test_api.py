@@ -257,6 +257,23 @@ async def test_a_large_request_is_refused_before_all_of_it_is_read(api: Api) -> 
         assert sent <= LARGEST_BODY + 200_000
 
 
+async def test_a_request_that_does_not_arrive_in_time_is_refused(
+    api: Api, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("tillkeeper.limit_body.SECONDS", 0.05)
+    asked = 0
+
+    async def stuck() -> AsyncIterator[bytes]:
+        nonlocal asked
+        asked += 1
+        yield b"{"
+        await asyncio.sleep(60)
+
+    reply = await api.http.post("/v1/login", content=stuck())
+    assert (reply.status_code, error_of(reply), asked) == (408, ErrorCode.TOO_SLOW, 1)
+    assert reply.headers["connection"] == "close"
+
+
 async def test_a_key_that_asks_too_often_is_slowed_down(api: Api) -> None:
     replies = [await api.http.get("/v1/budget", headers=api.agent) for _ in range(21)]
     assert [r.status_code for r in replies] == [200] * 20 + [429]

@@ -12,6 +12,7 @@ class ErrorCode(StrEnum):
 
     INVALID_REQUEST = "invalid_request"
     TOO_LARGE = "too_large"
+    TOO_SLOW = "too_slow"
     NOT_LOGGED_IN = "not_logged_in"
     PAYMENT_NEEDED = "payment_needed"
     NOT_ALLOWED = "not_allowed"
@@ -45,6 +46,9 @@ ERRORS: dict[ErrorCode, ErrorInfo] = {
         422, "The request is not in the right format.", "Fix the fields listed and send it again."
     ),
     ErrorCode.TOO_LARGE: ErrorInfo(413, "The request is too large.", "Send a smaller one."),
+    ErrorCode.TOO_SLOW: ErrorInfo(
+        408, "The request took too long to arrive.", "Send it again.", retry=True
+    ),
     ErrorCode.NOT_LOGGED_IN: ErrorInfo(
         401, "The key is missing or not valid.", "Send a valid key in the Authorization header."
     ),

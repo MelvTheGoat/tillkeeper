@@ -65,6 +65,16 @@
               }
             }
           },
+          "408": {
+            "description": "too_slow",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "409": {
             "description": "retry_key_reused, already_answered, token_used",
             "content": {
@@ -209,6 +219,16 @@
               }
             }
           },
+          "408": {
+            "description": "too_slow",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "409": {
             "description": "retry_key_reused, already_answered, token_used",
             "content": {
@@ -335,6 +355,16 @@
           },
           "404": {
             "description": "not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "too_slow",
             "content": {
               "application/json": {
                 "schema": {
@@ -472,6 +502,16 @@
           },
           "404": {
             "description": "not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "too_slow",
             "content": {
               "application/json": {
                 "schema": {
@@ -621,6 +661,16 @@
               }
             }
           },
+          "408": {
+            "description": "too_slow",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "409": {
             "description": "retry_key_reused, already_answered, token_used",
             "content": {
@@ -735,6 +785,16 @@
           },
           "404": {
             "description": "not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "too_slow",
             "content": {
               "application/json": {
                 "schema": {
@@ -884,6 +944,16 @@
               }
             }
           },
+          "408": {
+            "description": "too_slow",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "409": {
             "description": "retry_key_reused, already_answered, token_used",
             "content": {
@@ -1012,6 +1082,16 @@
           },
           "404": {
             "description": "not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "too_slow",
             "content": {
               "application/json": {
                 "schema": {
@@ -1152,6 +1232,16 @@
               }
             }
           },
+          "408": {
+            "description": "too_slow",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "409": {
             "description": "retry_key_reused, already_answered, token_used",
             "content": {
@@ -1259,6 +1349,16 @@
           },
           "404": {
             "description": "not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "too_slow",
             "content": {
               "application/json": {
                 "schema": {
@@ -1385,6 +1485,16 @@
           },
           "404": {
             "description": "not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "too_slow",
             "content": {
               "application/json": {
                 "schema": {
@@ -1533,6 +1643,16 @@
               }
             }
           },
+          "408": {
+            "description": "too_slow",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "409": {
             "description": "retry_key_reused, already_answered, token_used",
             "content": {
@@ -1651,6 +1771,16 @@
           },
           "404": {
             "description": "not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "too_slow",
             "content": {
               "application/json": {
                 "schema": {
@@ -1803,6 +1933,16 @@
               }
             }
           },
+          "408": {
+            "description": "too_slow",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "409": {
             "description": "retry_key_reused, already_answered, token_used",
             "content": {
@@ -1921,6 +2061,16 @@
           },
           "404": {
             "description": "not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "too_slow",
             "content": {
               "application/json": {
                 "schema": {
@@ -2066,6 +2216,16 @@
               }
             }
           },
+          "408": {
+            "description": "too_slow",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "409": {
             "description": "retry_key_reused, already_answered, token_used",
             "content": {
@@ -2180,6 +2340,16 @@
           },
           "404": {
             "description": "not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "too_slow",
             "content": {
               "application/json": {
                 "schema": {
@@ -2318,6 +2488,16 @@
               }
             }
           },
+          "408": {
+            "description": "too_slow",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "409": {
             "description": "retry_key_reused, already_answered, token_used",
             "content": {
@@ -2436,6 +2616,16 @@
           },
           "404": {
             "description": "not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "too_slow",
             "content": {
               "application/json": {
                 "schema": {
@@ -2567,6 +2757,16 @@
               }
             }
           },
+          "408": {
+            "description": "too_slow",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "409": {
             "description": "retry_key_reused, already_answered, token_used",
             "content": {
@@ -2684,6 +2884,16 @@
           },
           "404": {
             "description": "not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "too_slow",
             "content": {
               "application/json": {
                 "schema": {
@@ -2832,6 +3042,16 @@
               }
             }
           },
+          "408": {
+            "description": "too_slow",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "409": {
             "description": "retry_key_reused, already_answered, token_used",
             "content": {
@@ -2950,6 +3170,16 @@
           },
           "404": {
             "description": "not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "too_slow",
             "content": {
               "application/json": {
                 "schema": {
@@ -3088,6 +3318,16 @@
               }
             }
           },
+          "408": {
+            "description": "too_slow",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "409": {
             "description": "retry_key_reused, already_answered, token_used",
             "content": {
@@ -3207,6 +3447,16 @@
           },
           "404": {
             "description": "not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "too_slow",
             "content": {
               "application/json": {
                 "schema": {
@@ -3347,6 +3597,16 @@
               }
             }
           },
+          "408": {
+            "description": "too_slow",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "409": {
             "description": "retry_key_reused, already_answered, token_used",
             "content": {
@@ -3466,6 +3726,16 @@
           },
           "404": {
             "description": "not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "too_slow",
             "content": {
               "application/json": {
                 "schema": {
@@ -3598,6 +3868,16 @@
           },
           "404": {
             "description": "not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "too_slow",
             "content": {
               "application/json": {
                 "schema": {
@@ -4099,6 +4379,7 @@
         "enum": [
           "invalid_request",
           "too_large",
+          "too_slow",
           "not_logged_in",
           "payment_needed",
           "not_allowed",

@@ -141,6 +141,7 @@ async def test_a_wrong_command_ends_with_2(capsys: pytest.CaptureFixture[str]) -
 
 def test_every_error_code_says_whether_to_try_again() -> None:
     assert {code.value for code, info in ERRORS.items() if info.retry} == {
+        "too_slow",
         "too_many_requests",
         "internal_error",
         "unavailable",

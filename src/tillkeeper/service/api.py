@@ -519,7 +519,7 @@ def make_app(settings: Settings | None = None) -> FastAPI:
             "model": ErrorResponse,
             "description": ", ".join(c.value for c, i in ERRORS.items() if i.status == status),
         }
-        for status in (401, 402, 403, 404, 409, 413, 422, 429, 500, 503)
+        for status in (401, 402, 403, 404, 408, 409, 413, 422, 429, 500, 503)
     }
     app = FastAPI(
         title="Tillkeeper",
