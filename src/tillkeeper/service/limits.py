@@ -2,6 +2,7 @@
 
 import time
 from collections.abc import Callable
+from contextlib import suppress
 
 from redis.asyncio import Redis
 from redis.exceptions import RedisError
@@ -12,6 +13,10 @@ LOGINS_PER_MINUTE = 5
 """For one person."""
 ALL_LOGINS_PER_MINUTE = 120
 """For everybody together. A password takes about 0.1 seconds of a processor core to check."""
+PERSON_PER_MINUTE = 600
+"""For one person. The page with held payments asks about 40 times a minute."""
+POLICIES_PER_HOUR = 60
+"""For one owner. We keep every version of a policy, so without a limit they could fill the disk."""
 FORECASTS_PER_MINUTE = 10
 """One forecast costs as much computer time as dozens of checks."""
 
@@ -42,12 +47,20 @@ class RateLimits:
 
     async def for_agent(self, key_id: str) -> None:
         """Limit one agent key. If Redis is down, carry on: the budgets still hold."""
-        try:
-            count = await self._count(f"key:{key_id}", 1)
-        except RedisError:
-            return
-        if count > self._checks_per_second:
-            raise TillkeeperError(ErrorCode.TOO_MANY_REQUESTS)
+        await self._if_we_can_count(f"key:{key_id}", 1, self._checks_per_second)
+
+    async def for_person(self, owner: str, name: str) -> None:
+        """Limit one person. If Redis is down, carry on: they may need to stop something."""
+        await self._if_we_can_count(f"person:{owner}:{name}", 60, PERSON_PER_MINUTE)
+
+    async def for_policy(self, owner: str) -> None:
+        """Limit new policies. If Redis is down, carry on: a lower limit may be urgent."""
+        await self._if_we_can_count(f"policy:{owner}", 3600, POLICIES_PER_HOUR)
+
+    async def _if_we_can_count(self, name: str, seconds: int, most: int) -> None:
+        with suppress(RedisError):
+            if await self._count(name, seconds) > most:
+                raise TillkeeperError(ErrorCode.TOO_MANY_REQUESTS)
 
     async def for_strangers(self) -> None:
         """Limit all callers without an account together. If Redis is down, refuse them."""

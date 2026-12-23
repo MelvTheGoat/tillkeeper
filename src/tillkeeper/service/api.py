@@ -119,12 +119,14 @@ async def agent_only(request: Request) -> AgentCaller:
 
 async def person_only(request: Request) -> PersonCaller:
     """Accept only a person's login. An agent's valid key is told that it may not do this."""
-    key = _key(request)
-    async with get_service(request).pool.acquire() as connection:
+    key, service = _key(request), get_service(request)
+    async with service.pool.acquire() as connection:
         if key.startswith(f"{login.AGENT_PREFIX}_"):
             await login.read_agent(connection, key)
             raise TillkeeperError(ErrorCode.NOT_ALLOWED)
-        return await login.read_person(connection, key)
+        person = await login.read_person(connection, key)
+    await service.limits.for_person(person.owner, person.name)
+    return person
 
 
 async def anyone(request: Request) -> AgentCaller | PersonCaller:
@@ -362,6 +364,7 @@ async def get_policy(service: ServiceArg, person: Person) -> PolicyReply:
 @people.put("/policy")
 async def set_policy(service: ServiceArg, person: Person, body: PolicyBody) -> PolicyReply:
     """Replace the policy. It applies to the next check."""
+    await service.limits.for_policy(person.owner)
     version = await service.owner.set_policy(person, body.text)
     return PolicyReply(version=version, text=body.text)
 

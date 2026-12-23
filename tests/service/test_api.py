@@ -262,6 +262,32 @@ async def test_a_key_that_asks_too_often_is_slowed_down(api: Api) -> None:
     assert [r.status_code for r in replies] == [200] * 20 + [429]
 
 
+async def test_a_person_who_asks_too_often_is_slowed_down(
+    api: Api, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("tillkeeper.service.limits.PERSON_PER_MINUTE", 5)
+    replies = [await api.http.get("/v1/holds", headers=api.person) for _ in range(6)]
+    # The person of this test has made a key, and that counts too.
+    assert [r.status_code for r in replies] == [200] * 4 + [429] * 2
+
+
+async def test_nobody_can_fill_the_disk_with_policies(
+    api: Api, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("tillkeeper.service.limits.POLICIES_PER_HOUR", 2)
+    for expected in (200, 200, 429):
+        reply = await api.http.put("/v1/policy", json={"text": POLICY}, headers=api.person)
+        assert reply.status_code == expected
+
+
+async def test_a_person_can_stop_an_agent_without_redis(api: Api) -> None:
+    nobody: Redis = Redis.from_url("redis://127.0.0.1:1")
+    api.app.state.service = replace(api.app.state.service, limits=RateLimits(nobody, 1))
+    stopped = await api.http.post("/v1/stops", json={"kind": "all"}, headers=api.person)
+    assert stopped.status_code == 204
+    await nobody.aclose()
+
+
 async def test_without_redis_checks_go_on_and_logins_stop(api: Api, pay: Pay) -> None:
     nobody: Redis = Redis.from_url("redis://127.0.0.1:1")
     api.app.state.service = replace(api.app.state.service, limits=RateLimits(nobody, 1))

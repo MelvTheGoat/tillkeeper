@@ -2,7 +2,7 @@
 
 [The simulator page](simulator.md) lists the attacks that Tillkeeper looks for in payments. This page is about attacks on Tillkeeper: how somebody could get around it, break into it or teach it something false. For each one it says what we do, and **what is left**.
 
-We last went through it on 22 December 2026. Nobody from outside has reviewed Tillkeeper yet.
+We last went through it on 23 December 2026. Nobody from outside has reviewed Tillkeeper yet.
 
 ## What we protect
 
@@ -69,9 +69,9 @@ The last line matters most. The page about budgets on the website shows the most
 
 | Attack | What stops it | What is left |
 |---|---|---|
-| Guessing a password | 5 tries a minute for each person, 120 for everybody together, and a slow hash | Weak passwords. There is no second factor yet |
+| Guessing a password | 5 tries a minute for each person, 120 for everybody together, and a slow hash | Weak passwords. There is no second factor yet. Somebody who knows your name can use up your tries, and then you cannot log in. If you are logged in already, you stay so |
 | Slowing us down with logins | Passwords are checked beside the payments, never before them | Somebody can use up the 120 tries, and then nobody can log in for a while. Payments go on |
-| Slowing us down with large or many requests | At most 1 MB for each request, and a limit for each key | A flood from many computers. Put a service in front of it that stops those |
+| Slowing us down with large or many requests | At most 1 MB for each request, and a limit for each key, each person and each owner's new policies | A flood from many computers. Put a service in front of it that stops those |
 | Stealing keys from our database | We keep only hashes of keys and passwords | A stolen copy still shows tasks, payees and amounts |
 | Using a stolen agent key | It can check, report and read, and nothing more. The model looks for strange times, speeds and places | Until somebody revokes it, it can ask for payments within the limits |
 | Making our server call an internal address, with a webhook | We call only public addresses over HTTPS, and look at the address again when we connect | Nothing that we know of |
@@ -102,6 +102,8 @@ The first three lines are why the wallet should hold little. The signer cannot k
 
 | Date | Found | Now |
 |---|---|---|
+| 23 December 2026 | A logged-in person could send any number of requests, and fill the disk with new policies | At most 600 a minute, and 60 policies an hour |
+| 23 December 2026 | Text with a character that Postgres cannot store ended in an internal error. Nothing was paid | A clear error that names the field |
 | 22 December 2026 | One owner could pay from the wallet of another, because the signer did not look at the owner in the token | The signer knows its owners. It does not start without them |
 | 22 December 2026 | The size of a request was checked only after all of it was read | Refused as soon as it is too large |
 | 22 December 2026 | Many logins at once could hold up payment checks | Passwords are checked beside them, with a limit for all logins together |
