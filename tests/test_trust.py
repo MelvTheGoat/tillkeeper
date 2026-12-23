@@ -19,14 +19,16 @@ BASE = {
     "network": "eip155:84532",
 }
 UNITS = st.integers(1, 10**12)
+TEXT = st.text(st.characters(exclude_characters="\0", exclude_categories=["Cs"]), max_size=50)
+"""All text that a request may have. The API refuses the one character that is left out."""
 CLAIMS = st.fixed_dictionaries(
     {},
     optional={
-        "task": st.text(max_size=50),
+        "task": TEXT,
         "quoted_amount": st.just(0) | UNITS,
-        "payee_name": st.text(max_size=50),
+        "payee_name": TEXT,
         "payee_source": st.sampled_from(PayeeSource),
-        "note": st.text(max_size=50),
+        "note": TEXT,
     },
 )
 # Any function at all from a request to a score, however strange.

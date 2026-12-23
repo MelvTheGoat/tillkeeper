@@ -4,6 +4,9 @@ import re
 from datetime import datetime
 from decimal import Decimal
 from enum import StrEnum
+from typing import Annotated
+
+from pydantic import Field
 
 from tillkeeper.contracts import (
     Budget,
@@ -12,7 +15,7 @@ from tillkeeper.contracts import (
     TillkeeperError,
     read_policy,
 )
-from tillkeeper.contracts.types import Contract
+from tillkeeper.contracts.types import NO_NUL, Contract
 from tillkeeper.service import budget, login
 from tillkeeper.service.checks import load_policy
 from tillkeeper.service.db import Connection, Pool, log_event
@@ -34,7 +37,7 @@ class Stop(Contract):
     """One stop switch that is on."""
 
     kind: StopKind
-    target: str = ""
+    target: Annotated[str, Field(max_length=256, pattern=NO_NUL)] = ""
 
 
 async def read_budget(pool: Pool, owner: str, agent: str) -> Budget:

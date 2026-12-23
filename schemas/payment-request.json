@@ -64,7 +64,7 @@
       "description": "Who gets the money: a wallet address or an account ID.",
       "maxLength": 256,
       "minLength": 1,
-      "pattern": "^\\S+$",
+      "pattern": "^[^\\s\\x00]+$",
       "title": "Payee",
       "trust": "subject",
       "type": "string"
@@ -74,6 +74,7 @@
         {
           "maxLength": 2048,
           "minLength": 1,
+          "pattern": "^[^\\x00]*$",
           "type": "string"
         },
         {
@@ -126,6 +127,7 @@
         {
           "maxLength": 65536,
           "minLength": 1,
+          "pattern": "^[^\\x00]*$",
           "type": "string"
         },
         {
@@ -141,6 +143,7 @@
       "anyOf": [
         {
           "maxLength": 4000,
+          "pattern": "^[^\\x00]*$",
           "type": "string"
         },
         {
@@ -171,6 +174,7 @@
       "anyOf": [
         {
           "maxLength": 4000,
+          "pattern": "^[^\\x00]*$",
           "type": "string"
         },
         {
@@ -192,6 +196,7 @@
       "anyOf": [
         {
           "maxLength": 4000,
+          "pattern": "^[^\\x00]*$",
           "type": "string"
         },
         {

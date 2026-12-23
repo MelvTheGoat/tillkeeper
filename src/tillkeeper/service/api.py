@@ -35,7 +35,7 @@ from tillkeeper.contracts import (
     TillkeeperError,
     not_in_format,
 )
-from tillkeeper.contracts.types import Contract, Name
+from tillkeeper.contracts.types import Contract, Name, PayeeId
 from tillkeeper.limit_body import LimitBody
 from tillkeeper.mcp_server import McpOverHttp
 from tillkeeper.service import allowance, login, reviews
@@ -138,7 +138,7 @@ Agent = Annotated[AgentCaller, Depends(agent_only)]
 Person = Annotated[PersonCaller, Depends(person_only)]
 Anyone = Annotated[AgentCaller | PersonCaller, Depends(anyone)]
 DecisionId = Annotated[str, Path(pattern=r"^dec_[0-9a-f]{24}$")]
-Payee = Annotated[str, Query(min_length=1, max_length=256, pattern=r"^\S+$")]
+Payee = Annotated[PayeeId, Query()]
 
 
 class LoginBody(Contract):

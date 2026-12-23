@@ -82,6 +82,12 @@ PositiveMoney = Annotated[Money, AfterValidator(lambda v: _more_than_zero(v))]
 Name = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9][A-Za-z0-9._:\-]{0,127}$")]
 """An ID that is safe to log and show."""
 
+NO_NUL = r"^[^\x00]*$"
+"""For any text. Honest text never has the character with the number 0. Postgres cannot store it."""
+
+PayeeId = Annotated[str, StringConstraints(min_length=1, max_length=256, pattern=r"^[^\s\x00]+$")]
+"""A wallet address or an account ID."""
+
 Currency = Annotated[str, StringConstraints(pattern=r"^[A-Z]{3}$")]
 Time = AwareDatetime
 Share = Annotated[float, Field(ge=0, le=1, allow_inf_nan=False)]

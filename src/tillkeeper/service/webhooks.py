@@ -27,7 +27,7 @@ import httpx
 from pydantic import Field
 
 from tillkeeper.contracts import ErrorCode, TillkeeperError
-from tillkeeper.contracts.types import Contract, Name, Time
+from tillkeeper.contracts.types import NO_NUL, Contract, Name, Time
 from tillkeeper.service.db import Connection, Pool, log_event
 from tillkeeper.service.login import PersonCaller
 from tillkeeper.service.metrics import ran
@@ -51,7 +51,7 @@ KEEP = timedelta(days=7)
 class WebhookBody(Contract):
     """Where to send the messages."""
 
-    url: Annotated[str, Field(min_length=1, max_length=2048)]
+    url: Annotated[str, Field(min_length=1, max_length=2048, pattern=NO_NUL)]
 
 
 class Webhook(Contract):

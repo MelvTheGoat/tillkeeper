@@ -294,6 +294,33 @@ async def test_an_error_names_the_field_and_never_repeats_the_value(api: Api, pa
     assert trick not in reply.text
 
 
+@pytest.mark.parametrize("field", ["task", "note", "payee", "payee_name", "resource", "mandate"])
+async def test_a_character_that_cannot_be_stored_is_refused(api: Api, pay: Pay, field: str) -> None:
+    """Postgres refuses the character with the number 0. A seller could put it into any text."""
+    # On this network, a payee can be any account ID.
+    bad = body(pay()) | {"network": "card", "asset": "USD", field: "a\0b"}
+    reply = await api.http.post("/v1/checks", json=bad, headers=api.agent)
+    assert error_of(reply) is ErrorCode.INVALID_REQUEST
+    assert [f.split(":")[0] for f in reply.json()["error"]["fields"]] == [field]
+
+
+@pytest.mark.parametrize(
+    ("method", "path", "sent"),
+    [
+        ("GET", "/v1/payees?payee=a%00b", None),
+        ("POST", "/v1/stops", {"kind": "agent", "target": "a\0b"}),
+        ("POST", "/v1/stops", {"kind": "agent", "target": "x" * 5000}),
+        ("POST", "/v1/webhooks", {"url": "https://owner.example/\0"}),
+        ("PUT", "/v1/policy", {"text": "a\0b"}),
+    ],
+)
+async def test_a_person_gets_a_clear_answer_to_text_that_cannot_be_stored(
+    api: Api, method: str, path: str, sent: Any
+) -> None:
+    reply = await api.http.request(method, path, json=sent, headers=api.person)
+    assert error_of(reply) is ErrorCode.INVALID_REQUEST
+
+
 async def test_unknown_pages_use_the_same_error_format(api: Api) -> None:
     assert error_of(await api.http.get("/nope")) is ErrorCode.NOT_FOUND
     assert (await api.http.get("/health")).json() == {"status": "ok", "sanctions_list": None}

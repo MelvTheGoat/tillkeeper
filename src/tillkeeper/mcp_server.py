@@ -11,7 +11,7 @@ import json
 from collections.abc import Awaitable, Callable
 from contextlib import AbstractAsyncContextManager, nullcontext
 from importlib.metadata import version
-from typing import Annotated, Any, Literal
+from typing import Any, Literal
 
 import httpx
 from mcp.server.lowlevel import Server
@@ -42,7 +42,7 @@ from tillkeeper.contracts import (
     PaymentRequest,
     SpendForecast,
 )
-from tillkeeper.contracts.types import Contract
+from tillkeeper.contracts.types import Contract, PayeeId
 from tillkeeper.remote import Refused, Remote
 
 INSTRUCTIONS = """\
@@ -68,9 +68,7 @@ class Outcome(DecisionId, OutcomeBody):
 class WhichPayee(Contract):
     """Which payee."""
 
-    payee: Annotated[str, Field(min_length=1, max_length=256, pattern=r"^\S+$")] = Field(
-        description="The wallet address or account ID that would get the money."
-    )
+    payee: PayeeId = Field(description="The wallet address or account ID that would get the money.")
 
 
 class Nothing(Contract):

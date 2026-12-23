@@ -6,7 +6,16 @@ from typing import Annotated, Literal, Self
 
 from pydantic import Field, JsonValue, StringConstraints, model_validator
 
-from tillkeeper.contracts.types import VERSION, Contract, Name, Quote, Time, Units
+from tillkeeper.contracts.types import (
+    NO_NUL,
+    VERSION,
+    Contract,
+    Name,
+    PayeeId,
+    Quote,
+    Time,
+    Units,
+)
 
 _EVM_ADDRESS = re.compile(r"0x[0-9a-fA-F]{40}")
 
@@ -34,7 +43,7 @@ class PayeeSource(StrEnum):
     UNKNOWN = "unknown"
 
 
-Text = Annotated[str, StringConstraints(max_length=4000)]
+Text = Annotated[str, StringConstraints(max_length=4000, pattern=NO_NUL)]
 _ID: dict[str, JsonValue] = {"trust": Role.IDENTITY.value}
 _SUBJECT: dict[str, JsonValue] = {"trust": Role.SUBJECT.value}
 _PROOF: dict[str, JsonValue] = {"trust": Role.PROOF.value}
@@ -58,13 +67,13 @@ class PaymentRequest(Contract):
         json_schema_extra=_ID,
     )
 
-    payee: Annotated[str, StringConstraints(min_length=1, max_length=256, pattern=r"^\S+$")] = (
-        Field(
-            description="Who gets the money: a wallet address or an account ID.",
-            json_schema_extra=_SUBJECT,
-        )
+    payee: PayeeId = Field(
+        description="Who gets the money: a wallet address or an account ID.",
+        json_schema_extra=_SUBJECT,
     )
-    resource: Annotated[str, StringConstraints(min_length=1, max_length=2048)] | None = Field(
+    resource: (
+        Annotated[str, StringConstraints(min_length=1, max_length=2048, pattern=NO_NUL)] | None
+    ) = Field(
         None,
         description="The web address or name of the thing being bought.",
         json_schema_extra=_SUBJECT,
@@ -86,7 +95,9 @@ class PaymentRequest(Contract):
         None, description="When the seller's offer ends.", json_schema_extra=_SUBJECT
     )
 
-    mandate: Annotated[str, StringConstraints(min_length=1, max_length=65536)] | None = Field(
+    mandate: (
+        Annotated[str, StringConstraints(min_length=1, max_length=65536, pattern=NO_NUL)] | None
+    ) = Field(
         None,
         description="A signed document that says what the agent may buy.",
         json_schema_extra=_PROOF,
