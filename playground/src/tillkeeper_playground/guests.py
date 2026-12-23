@@ -33,9 +33,9 @@ from tillkeeper.contracts import (
 )
 from tillkeeper.contracts.assets import BASE_SEPOLIA_USDC
 from tillkeeper.service import login
+from tillkeeper.service.accounts import create_owner, remove_owners
 from tillkeeper.service.db import Connection, Pool
 from tillkeeper.service.login import PersonCaller
-from tillkeeper.service.owner import create_owner
 from tillkeeper_playground.rig import past_of, remember, usual_days
 
 log = logging.getLogger("tillkeeper.playground")
@@ -85,45 +85,6 @@ asset = "0x036CbD53842c5426634e7929541eC2318f3dCF7e"
 [agents.shopping-bot]
 limits = {{ windows = [{{ hours = 24, amount = "5.00" }}] }}
 """
-
-
-_FIND_OLD = """
-CREATE TEMP TABLE gone ON COMMIT DROP AS SELECT owner FROM owners
-WHERE starts_with(owner, $1) AND created_at < clock_timestamp() - $2::interval
-"""
-_REMOVE = """
-DELETE FROM refunds
-    WHERE decision_id IN (SELECT decision_id FROM decisions JOIN gone USING (owner));
-DELETE FROM seen WHERE decision_id IN (SELECT decision_id FROM decisions JOIN gone USING (owner));
-DELETE FROM silent_answers
-    WHERE decision_id IN (SELECT decision_id FROM decisions JOIN gone USING (owner));
-DELETE FROM webhook_messages
-    WHERE webhook_id IN (SELECT webhook_id FROM webhooks JOIN gone USING (owner));
--- The log can only be added to. That protects owners from us and from each other. Nobody needs the
--- log of a sandbox, and a visitor may have written something in there.
-ALTER TABLE events DISABLE TRIGGER events_add_only;
-DELETE FROM events WHERE owner IN (SELECT owner FROM gone);
-ALTER TABLE events ENABLE TRIGGER events_add_only;
-DELETE FROM mandate_uses WHERE owner IN (SELECT owner FROM gone);
-DELETE FROM reviews WHERE owner IN (SELECT owner FROM gone);
-DELETE FROM review_days WHERE owner IN (SELECT owner FROM gone);
-DELETE FROM ledger WHERE owner IN (SELECT owner FROM gone);
-DELETE FROM decisions WHERE owner IN (SELECT owner FROM gone);
-DELETE FROM questions WHERE owner IN (SELECT owner FROM gone);
-DELETE FROM webhooks WHERE owner IN (SELECT owner FROM gone);
-DELETE FROM warnings WHERE owner IN (SELECT owner FROM gone);
-DELETE FROM forecast_checks WHERE owner IN (SELECT owner FROM gone);
-DELETE FROM agent_memory WHERE owner IN (SELECT owner FROM gone);
-DELETE FROM paid_payees WHERE owner IN (SELECT owner FROM gone);
-DELETE FROM paid_prices WHERE owner IN (SELECT owner FROM gone);
-DELETE FROM stops WHERE owner IN (SELECT owner FROM gone);
-DELETE FROM policies WHERE owner IN (SELECT owner FROM gone);
-DELETE FROM agent_keys WHERE owner IN (SELECT owner FROM gone);
-DELETE FROM sessions WHERE owner IN (SELECT owner FROM gone);
-DELETE FROM people WHERE owner IN (SELECT owner FROM gone);
-DELETE FROM owners WHERE owner IN (SELECT owner FROM gone);
-"""
-"""In an order in which nothing points to a row that is gone."""
 
 
 @dataclass(frozen=True)
@@ -196,11 +157,12 @@ class Guests:
     async def remove_old(self, keep: timedelta = KEEP) -> int:
         """Remove everything about sandboxes that are older than this. Returns how many."""
         async with self.pool.acquire() as connection, connection.transaction():
-            await connection.execute(_FIND_OLD, PREFIX, keep)
-            count = int(await connection.fetchval("SELECT count(*) FROM gone"))
-            if count:
-                await connection.execute(_REMOVE)
-        return count
+            old = await connection.fetch(
+                "SELECT owner FROM owners WHERE starts_with(owner, $1)"
+                " AND created_at < clock_timestamp() - $2::interval",
+                *(PREFIX, keep),
+            )
+            return await remove_owners(connection, [row["owner"] for row in old]) if old else 0
 
     def _start(self, work: Coroutine[None, None, None]) -> None:
         task = asyncio.create_task(work)

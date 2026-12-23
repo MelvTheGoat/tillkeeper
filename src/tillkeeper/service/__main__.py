@@ -6,14 +6,25 @@ import base64
 import logging
 import secrets
 import sys
+from collections.abc import AsyncIterator, Coroutine
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 import httpx
 import uvicorn
+from asyncpg import PostgresError
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from tillkeeper.contracts import TillkeeperError
 from tillkeeper.risk.model import load_model
+from tillkeeper.service.accounts import (
+    add_person,
+    check_name,
+    create_owner,
+    remove_owner,
+    remove_person,
+    set_password,
+)
 from tillkeeper.service.allowance import keep_collecting
 from tillkeeper.service.checks import Checks
 from tillkeeper.service.config import Settings, read_settings
@@ -29,7 +40,7 @@ from tillkeeper.service.models import (
     promote,
     roll_back,
 )
-from tillkeeper.service.owner import OwnerActions, create_owner
+from tillkeeper.service.owner import OwnerActions
 from tillkeeper.service.payees import load_facts
 from tillkeeper.service.refunds import keep_checking
 from tillkeeper.service.reviews import keep_picking
@@ -119,53 +130,74 @@ async def ask_the_signer(settings: Settings, pool: Pool) -> None:
             jobs.create_task(keep_checking(pool, signers, EvmChain(http, settings.nodes)))
 
 
-async def add_owner(owner: str, name: str, policy: str) -> None:
-    """Create an owner. The password comes from standard input, so it is never in a command."""
-    password = sys.stdin.readline().rstrip("\n")
-    text = sys.stdin.read() if policy == "-" else Path(policy).read_text(encoding="utf-8")
-    pool = await connect(read_settings().database_url, size=1)
-    await migrate(pool)
-    await create_owner(pool, owner, name, password, text)
-    await pool.close()
+async def change_accounts(args: argparse.Namespace) -> None:
+    """Add or remove owners and people. A password comes from standard input, never in a command."""
+    owner, name = args.owner, getattr(args, "name", "")
+    if args.command == "remove-owner" and not args.yes:
+        sys.exit(
+            f"This removes {owner} for good: people, keys, policies, payments and the log."
+            " Add --yes to do it."
+        )
+    password = "" if args.command.startswith("remove") else sys.stdin.readline().rstrip("\n")
+    async with database() as pool:
+        if args.command == "create-owner":
+            text = sys.stdin.read() if args.policy == "-" else Path(args.policy).read_text("utf-8")
+            await create_owner(pool, owner, name, password, text)
+            print(f"{name} can now log in for the new owner {owner}.")
+        elif args.command == "add-person":
+            await add_person(pool, owner, name, password)
+            print(f"{name} can now log in for {owner}.")
+        elif args.command == "set-password":
+            await set_password(pool, owner, name, password)
+            print(f"{name} has a new password, and is logged out everywhere.")
+        elif args.command == "remove-person":
+            await remove_person(pool, owner, name)
+            print(f"{name} can no longer log in for {owner}. Keys of agents still work.")
+        else:
+            await remove_owner(pool, owner)
+            print(f"Everything about {owner} is removed.")
 
 
 async def prepare(user: str | None) -> None:
     """Bring the tables up to date, and let a database user use them."""
-    pool = await connect(read_settings().database_url, size=1)
-    await migrate(pool)
-    if user:
-        await let_use(pool, user)
-    await pool.close()
+    async with database() as pool:
+        if user:
+            await let_use(pool, user)
     print("The tables are up to date.")
 
 
 async def add_key(owner: str, name: str, agent: str) -> None:
     """Make a key for an agent and print it. This is the only time that it is shown."""
-    pool = await connect(read_settings().database_url, size=1)
-    try:
-        _, key = await OwnerActions(pool).make_key(PersonCaller("", owner, name), agent)
-    except TillkeeperError as error:
-        sys.exit(f"No key was made: {error.response().error.message}")
-    finally:
-        await pool.close()
+    check_name("agent", agent)
+    async with database() as pool:
+        try:
+            _, key = await OwnerActions(pool).make_key(PersonCaller("", owner, name), agent)
+        except TillkeeperError as error:
+            sys.exit(f"Nothing was changed.\nowner: {error.response().error.message}")
     print(key)
 
 
 async def load_payees(path: Path) -> None:
     """Load what the public blockchain shows about payees."""
-    pool = await connect(read_settings().database_url, size=1)
-    await migrate(pool)
-    async with pool.acquire() as connection:
+    async with database() as pool, pool.acquire() as connection:
         count = await load_facts(connection, path)
-    await pool.close()
     print(f"Loaded facts about {count} payees.")
+
+
+@asynccontextmanager
+async def database() -> AsyncIterator[Pool]:
+    """Open the database for one command, with tables that are up to date."""
+    pool = await connect(read_settings().database_url, size=1)
+    try:
+        await migrate(pool)
+        yield pool
+    finally:
+        await pool.close()
 
 
 async def change_model(args: argparse.Namespace) -> None:
     """List the risk models, let a new one take over, or go back to the one before."""
-    pool = await connect(read_settings().database_url, size=1)
-    await migrate(pool)
-    try:
+    async with database() as pool:
         if args.command == "promote":
             for gate in await promote(pool, args.version, f"person:{args.name}"):
                 print(f"passed: {gate.name}. {gate.says}")
@@ -175,10 +207,23 @@ async def change_model(args: argparse.Namespace) -> None:
             async with pool.acquire() as connection:
                 for entry in await list_models(connection):
                     print(f"{'live' if entry.live else '    '}  {entry.version:20} {entry.state}")
+
+
+def once(work: Coroutine[None, None, None]) -> None:
+    """Run one command to its end. If it cannot work, say why in words and not with a traceback."""
+    try:
+        asyncio.run(work)
+    except TillkeeperError as error:
+        about = error.response().error
+        sys.exit("Nothing was changed.\n" + "\n".join(about.fields or (about.message,)))
     except NotReady as error:
         sys.exit(f"Nothing was changed.\n{error}")
-    finally:
-        await pool.close()
+    except PostgresError as error:
+        sys.exit(f"Nothing was changed. The database says: {error}")
+    except FileNotFoundError as error:
+        sys.exit(f"Nothing was changed. There is no file {error.filename}")
+    except OSError as error:
+        sys.exit(f"Nothing was changed. {error}")
 
 
 def main() -> None:
@@ -200,6 +245,17 @@ def main() -> None:
     owner.add_argument("owner")
     owner.add_argument("name")
     owner.add_argument("policy", help="a file, or - to read it after the password")
+    for command, does in (
+        ("add-person", "let one more person log in for an owner, with the password on stdin"),
+        ("set-password", "give a person the password on stdin, and end their sessions"),
+        ("remove-person", "let a person no longer log in"),
+    ):
+        person = commands.add_parser(command, help=does)
+        person.add_argument("owner")
+        person.add_argument("name")
+    gone = commands.add_parser("remove-owner", help="remove everything about an owner, for good")
+    gone.add_argument("owner")
+    gone.add_argument("--yes", action="store_true", help="do it")
     key = commands.add_parser("create-key", help="make a key for an agent and print it")
     key.add_argument("owner")
     key.add_argument("name", help="the person who asks for it, for the log")
@@ -232,17 +288,17 @@ def main() -> None:
     elif args.command == "worker":
         asyncio.run(work())
     elif args.command == "migrate":
-        asyncio.run(prepare(args.app_user))
+        once(prepare(args.app_user))
     elif args.command == "new-keys":
         new_keys(args.folder)
     elif args.command == "create-key":
-        asyncio.run(add_key(args.owner, args.name, args.agent))
+        once(add_key(args.owner, args.name, args.agent))
     elif args.command in ("models", "promote", "roll-back"):
-        asyncio.run(change_model(args))
+        once(change_model(args))
     elif args.command == "load-payees":
-        asyncio.run(load_payees(args.file))
+        once(load_payees(args.file))
     else:
-        asyncio.run(add_owner(args.owner, args.name, args.policy))
+        once(change_accounts(args))
 
 
 if __name__ == "__main__":

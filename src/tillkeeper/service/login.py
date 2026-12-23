@@ -18,6 +18,7 @@ from tillkeeper.service.db import Connection
 
 AGENT_PREFIX = "tka"
 PERSON_PREFIX = "tkh"
+LONGEST_PASSWORD = 256
 # Cost settings for scrypt, a slow hash that makes guessing passwords expensive.
 _N, _R, _P = 2**15, 8, 1
 
@@ -82,6 +83,7 @@ async def log_in(connection: Connection, owner: str, name: str, password: str) -
     fits = await asyncio.to_thread(password_matches, password, saved or _NOBODY)
     if not fits or saved is None:
         raise TillkeeperError(ErrorCode.NOT_LOGGED_IN)
+    await connection.execute("DELETE FROM sessions WHERE expires_at < clock_timestamp()")
     session_id, key, secret_hash = _new_secret(PERSON_PREFIX)
     await connection.execute(
         "INSERT INTO sessions VALUES ($1, $2, $3, $4, clock_timestamp() + $5)",

@@ -37,11 +37,11 @@ from x402.server import FacilitatorClient
 
 from tillkeeper.contracts import BASE_SEPOLIA
 from tillkeeper.risk.memory import AgentMemory
+from tillkeeper.service.accounts import create_owner
 from tillkeeper.service.api import make_app
 from tillkeeper.service.config import Settings
 from tillkeeper.service.db import Connection, Pool, connect, migrate
 from tillkeeper.service.login import PersonCaller, make_agent_key
-from tillkeeper.service.owner import create_owner
 from tillkeeper.service.risk import place_of
 
 OWNER, AGENT = "live", "shopping-bot"

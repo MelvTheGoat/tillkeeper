@@ -153,7 +153,7 @@ class LoginBody(Contract):
 
     owner: Name
     name: Name
-    password: Annotated[str, Field(max_length=256)]
+    password: Annotated[str, Field(max_length=login.LONGEST_PASSWORD)]
 
 
 class LoginReply(Contract):

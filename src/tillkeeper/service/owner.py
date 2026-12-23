@@ -187,16 +187,3 @@ class OwnerActions:
             actor=f"person:{person.name}",
             data={"key_id": key_id, "agent": agent},
         )
-
-
-async def create_owner(pool: Pool, owner: str, name: str, password: str, policy: str) -> None:
-    """Set up a new owner with one person and a first policy."""
-    if len(password) < 12:
-        raise TillkeeperError(ErrorCode.INVALID_REQUEST, "password: use at least 12 characters")
-    async with pool.acquire() as connection, connection.transaction():
-        now: datetime = await connection.fetchval("SELECT clock_timestamp()")
-        await connection.execute("INSERT INTO owners (owner) VALUES ($1)", owner)
-        await connection.execute(
-            "INSERT INTO people VALUES ($1, $2, $3)", owner, name, login.hash_password(password)
-        )
-        await add_policy(connection, owner, policy, f"person:{name}", now)

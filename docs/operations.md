@@ -84,6 +84,36 @@ uv run python -m tillkeeper.service migrate --app-user tillkeeper_service
 
 It brings the tables up to date and gives the second user its rights. The API and the worker start with the address of the second user.
 
+## People and passwords
+
+Only somebody who can run commands on the server can add people or change a password. There is no page for it yet. Each command reads the password from standard input, so that it never stands in a list of commands:
+
+```bash
+uv run python -m tillkeeper.service add-person acme bob < password.txt
+```
+
+| Command | What it does |
+|---|---|
+| `create-owner OWNER NAME POLICY` | Adds an owner with a first person and a policy file |
+| `add-person OWNER NAME` | Lets one more person log in |
+| `set-password OWNER NAME` | Gives a person a new password, and logs them out everywhere |
+| `remove-person OWNER NAME` | Lets a person no longer log in. The keys that they made for agents still work, so [revoke](service.md#the-api) those that should not |
+| `remove-owner OWNER --yes` | Removes an owner and everything about them |
+
+A password has 12 to 256 characters. Each change except the last one is in the event log.
+
+## What is kept, and for how long
+
+| What | How long |
+|---|---|
+| Decisions, payments, answers and the event log | Until you remove the owner. Secrets and personal data that we recognise in a text are hidden before we save it |
+| What each agent usually does | Until you remove the owner |
+| Every version of a policy | Until you remove the owner |
+| Logins | 12 hours |
+| Names and password hashes | Until you remove the person |
+
+Nothing older is deleted by itself, because you may need the past to explain a payment. `remove-owner` deletes it all, the event log too. So only the database user who owns the tables can do it, and backups keep a copy until they end. Stop all payments of that owner first, and wait a minute, until the last approval token has ended.
+
 ## One wallet for each owner
 
 One Tillkeeper can serve many owners. If each has a wallet of their own, start a signer for each, and put its owner into `SIGNER_OWNERS`. Then tell the worker which signer belongs to whom, in a file like this:

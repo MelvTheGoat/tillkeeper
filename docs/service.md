@@ -34,7 +34,9 @@ make owner
 
 It asks for a password and creates an owner called `me` with a person called `ada`, using [the example policy](../examples/policy.toml).
 
-Then make a key for its agent `research-bot`. It is shown only once:
+[How to add people or change a password](operations.md#people-and-passwords).
+
+Then make a key for the agent `research-bot`. It is shown only once:
 
 ```bash
 make key

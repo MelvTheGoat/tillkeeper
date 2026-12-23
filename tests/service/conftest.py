@@ -21,13 +21,14 @@ from redis.asyncio import Redis
 from tillkeeper.contracts import BASE_SEPOLIA, PaymentRequest
 from tillkeeper.contracts.assets import BASE_SEPOLIA_USDC
 from tillkeeper.risk.model import load_model
+from tillkeeper.service.accounts import create_owner
 from tillkeeper.service.api import make_app
 from tillkeeper.service.checks import Checks
 from tillkeeper.service.config import Settings
 from tillkeeper.service.db import Pool, connect, let_use, migrate
 from tillkeeper.service.limits import RateLimits
 from tillkeeper.service.login import AgentCaller, PersonCaller
-from tillkeeper.service.owner import OwnerActions, create_owner
+from tillkeeper.service.owner import OwnerActions
 
 DATABASE = os.environ.get(
     "TILLKEEPER_TEST_DATABASE_URL", "postgresql://postgres:local@127.0.0.1:25432"
