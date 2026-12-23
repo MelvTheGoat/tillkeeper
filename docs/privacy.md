@@ -1,6 +1,6 @@
 # Privacy
 
-What this website knows about you, and what Tillkeeper keeps when you run it yourself.
+What this website knows about you, what Tillkeeper keeps when you run it yourself, and what protects it.
 
 ## The public website
 
@@ -25,6 +25,26 @@ The person who runs it is responsible for it. This is what our code does there:
 If your agents ask Tillkeeper before they pay, it keeps every payment, every decision and a log. [How long, and how to delete it](operations.md#what-is-kept-and-for-how-long). Secrets and personal data that it recognises in a text are hidden before the text is saved. It cannot recognise everything, so do not put such things into a payment.
 
 Addresses of wallets are public on the blockchain. We do not try to find out who owns one.
+
+## What protects your details
+
+| What | How |
+|---|---|
+| Your password | On the way: the website refuses a login without HTTPS. On the server: we store only a code that is slow to work out and cannot be turned back into the password. Guessing is slowed down |
+| The keys of your agents | You see a key once. We store only a code of it. You can revoke it at any time |
+| Your payments | Only people who log in for the same owner can see them, and an agent sees only its own. Each request is checked for that |
+| The key of your wallet | It is only in the signer, a separate program. The website and the API never see it |
+| Anything you type | It never gets into a log, not even when something breaks. Other websites cannot read our pages or press buttons on them |
+
+The tests for this are in [`tests/`](../tests), [`signer/tests/`](../signer/tests) and [`web/test/`](../web/test).
+
+## What does not protect them
+
+- **Whoever runs the server can read the payments** in its database. So use a Tillkeeper of your own, or one of somebody you trust.
+- **Tillkeeper does not encrypt the database.** Switch on encryption of the disk and the backups at your cloud provider. [What else a server needs](operations.md).
+- **There is no second step after the password** yet.
+- **Nobody from outside has examined our security.** We looked for holes ourselves, and [list what we found](threat-model.md#what-the-last-review-found).
+- **Use test money only.** [Why](../README.md#known-limits).
 
 ## Something is wrong here
 

@@ -22,6 +22,8 @@ const withServer: NextConfig = {
           value: [...POLICY, "frame-ancestors 'none'"].join("; "),
         },
         { key: "X-Content-Type-Options", value: "nosniff" },
+        // After one visit over HTTPS, the browser never uses anything else. It ignores this on HTTP.
+        { key: "Strict-Transport-Security", value: "max-age=31536000" },
         { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
         { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
       ],

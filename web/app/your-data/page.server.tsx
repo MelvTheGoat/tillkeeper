@@ -20,7 +20,8 @@ export default function YourData() {
         </p>
         <p>
           Your browser reads the file. It sends only the columns that you choose, and gives every
-          payee and agent another name first. We work out the report and keep nothing.
+          payee and agent another name first. Times and amounts stay as they are. We work out the
+          report and keep nothing. <Link href="/docs/privacy">What happens to your details</Link>
         </p>
       </section>
       {hasPlayground() ? (

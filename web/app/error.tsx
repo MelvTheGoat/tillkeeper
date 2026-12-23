@@ -5,7 +5,7 @@ import Link from "next/link";
 /** What people see if a page cannot be shown. The server's log says why. */
 export default function Broken({ reset }: { reset: () => void }) {
   return (
-    <article className="text">
+    <article className="wide stack">
       <h1>This page cannot be shown now</h1>
       <p>
         Something went wrong on our side. If you were answering or changing something, look at it

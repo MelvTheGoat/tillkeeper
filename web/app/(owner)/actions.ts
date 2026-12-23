@@ -3,7 +3,14 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { Policy } from "../../lib/api.ts";
-import { ask, forgetSession, KeeperError, keepSession, logIn } from "../../lib/keeper.ts";
+import {
+  ask,
+  canSendSecrets,
+  forgetSession,
+  KeeperError,
+  keepSession,
+  logIn,
+} from "../../lib/keeper.ts";
 import { openSandbox } from "../../lib/playground.ts";
 
 /** What a form shows after it was sent. */
@@ -25,6 +32,7 @@ async function tell(work: () => Promise<Said>): Promise<Said> {
 
 export async function logInWithForm(_: Said, form: FormData): Promise<Said> {
   const said = await tell(async () => {
+    if (!(await canSendSecrets())) throw new KeeperError("Log in over HTTPS.");
     await keepSession(
       await logIn(field(form, "owner"), field(form, "name"), field(form, "password")),
     );

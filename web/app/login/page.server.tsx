@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Form } from "../../components/Form.tsx";
+import { canSendSecrets } from "../../lib/keeper.ts";
 import { hasPlayground } from "../../lib/playground.ts";
 import { enterSandbox, logInWithForm } from "../(owner)/actions.ts";
 
@@ -9,7 +11,7 @@ export const metadata: Metadata = {
 };
 export const dynamic = "force-dynamic";
 
-export default function LogIn() {
+export default async function LogIn() {
   const Title = hasPlayground() ? "h2" : "h1";
   return (
     <div className="wide login">
@@ -32,29 +34,40 @@ export default function LogIn() {
       )}
       <section className="stack">
         <Title>Log in to your own Tillkeeper</Title>
-        <Form action={logInWithForm}>
-          <label>
-            Owner
-            <input name="owner" autoComplete="organization" required maxLength={128} />
-          </label>
-          <label>
-            Your name
-            <input name="name" autoComplete="username" required maxLength={128} />
-          </label>
-          <label>
-            Password
-            <input
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              required
-              maxLength={256}
-            />
-          </label>
-          <button type="submit" className={hasPlayground() ? "button quiet" : "button"}>
-            Log in
-          </button>
-        </Form>
+        {(await canSendSecrets()) ? (
+          <Form action={logInWithForm}>
+            <label>
+              Owner
+              <input name="owner" autoComplete="organization" required maxLength={128} />
+            </label>
+            <label>
+              Your name
+              <input name="name" autoComplete="username" required maxLength={128} />
+            </label>
+            <label>
+              Password
+              <input
+                name="password"
+                type="password"
+                autoComplete="current-password"
+                required
+                maxLength={256}
+              />
+            </label>
+            <button type="submit" className={hasPlayground() ? "button quiet" : "button"}>
+              Log in
+            </button>
+          </Form>
+        ) : (
+          <p className="said problem">
+            This address does not use HTTPS, so somebody on the way could read your password. Ask
+            the person who runs this website to <Link href="/docs/website">switch it on</Link>.
+          </p>
+        )}
+        <p className="small soft">
+          We never store your password, only a code that cannot be turned back into it.{" "}
+          <Link href="/docs/privacy">What happens to your details</Link>
+        </p>
       </section>
     </div>
   );

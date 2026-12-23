@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { type ChildProcess, spawn } from "node:child_process";
-import type { Server } from "node:http";
+import { get, type Server } from "node:http";
 import { after, before, test } from "node:test";
 import type { Browser } from "playwright-core";
 import { addressOf, type Call, fakeKeeper, fakePlayground, NASTY, SESSION } from "./fakes.ts";
@@ -83,6 +83,25 @@ test("pages for owners need a login", async () => {
       assert.equal(new URL(page.url()).pathname, "/login");
     }
   });
+});
+
+test("nobody can type a password where others could read it", async () => {
+  const { port } = new URL(SITE);
+  const login = (more: Record<string, string>) =>
+    new Promise<string>((done, failed) => {
+      const headers = { Host: "keeper.example", ...more };
+      get({ host: "127.0.0.1", port, path: "/login", headers }, async (reply) => {
+        let html = "";
+        for await (const part of reply) html += part;
+        done(html);
+      }).on("error", failed);
+    });
+  const open = await login({});
+  assert.match(open, /does not use HTTPS/);
+  assert.doesNotMatch(open, /type="password"/);
+  const safe = await login({ "X-Forwarded-Proto": "https" });
+  assert.match(safe, /type="password"/);
+  assert.doesNotMatch(safe, /does not use HTTPS/);
 });
 
 test("a person logs in, and scripts cannot read the session", async () => {

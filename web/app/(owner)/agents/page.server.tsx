@@ -51,7 +51,8 @@ export default async function Agents() {
         <h2>Add an agent</h2>
         <p>
           An agent needs a key to ask for payments. It cannot change limits or answer questions with
-          it. <Link href="/docs/for-agents">How to connect an agent</Link>
+          it. You see the key once, because we keep only a code that cannot be turned back into it.{" "}
+          <Link href="/docs/for-agents">How to connect an agent</Link>
         </p>
         <Form action={makeKey}>
           <label>

@@ -102,6 +102,8 @@ The first three lines are why the wallet should hold little. The signer cannot k
 
 | Date | Found | Now |
 |---|---|---|
+| 23 December 2026 | If something broke, the log could show what somebody had typed | Logs have the type and the place of an error, never its text |
+| 23 December 2026 | The login page also worked without HTTPS, so somebody on the way could have read a password | It refuses, except on the machine itself |
 | 23 December 2026 | Nobody could change a password or stop a person from logging in | There are [commands for both](operations.md#people-and-passwords). A new password ends all logins |
 | 23 December 2026 | The API had help pages that ran scripts from another website | They are gone. The list of all calls stays |
 | 23 December 2026 | A logged-in person could send any number of requests, and fill the disk with new policies | At most 600 a minute, and 60 policies an hour |

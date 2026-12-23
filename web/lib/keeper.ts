@@ -2,6 +2,7 @@ import "server-only";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { ErrorReply } from "./api.ts";
+import { isPrivateWay } from "./https.ts";
 
 /**
  * Talks to the Tillkeeper API for a person who has logged in.
@@ -44,6 +45,12 @@ export async function ask<T>(path: string, method = "GET", body?: unknown): Prom
   const reply = await send(path, method, body, { Authorization: `Bearer ${key}` });
   if (reply.status === 401) redirect("/login");
   return read<T>(reply);
+}
+
+/** Can this visitor send a password without somebody on the way reading it? */
+export async function canSendSecrets(): Promise<boolean> {
+  const sent = await headers();
+  return isPrivateWay(sent.get("host"), sent.get("x-forwarded-proto"));
 }
 
 export async function logIn(owner: string, name: string, password: string): Promise<string> {

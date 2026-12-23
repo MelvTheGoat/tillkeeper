@@ -50,7 +50,7 @@ The website needs only one setting: `TILLKEEPER_URL`, the address of your servic
 | `SITE_ADDRESS` | The address of the website, such as `https://example.com`. Set it while you build. Search engines and chat apps need it to show a link and its picture |
 | `VISITOR_ADDRESS_HEADER` | The header in which your host puts the visitor's internet address. Only for the demo |
 
-Serve it over HTTPS. The part of your setup that ends HTTPS must set the header `X-Forwarded-Proto`. Then the browser sends the session over HTTPS only.
+Serve it over HTTPS. The part of your setup that ends HTTPS must set the header `X-Forwarded-Proto`. Without it, nobody can log in, except on the machine itself: somebody on the way could read the password. With it, the browser sends the session over HTTPS only.
 
 ## How it stays safe
 
