@@ -1,5 +1,7 @@
 # Tillkeeper
 
+**Website: [melvthegoat.github.io/tillkeeper](https://melvthegoat.github.io/tillkeeper/)**. Watch it stop an attack, and see the results and docs.
+
 A risk check for AI agents that spend money.
 
 An agent is software that uses an AI model to choose its own steps. Agents now pay for data, tools and bookings by themselves. Tillkeeper checks each payment before the money moves. The agent asks "can I make this payment?" and gets one of three answers, with reasons:
@@ -9,8 +11,6 @@ An agent is software that uses an AI model to choose its own steps. Agents now p
 - `block`: do not pay.
 
 It also forecasts what each agent will spend, and warns the owner before a budget runs out or when money leaks away slowly.
-
-**[Watch it stop an attack, and see the results and docs, on the website](https://melvthegoat.github.io/tillkeeper/)**
 
 Does it really work? [Check it yourself](docs/check-it-yourself.md).
 
