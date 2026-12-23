@@ -13,10 +13,15 @@ type Record = asyncpg.Record
 type Pool = asyncpg.Pool[asyncpg.Record]
 
 _MIGRATION_LOCK = 402402
+GONE = (OSError, asyncpg.PostgresConnectionError, asyncpg.InterfaceError)
+"""What we see if the database cannot be reached, does not answer in time, or is shutting down."""
 
 
-async def connect(url: str, *, size: int = 10) -> Pool:
-    """Open a pool of connections that read and write JSON as Python data."""
+async def connect(url: str, *, size: int = 10, longest: float | None = None) -> Pool:
+    """Open a pool of connections that read and write JSON as Python data.
+
+    `longest` is how many seconds one question may take. Without it, one that hangs waits for ever.
+    """
 
     async def prepare(connection: RawConnection) -> None:
         await connection.set_type_codec(
@@ -30,7 +35,9 @@ async def connect(url: str, *, size: int = 10) -> Pool:
         open transaction is still rolled back before this.
         """
 
-    return await asyncpg.create_pool(url, min_size=1, max_size=size, init=prepare, reset=nothing)
+    return await asyncpg.create_pool(
+        url, min_size=1, max_size=size, init=prepare, reset=nothing, command_timeout=longest
+    )
 
 
 async def migrate(pool: Pool) -> None:

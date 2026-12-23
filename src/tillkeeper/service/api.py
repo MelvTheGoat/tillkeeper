@@ -42,7 +42,7 @@ from tillkeeper.mcp_server import McpOverHttp
 from tillkeeper.service import allowance, login, reviews
 from tillkeeper.service.checks import Checks
 from tillkeeper.service.config import Settings, Shop, read_settings
-from tillkeeper.service.db import Pool, connect, migrate
+from tillkeeper.service.db import GONE, Pool, connect, migrate
 from tillkeeper.service.history import AgentView, PastDecision, list_agents, newest_decisions
 from tillkeeper.service.limits import RateLimits
 from tillkeeper.service.login import AgentCaller, PersonCaller
@@ -75,6 +75,8 @@ from tillkeeper.service.webhooks import NewWebhook, Webhook, WebhookBody, Webhoo
 log = logging.getLogger("tillkeeper")
 LARGEST_BODY = 1_000_000
 """In bytes. A policy can be the largest: up to 200,000 characters."""
+LONGEST_QUESTION = 10
+"""Seconds that the database may take for one step. The client gives up after as many."""
 ANSWERS_PER_CONNECTION = 100
 """On average. After about this many, a caller is asked to connect again."""
 
@@ -465,6 +467,12 @@ async def _show_error(_request: Request, error: Exception) -> Response:
     return _reply(TillkeeperError(ErrorCode.INTERNAL_ERROR))
 
 
+async def _database_gone(_request: Request, error: Exception) -> Response:
+    """Say that it may work again soon. The log needs one line for this, not a page."""
+    log.error("the database does not answer: %s", type(error).__name__)
+    return _reply(TillkeeperError(ErrorCode.UNAVAILABLE))
+
+
 async def _in_our_format(_request: Request, error: Exception) -> Response:
     """Turn the framework's own errors into our format."""
     status = getattr(error, "status_code", 400)
@@ -483,8 +491,10 @@ def make_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def run(app: FastAPI) -> AsyncIterator[None]:
         config = settings or read_settings()
-        pool = await connect(config.database_url)
-        await migrate(pool)
+        tables = await connect(config.database_url, size=1)  # New tables may take their time.
+        await migrate(tables)
+        await tables.close()
+        pool = await connect(config.database_url, longest=LONGEST_QUESTION)
         redis: Redis = Redis.from_url(config.redis_url, socket_timeout=0.25)
         http = httpx.AsyncClient(timeout=10)
         async with pool.acquire() as connection:
@@ -533,6 +543,8 @@ def make_app(settings: Settings | None = None) -> FastAPI:
     app.add_exception_handler(RequestValidationError, handler)
     app.add_exception_handler(Exception, handler)
     app.add_exception_handler(HTTPException, _in_our_format)
+    for gone in GONE:
+        app.add_exception_handler(gone, _database_gone)
     app.add_middleware(LimitBody, largest=LARGEST_BODY)
     app.add_middleware(Timed)
     app.include_router(agents)

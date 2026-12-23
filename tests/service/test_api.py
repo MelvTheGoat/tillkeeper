@@ -10,11 +10,14 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from redis.asyncio import Redis
 
 from tests.service.conftest import PASSWORD, POLICY, Api, TimeMachine
 from tillkeeper.contracts import ERRORS, Decision, ErrorCode, ErrorResponse, PaymentRequest
 from tillkeeper.service.api import LARGEST_BODY, make_app
+from tillkeeper.service.checks import Checks
+from tillkeeper.service.db import Pool, connect
 from tillkeeper.service.limits import RateLimits
 
 pytestmark = pytest.mark.anyio
@@ -314,6 +317,22 @@ async def test_without_redis_checks_go_on_and_logins_stop(api: Api, pay: Pay) ->
     login = {"owner": "acme", "name": "ada", "password": PASSWORD}
     assert error_of(await api.http.post("/v1/login", json=login)) is ErrorCode.UNAVAILABLE
     await nobody.aclose()
+
+
+async def test_a_database_that_hangs_or_is_gone_gives_a_clear_answer(
+    api: Api, pay: Pay, database: str, pool: Pool, token_key: Ed25519PrivateKey
+) -> None:
+    impatient = await connect(database, size=2, longest=0.2)
+    service = api.app.state.service
+    api.app.state.service = replace(service, pool=impatient, checks=Checks(impatient, token_key))
+    async with pool.acquire() as connection, connection.transaction():
+        await connection.execute("SELECT 1 FROM owners FOR UPDATE")  # So every check must wait.
+        hangs = await api.http.post("/v1/checks", json=body(pay()), headers=api.agent)
+    works = await api.http.post("/v1/checks", json=body(pay()), headers=api.agent)
+    await impatient.close()
+    gone = await api.http.post("/v1/checks", json=body(pay()), headers=api.agent)
+    assert [error_of(hangs), error_of(gone)] == [ErrorCode.UNAVAILABLE] * 2
+    assert works.json()["decision"] == "allow", "it goes on by itself"
 
 
 @pytest.mark.parametrize(
