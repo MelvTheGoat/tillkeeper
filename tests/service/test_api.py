@@ -322,8 +322,21 @@ async def test_a_person_gets_a_clear_answer_to_text_that_cannot_be_stored(
 
 
 async def test_unknown_pages_use_the_same_error_format(api: Api) -> None:
-    assert error_of(await api.http.get("/nope")) is ErrorCode.NOT_FOUND
+    for method, path in (("GET", "/nope"), ("DELETE", "/v1/checks"), ("GET", "/v1/nope")):
+        reply = await api.http.request(method, path, headers=api.agent)
+        assert error_of(reply) is ErrorCode.NOT_FOUND
+        assert reply.json()["error"]["fields"], "say what was not found"
     assert (await api.http.get("/health")).json() == {"status": "ok", "sanctions_list": None}
+
+
+@pytest.mark.parametrize(
+    "sent",
+    [b"", b"{x", b"[]", b"[" * 100_000, b'{"task": "\xff"}', b'{"amount": %s}' % (b"9" * 6000)],
+)
+async def test_a_body_that_cannot_be_read_uses_the_same_error_format(api: Api, sent: bytes) -> None:
+    headers = api.agent | {"content-type": "application/json"}
+    reply = await api.http.post("/v1/checks", content=sent, headers=headers)
+    assert error_of(reply) is ErrorCode.INVALID_REQUEST
 
 
 async def test_the_openapi_file_is_up_to_date() -> None:

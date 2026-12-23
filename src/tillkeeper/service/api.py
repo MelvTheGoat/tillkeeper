@@ -16,6 +16,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import Field
 from redis.asyncio import Redis
+from starlette.exceptions import HTTPException
 from starlette.routing import Route
 
 from tillkeeper.contracts import (
@@ -461,11 +462,16 @@ async def _show_error(_request: Request, error: Exception) -> Response:
     return _reply(TillkeeperError(ErrorCode.INTERNAL_ERROR))
 
 
-async def _outside_paths(request: Request, error: Exception) -> Response:
-    """Turn the framework's own "no such page" replies into our format."""
-    status = getattr(error, "status_code", 500)
-    code = ErrorCode.NOT_FOUND if status in (404, 405) else ErrorCode.INVALID_REQUEST
-    return await _show_error(request, TillkeeperError(code))
+async def _in_our_format(_request: Request, error: Exception) -> Response:
+    """Turn the framework's own errors into our format."""
+    status = getattr(error, "status_code", 400)
+    if status == 404:
+        ours = TillkeeperError(ErrorCode.NOT_FOUND, "path: there is nothing at this address")
+    elif status == 405:
+        ours = TillkeeperError(ErrorCode.NOT_FOUND, "method: this address does not take it")
+    else:
+        ours = TillkeeperError(ErrorCode.INVALID_REQUEST, "body: this cannot be read as JSON")
+    return _reply(ours)
 
 
 def make_app(settings: Settings | None = None) -> FastAPI:
@@ -523,8 +529,7 @@ def make_app(settings: Settings | None = None) -> FastAPI:
     app.add_exception_handler(TillkeeperError, handler)
     app.add_exception_handler(RequestValidationError, handler)
     app.add_exception_handler(Exception, handler)
-    app.add_exception_handler(404, _outside_paths)
-    app.add_exception_handler(405, _outside_paths)
+    app.add_exception_handler(HTTPException, _in_our_format)
     app.add_middleware(LimitBody, largest=LARGEST_BODY)
     app.add_middleware(Timed)
     app.include_router(agents)
