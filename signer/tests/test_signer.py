@@ -358,6 +358,8 @@ def test_it_refuses_to_run_on_a_network_with_real_money(tmp_path: Path) -> None:
         (b"[]", 422),
         (b"\xff", 422),
         (b"x" * 20_000, 422),
+        (b"[" * 16_000, 422),
+        (b'{"token": ' + b"9" * 6_000 + b"}", 422),
         (json.dumps({"payment": vars(PAYMENT)}).encode(), 422),
         (json.dumps({"token": token()}).encode(), 422),
         (json.dumps({"token": None, "payment": vars(PAYMENT)}).encode(), 422),

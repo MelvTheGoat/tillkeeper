@@ -85,7 +85,7 @@ def _read(body: bytes) -> tuple[str, str, Payment]:
         data: Any = json.loads(body)
         [kind] = data.keys() - {"payment"}
         text, payment = data[kind], Payment(**data["payment"])
-    except (ValueError, KeyError, TypeError, AttributeError) as error:
+    except (ValueError, KeyError, TypeError, AttributeError, RecursionError) as error:
         raise Refused("invalid_request") from error
     texts = (text, payment.network, payment.asset, payment.payee, payment.amount)
     words = (payment.resource, payment.retry_key)
