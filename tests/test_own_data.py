@@ -72,6 +72,8 @@ def test_rows_are_sorted_by_time_and_keep_their_number() -> None:
         ({"payee": " "}, "payee is missing"),
         ({"at": "yesterday"}, "not a time"),
         ({"at": None}, "not a time"),
+        ({"at": "0001-01-01T00:00:00Z"}, "the year must be"),
+        ({"at": "9999-12-31T23:59:59Z"}, "the year must be"),
         ({"settled": "maybe"}, "neither yes nor no"),
         ({"bad": "maybe"}, "neither yes nor no"),
         ({"quoted_amount": "free"}, "not an amount"),

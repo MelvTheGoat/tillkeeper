@@ -26,6 +26,8 @@ from tillkeeper.replay import Past
 
 OWNER = "you"
 SHOW_PROBLEMS = 10
+YEARS = range(1970, 2101)
+"""Payments of other years are a mistake in the file."""
 YES = frozenset({"1", "true", "yes", "y", "t", "bad", "fraud", "chargeback"})
 NO = frozenset({"", "0", "false", "no", "n", "f", "good", "ok"})
 _NOT_IN_NAMES = re.compile(r"[^A-Za-z0-9._:\-]+")
@@ -249,6 +251,8 @@ class _Reader:
                     value = datetime.fromtimestamp(float(text) / size, UTC)
             except (ValueError, OverflowError, OSError) as error:
                 raise CannotRead(f"{text[:40]!r} is not a time that we can read") from error
+        if value.year not in YEARS:
+            raise CannotRead(f"the year must be between {YEARS[0]} and {YEARS[-1]}")
         return value if value.tzinfo else value.replace(tzinfo=UTC)
 
     def _yes_or_no(self, text: str, name: str) -> bool | None:
