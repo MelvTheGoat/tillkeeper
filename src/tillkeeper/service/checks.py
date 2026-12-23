@@ -32,6 +32,7 @@ from tillkeeper.contracts import (
     token_for,
 )
 from tillkeeper.contracts.token import hash_resource
+from tillkeeper.contracts.types import MOST_MONEY
 from tillkeeper.risk.decide import Choice, Question, State
 from tillkeeper.risk.explain import Covers
 from tillkeeper.risk.memory import Asked
@@ -157,7 +158,8 @@ def _next_step(request: PaymentRequest, policy: Policy, outcome: Outcome) -> Nex
 
 def _expected_loss(found: Risk, request: PaymentRequest, policy: Policy) -> Decimal:
     amount = value_of(request, policy) or Decimal(0)
-    return (amount * Decimal(repr(round(found.chance, 6)))).quantize(MILLIONTH)
+    chance = Decimal(repr(round(found.chance, 6)))
+    return min(amount * chance, MOST_MONEY).quantize(MILLIONTH)
 
 
 @dataclass(frozen=True)

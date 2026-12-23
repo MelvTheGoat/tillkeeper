@@ -20,6 +20,8 @@ VERSION: Literal["1"] = "1"
 
 _UNITS = re.compile(r"[1-9][0-9]{0,30}")
 _MONEY = re.compile(r"(0|[1-9][0-9]{0,17})(\.[0-9]{1,18})?")
+MOST_MONEY = Decimal("9" * 18)
+"""The largest whole amount that fits the format. A payment can ask for even more."""
 
 
 def _read_units(value: Any) -> int:

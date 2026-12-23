@@ -70,6 +70,13 @@ async def test_the_model_adds_a_score_an_expected_loss_and_reasons(
     assert dearer.decision is Verdict.BLOCK
 
 
+async def test_the_largest_sum_that_can_be_written_is_blocked(judged: Checks, pay: Pay) -> None:
+    """The expected loss of such a payment does not fit the format either."""
+    decision = await judged.check(AGENT, pay(amount="9" * 31))
+    assert decision.decision is Verdict.BLOCK
+    assert decision.expected_loss is not None
+
+
 async def test_only_payments_that_are_let_through_are_remembered(
     judged: Checks, pay: Pay, pool: Pool
 ) -> None:
