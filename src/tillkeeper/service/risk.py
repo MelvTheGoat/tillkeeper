@@ -163,16 +163,18 @@ async def learn(connection: Connection, asked: Asked) -> None:
     )
 
 
-async def hear(connection: Connection, request: PaymentRequest, outcome: str) -> None:
-    """Remember what an agent said about a payment. Only a complaint changes anything."""
-    owner, agent = request.owner, request.agent
+async def hear(connection: Connection, owner: str, agent: str, payee: str, outcome: str) -> None:
+    """Remember what an agent said about a payment. Only a complaint changes anything.
+
+    The owner and the agent are the ones that asked, not the ones that the request names.
+    """
     text = await connection.fetchval(
         "SELECT memory FROM agent_memory WHERE owner = $1 AND agent = $2", owner, agent
     )
     if text is None:
         return
     memory = AgentMemory.load(from_json(text))
-    memory.hear(request.payee, outcome)
+    memory.hear(payee, outcome)
     await connection.execute(
         "UPDATE agent_memory SET memory = $3 WHERE owner = $1 AND agent = $2",
         owner,

@@ -361,7 +361,8 @@ class Checks:
             )
             is_news = bool(row["reported"] != outcome)
             if is_news and self._model is not None:
-                await risk.hear(connection, PaymentRequest.model_validate(row["request"]), outcome)
+                payee = row["request"]["payee"]
+                await risk.hear(connection, agent.owner, agent.agent, payee, outcome)
         return is_news
 
     async def close_late_holds(self) -> int:
@@ -412,9 +413,11 @@ class Checks:
             new_payee = await budget.read_new_payee(
                 connection, agent.owner, request.payee, amount, policy, now
             )
-        mandate, mandate_problem = await mandates.look(connection, request, policy, now)
+        # A request can name anybody. What we look up is always about the agent that asks.
+        own = request.model_copy(update={"owner": agent.owner, "agent": agent.agent})
+        mandate, mandate_problem = await mandates.look(connection, own, policy, now)
         if model is not None:
-            asked = await risk.look(connection, request, policy, now, agent.place)
+            asked = await risk.look(connection, own, policy, now, agent.place)
             if asked is not None:
                 choice = risk.judge(model, asked, policy, lines, known, approved=approved)
         facts = Facts(
@@ -425,7 +428,7 @@ class Checks:
             stops=stops,
             payee_sanctioned=sanctioned,
             sanctions_unknown=await too_old(connection, self._sanctions_within),
-            paid_before_at=await find_first_payment(connection, request, now),
+            paid_before_at=await find_first_payment(connection, own, now),
             mandate_problem=mandate_problem,
             risk=choice.risk if choice else None,
             lines=tuple(lines),

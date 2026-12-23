@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from typing import Any
 
-from tillkeeper.contracts import Decision, ErrorCode, PaymentRequest, TillkeeperError, Verdict
+from tillkeeper.contracts import Decision, ErrorCode, TillkeeperError, Verdict
 from tillkeeper.contracts.types import Contract, Name, Time
 from tillkeeper.service import budget, risk
 from tillkeeper.service.checks import load_policy
@@ -131,7 +131,7 @@ async def look_back(pool: Pool, person: PersonCaller, decision_id: str, *, fine:
     async with pool.acquire() as connection, connection.transaction():
         now = await budget.lock_owner(connection, person.owner)
         row = await connection.fetchrow(
-            "SELECT d.verdict, d.request, r.fine FROM decisions d LEFT JOIN reviews r"
+            "SELECT d.agent, d.verdict, d.request, r.fine FROM decisions d LEFT JOIN reviews r"
             " USING (decision_id) WHERE decision_id = $1 AND d.owner = $2",
             decision_id,
             person.owner,
@@ -161,8 +161,8 @@ async def look_back(pool: Pool, person: PersonCaller, decision_id: str, *, fine:
             data={"fine": fine},
         )
         if not fine and row["fine"] is not False and row["verdict"] == Verdict.ALLOW:
-            request = PaymentRequest.model_validate(row["request"])
-            await risk.hear(connection, request, WENT_WRONG)
+            payee = row["request"]["payee"]
+            await risk.hear(connection, person.owner, row["agent"], payee, WENT_WRONG)
 
 
 async def what_people_said(connection: Connection, since: datetime) -> LookedBack:

@@ -197,7 +197,7 @@ async def test_live_and_training_see_the_same_numbers(pool: Pool, pay: Pay, seed
                 await risk.learn(connection, live)
                 watcher.learn(past)
             if rng.random() < 0.2:
-                await risk.hear(connection, request, "refunded")
+                await risk.hear(connection, request.owner, request.agent, request.payee, "refunded")
                 watcher.memories[request.owner, request.agent].hear(request.payee, "refunded")
         monkey.undo()
 
