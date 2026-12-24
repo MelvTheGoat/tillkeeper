@@ -87,7 +87,8 @@ export function AttackRuns({ attack }: { attack: SimulatedAttack }) {
               )}
             </div>
           </header>
-          <ol>
+          {/* biome-ignore lint/a11y/noNoninteractiveTabindex: it scrolls */}
+          <ol tabIndex={0} aria-label="The payments of this run">
             {run.rows.slice(0, shown).map((row, n) => (
               // Nothing is ever moved in this list, so the place is a good name.
               // biome-ignore lint/suspicious/noArrayIndexKey: see above
