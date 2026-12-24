@@ -4,7 +4,7 @@ import { Film } from "../../components/Film.tsx";
 import { Kind } from "../../components/Kind.tsx";
 import { LiveFeed } from "../../components/LiveFeed.tsx";
 import { Steps } from "../../components/Steps.tsx";
-import { dollars } from "../../lib/format.ts";
+import { curly, dollars } from "../../lib/format.ts";
 import { HAS_SERVER } from "../../lib/plain.ts";
 import { readStories } from "../../lib/results.ts";
 import { type Story, words } from "../../lib/runs.ts";
@@ -54,7 +54,7 @@ function Stories({ title, stories }: { title: string; stories: Story[] }) {
         <article className="chart" id={story.scene} key={story.scene}>
           <header>
             <h3>{words(story.scene)}</h3>
-            <p className="soft">The task: {story.task}</p>
+            <p className="soft">The task: {curly(story.task)}</p>
           </header>
           <div className="sides">
             {story.runs.map((run) => (

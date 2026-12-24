@@ -35,11 +35,11 @@ export default async function Budgets() {
             <tbody>
               {budgets.map((budget) => (
                 <tr key={budget.agent}>
-                  <td>{budget.agent}</td>
+                  <td className="tight">{budget.agent}</td>
                   <td>
                     {budget.per_payment ? money(budget.per_payment, budget.currency) : "no limit"}
                   </td>
-                  <td>
+                  <td className="roomy">
                     {budget.lines.map((line) => (
                       <div key={`${line.applies_to}-${line.window_hours}`}>
                         {money(line.left, budget.currency)} of {money(line.limit, budget.currency)}{" "}

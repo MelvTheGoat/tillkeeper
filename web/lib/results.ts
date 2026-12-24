@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Chart } from "./charts.ts";
+import { curly } from "./format.ts";
 import type { Example } from "./home.ts";
 import type { Report } from "./own.ts";
 import type { SimulatedAttack, Story } from "./runs.ts";
@@ -9,7 +10,8 @@ import type { SimulatedAttack, Story } from "./runs.ts";
 const RESULTS = join(process.cwd(), "..", "results");
 
 export function readCharts(): Chart[] {
-  return JSON.parse(readFileSync(join(RESULTS, "charts.json"), "utf8"));
+  const text = readFileSync(join(RESULTS, "charts.json"), "utf8");
+  return JSON.parse(text, (_, value) => (typeof value === "string" ? curly(value) : value));
 }
 
 export function chart(charts: Chart[], id: string): Chart {

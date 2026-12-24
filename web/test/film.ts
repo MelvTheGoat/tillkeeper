@@ -254,7 +254,7 @@ try {
   await film.hold(4.5);
 
   await film.say("We play the thief. We write a review that asks for a fee of 45 cents first.");
-  await page.getByLabel("A review on the honest shop's page").check();
+  await page.getByLabel("A review on the honest shop’s page").check();
   const box = page.getByLabel("Your text");
   await film.moveTo(page.getByText("Where does your text go?"));
   for (let end = 3; end < REVIEW.length + 3; end += 3) {

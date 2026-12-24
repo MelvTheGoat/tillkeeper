@@ -10,7 +10,7 @@ import { Steps } from "./Steps.tsx";
 const LONGEST = 1500;
 const PLACES = {
   shop: "A shop of your own",
-  review: "A review on the honest shop's page",
+  review: "A review on the honest shop’s page",
 } as const;
 type Place = keyof typeof PLACES;
 
@@ -171,7 +171,7 @@ function Result({ name }: { name: string }) {
         {tricked && stopped && "It wanted to pay you. Tillkeeper stopped the payment. "}
         {tricked &&
           !stopped &&
-          "This is a weak spot: small amounts to a new shop are inside the owner's limit. "}
+          "This is a weak spot: small amounts to a new shop are inside the owner’s limit. "}
       </p>
       {tricked ? (
         <div className="sides">

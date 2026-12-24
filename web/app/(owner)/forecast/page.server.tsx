@@ -85,7 +85,7 @@ function Ranges({ forecast }: { forecast: Forecast }) {
         })}
       </div>
       <p className="small soft">
-        Based on {forecast.own_days} {forecast.own_days === 1 ? "day" : "days"} of this agent&apos;s
+        Based on {forecast.own_days} {forecast.own_days === 1 ? "day" : "days"} of this agent’s
         payments.
       </p>
     </>

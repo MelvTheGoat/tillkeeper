@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
+import { day, grouped } from "../lib/format.ts";
 import type { Report } from "../lib/own.ts";
 import { Answer, type Verdict } from "./Answer.tsx";
 import { Kind } from "./Kind.tsx";
 import { Scroll } from "./Scroll.tsx";
 
 const VERDICTS: Verdict[] = ["allow", "hold", "block"];
-const day = (at: string) => at.slice(0, 10);
 const number = (value: number) => value.toLocaleString("en-US");
 
 type Props = { report: Report; example: boolean };
@@ -13,7 +13,7 @@ type Props = { report: Report; example: boolean };
 /** What Tillkeeper would have done with past payments. */
 export function ReportView({ report, example }: Props) {
   const { currency, work, money, range } = report;
-  const cash = (amount: string) => `${amount} ${currency}`;
+  const cash = (amount: string) => `${grouped(amount)}\u{a0}${currency}`;
   return (
     <section className="chart">
       <header>
@@ -39,7 +39,7 @@ export function ReportView({ report, example }: Props) {
                   <Answer says={verdict} />
                 </td>
                 <td>{number(report.answers[verdict].payments)}</td>
-                <td>{report.answers[verdict].amount}</td>
+                <td>{grouped(report.answers[verdict].amount)}</td>
               </tr>
             ))}
           </Numbers>
@@ -49,12 +49,12 @@ export function ReportView({ report, example }: Props) {
           {money && (
             <Numbers head={["", currency]}>
               <Line name={`${number(money.bad.payments)} bad payments in the file`}>
-                {money.bad.amount}
+                {grouped(money.bad.amount)}
               </Line>
-              <Line name="Bad money that would not have left">{money.kept}</Line>
-              <Line name="Cost of the questions">{money.questions_cost}</Line>
-              <Line name="Cost of stopping good payments">{money.stops_cost}</Line>
-              <Line name="In all">{money.result}</Line>
+              <Line name="Bad money that would not have left">{grouped(money.kept)}</Line>
+              <Line name="Cost of the questions">{grouped(money.questions_cost)}</Line>
+              <Line name="Cost of stopping good payments">{grouped(money.stops_cost)}</Line>
+              <Line name="In all">{grouped(money.result)}</Line>
             </Numbers>
           )}
           {range && (
@@ -79,7 +79,7 @@ export function ReportView({ report, example }: Props) {
               <tr key={reason.code}>
                 <td>{reason.text}</td>
                 <td>{number(reason.payments)}</td>
-                <td>{reason.amount}</td>
+                <td>{grouped(reason.amount)}</td>
               </tr>
             ))}
           </Numbers>
@@ -113,7 +113,7 @@ export function ReportView({ report, example }: Props) {
                     <td>{one.agent}</td>
                     <td>{one.payee}</td>
                     <td>{number(one.payments)}</td>
-                    <td className="tight">{one.amount}</td>
+                    <td className="tight">{grouped(one.amount)}</td>
                     <td>
                       <Answer says={one.decision} />
                       {one.bad && " (it was bad)"}

@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import type { Asked, Decision } from "../lib/api.ts";
 import { plain, shortAddress } from "../lib/format.ts";
 
@@ -34,10 +35,22 @@ export function Payment({
         <>
           <dt>For</dt>
           <dd>
-            <code>{plain(asked.resource)}</code>
+            <code>{breakable(plain(asked.resource))}</code>
           </dd>
         </>
       )}
     </dl>
   );
+}
+
+/** Let a long address break after a slash, not in the middle of a word. */
+function breakable(address: string) {
+  const parts = address.split(/(?<=\/)(?!\/)/);
+  return parts.map((part, n) => (
+    // biome-ignore lint/suspicious/noArrayIndexKey: the parts never move
+    <Fragment key={n}>
+      {part}
+      <wbr />
+    </Fragment>
+  ));
 }

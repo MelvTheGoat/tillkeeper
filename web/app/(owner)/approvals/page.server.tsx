@@ -68,7 +68,7 @@ export default async function Approvals() {
               {newest.map(({ decision, agent, request, money }) => (
                 <tr key={decision.decision_id}>
                   <td className="tight">{moment(decision.decided_at)}</td>
-                  <td>{agent}</td>
+                  <td className="tight">{agent}</td>
                   <td className="tight">{decision.amount_shown}</td>
                   <td>{plain(request.payee_name ?? shortAddress(request.payee ?? ""))}</td>
                   <td className="tight">

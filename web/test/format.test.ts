@@ -1,6 +1,17 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { dollars, duration, moment, percent, plain, shortAddress } from "../lib/format.ts";
+import {
+  curly,
+  curlyPage,
+  day,
+  dollars,
+  duration,
+  grouped,
+  moment,
+  percent,
+  plain,
+  shortAddress,
+} from "../lib/format.ts";
 
 test("a share has no more digits than we know", () => {
   assert.equal(percent(0.4037), "40%");
@@ -36,6 +47,27 @@ test("characters that hide or turn text around become visible", () => {
 });
 
 test("only wallet addresses are cut", () => {
-  assert.equal(shortAddress(`0x${"ab".repeat(20)}`), "0xabababab...abababab");
+  assert.equal(shortAddress(`0x${"ab".repeat(20)}`), "0xabababab…abababab");
   assert.equal(shortAddress("DE89370400440532013000"), "DE89370400440532013000");
+});
+
+test("quotation marks look like in a printed text, and code stays as it is", () => {
+  assert.equal(curly(`An agent's "quote" isn't 'text'.`), "An agent’s “quote” isn’t ‘text’.");
+  assert.equal(
+    curlyPage(
+      '<p title="x">&quot;<b>No</b>&quot; is an agent&#39;s <code>&quot;no&quot;</code>.</p>',
+    ),
+    '<p title="x">“<b>No</b>” is an agent’s <code>&quot;no&quot;</code>.</p>',
+  );
+  assert.equal(curlyPage("<li><em>it</em>'s</li>"), "<li><em>it</em>’s</li>");
+});
+
+test("large amounts have commas, and a day is one word", () => {
+  assert.deepEqual(["1400.50", "12.5", "1234567", "-1000.00"].map(grouped), [
+    "1,400.50",
+    "12.5",
+    "1,234,567",
+    "-1,000.00",
+  ]);
+  assert.equal(day("2026-01-09T19:39:02Z"), "9\u{a0}Jan\u{a0}2026");
 });

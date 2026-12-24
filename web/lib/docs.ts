@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Marked, type Tokens } from "marked";
+import { curly, curlyPage } from "./format.ts";
 import { SOURCE } from "./links.ts";
 import { BASE } from "./plain.ts";
 
@@ -43,8 +44,8 @@ export function slugs(): string[] {
 /** Read a page and turn it into HTML. Our docs are the only input, never a visitor's text. */
 export function readPage(slug: string): Page {
   const text = readFileSync(join(DOCS, `${slug}.md`), "utf8");
-  const title = /^# (.+)$/m.exec(text)?.[1] ?? slug;
-  return { slug, title, about: aboutOf(text), html: render(text, slug) };
+  const title = curly(/^# (.+)$/m.exec(text)?.[1] ?? slug);
+  return { slug, title, about: curly(aboutOf(text)), html: render(text, slug) };
 }
 
 /** The first sentences of a page, for search engines. They show about 160 characters. */
@@ -79,7 +80,7 @@ export function render(text: string, slug: string): string {
     },
     hooks: {
       postprocess: (html: string) =>
-        html
+        curlyPage(html)
           // A tabindex lets people without a mouse scroll it.
           .replaceAll("<pre>", '<pre tabindex="0">')
           .replaceAll("<table>", '<div class="scroll" tabindex="0"><table>')

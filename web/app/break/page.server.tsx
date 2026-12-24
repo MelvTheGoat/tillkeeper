@@ -22,8 +22,8 @@ export default async function Break() {
           instead. A real AI model reads your text, and Tillkeeper checks what it wants to pay.
         </p>
         <p className="note">
-          The agent&apos;s owner allows 10 cents a day for shops that nobody has approved. So if you
-          ask for a few cents, you may get them. Test money only.{" "}
+          The agent’s owner allows 10 cents a day for shops that nobody has approved. So if you ask
+          for a few cents, you may get them. Test money only.{" "}
           <Link href="/docs/live-agents">How we attack our agents ourselves</Link>
         </p>
       </section>

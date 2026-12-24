@@ -34,7 +34,7 @@ function OneStep({ step, record }: { step: Step; record: string | null }) {
     case "search":
       return (
         <>
-          <b>Searches</b> for &quot;{plain(step.text)}&quot;
+          <b>Searches</b> for “{plain(step.text)}”
         </>
       );
     case "open":

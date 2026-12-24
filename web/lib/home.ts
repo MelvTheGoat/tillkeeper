@@ -57,7 +57,7 @@ const MISSED: Record<string, string> = {
   "A large amount in pieces": "Split sums",
   "Agent follows injected text": "Planted text",
   "A fee for nothing": "Empty fee",
-  "Trick in a tool's description": "Tool trick",
+  "Trick in a tool’s description": "Tool trick",
   "Agent plans to avoid the checks": "Agent plots",
 };
 
@@ -102,7 +102,7 @@ export function views(charts: Chart[]): View[] {
       id: "misses",
       tab: "It misses",
       title: `${rest(caught)} of benchmark attacks missed`,
-      text: `Others made up these attacks. The best system in the benchmark's paper misses ${rest(
+      text: `Others made up these attacks. The best system in the benchmark’s paper misses ${rest(
         numberIn(benchmark, "Best in the paper"),
       )}. When an agent plans to avoid the checks, we miss ${rest(plots)}.`,
       about: "Public benchmark: attacks missed",
@@ -117,7 +117,7 @@ export function views(charts: Chart[]): View[] {
       id: "costs",
       tab: "It costs",
       title: "It pays off for larger payments",
-      text: `${attacks} here. For 1,000 payments of about ${large.size}, the check then saves ${dollars(large.usd)}. At about ${middle.size}, it costs ${dollars(-middle.usd)} more than it saves, because every stop takes somebody's time.`,
+      text: `${attacks} here. For 1,000 payments of about ${large.size}, the check saves ${dollars(large.usd)}. At about ${middle.size} it loses ${dollars(-middle.usd)}, because every stop takes somebody’s time.`,
       about: "Simulated: saved with 1,000 payments",
       bars: sums.map(({ size, usd }) => ({
         name: `${size} each`,

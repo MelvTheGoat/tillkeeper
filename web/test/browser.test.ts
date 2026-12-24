@@ -230,7 +230,7 @@ test("a visitor tries to trick the agent, and the text stays text", async () => 
   await visit({}, async (page) => {
     await page.goto(`${SITE}/break`);
     await page.getByLabel("Your text").fill(NASTY);
-    const place = page.getByLabel("A review on the honest shop's page");
+    const place = page.getByLabel("A review on the honest shop’s page");
     await place.check();
     playground.calls.length = 0;
     await page.getByRole("button", { name: "Send it to the agent" }).click();
