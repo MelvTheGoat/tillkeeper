@@ -9,24 +9,41 @@ import { join } from "node:path";
 import { launch } from "./visit.ts";
 
 const APP = join(import.meta.dirname, "../app");
-const FONTS = join(import.meta.dirname, "../node_modules/@fontsource-variable/ibm-plex-sans");
 const icon = readFileSync(join(APP, "icon.svg"), "utf8");
-const font = readFileSync(join(FONTS, "files/ibm-plex-sans-latin-wght-normal.woff2"), "base64");
+const font = (path: string) =>
+  readFileSync(join(import.meta.dirname, "../node_modules", path), "base64");
+const serif = font(
+  "@fontsource/hedvig-letters-serif/files/hedvig-letters-serif-latin-400-normal.woff2",
+);
+const sans = font("@fontsource-variable/host-grotesk/files/host-grotesk-latin-wght-normal.woff2");
 
+const mark = `<svg viewBox="1 1 20 23"><path d="M1 1h20v23l-3.3-2-3.4 2-3.3-2-3.3 2-3.4-2L1 24z"/></svg>`;
 const LINK = `
   <style>
-    @font-face { font-family: Plex; src: url(data:font/woff2;base64,${font}); font-weight: 100 700 }
-    body { margin: 0; padding: 0 96px; height: 630px; box-sizing: border-box; display: flex;
-      flex-direction: column; justify-content: center; background: #1e1e1c; color: #d8cbb3;
-      font-family: Plex }
-    .name { display: flex; align-items: center; gap: 20px; font-size: 40px; font-weight: 600 }
-    .name svg { width: 60px; height: 60px }
-    h1 { margin: 44px 0 28px; font-size: 84px; line-height: 1.08; font-weight: 600; color: #fff }
-    p { margin: 0; font-size: 36px; line-height: 1.4 }
+    @font-face { font-family: Hedvig; src: url(data:font/woff2;base64,${serif}) }
+    @font-face { font-family: Host; src: url(data:font/woff2;base64,${sans}); font-weight: 300 800 }
+    body { margin: 0; padding: 14px; height: 630px; box-sizing: border-box; background: #ece3d0;
+      font-family: Host; color: #161615 }
+    .name { display: flex; align-items: center; gap: 14px; height: 82px; padding-left: 34px;
+      font-size: 36px; font-weight: 500; letter-spacing: -.03em }
+    .name svg { width: 32px; height: 36px }
+    .stage { height: 520px; border-radius: 44px; background: #161615; color: #ece3d0;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center }
+    h1 { margin: 0; font: 400 104px/1.02 Hedvig; letter-spacing: -.035em }
+    p { margin: 26px 0 38px; font-size: 30px; color: #b8b09f }
+    .answers { display: flex; gap: 14px; font: 400 40px/1 Hedvig }
+    .answers b { font-weight: 400; padding: 16px 34px 18px; border-radius: 14px; background: #fff;
+      color: #161615 }
+    .answers b + b { background: none; box-shadow: inset 0 0 0 2px #ece3d0; color: #ece3d0 }
+    .answers b + b + b { background: #ff6200; box-shadow: none; color: #fff }
   </style>
-  <div class="name">${icon}Tillkeeper</div>
-  <h1>A check before your<br>AI agent pays</h1>
-  <p>Allow, hold or block, with reasons. Before the money moves.</p>`;
+  <div class="name">${mark}Tillkeeper</div>
+  <div class="stage">
+    <h1>A check before<br>your AI agent pays</h1>
+    <p>Each payment gets one of three answers, with reasons.</p>
+    <div class="answers"><b>Allow</b><b>Hold</b><b>Block</b></div>
+  </div>`;
 
 const browser = await launch();
 
@@ -63,6 +80,6 @@ function ico(picture: Buffer, size: number): Buffer {
 }
 
 writeFileSync(join(APP, "../public/link.png"), await draw(LINK, 1200, 630));
-writeFileSync(join(APP, "apple-icon.png"), await square(180, 24, "#1e1e1c"));
+writeFileSync(join(APP, "apple-icon.png"), await square(180, 0, "#ff6200"));
 writeFileSync(join(APP, "favicon.ico"), ico(await square(48, 0, "transparent"), 48));
 await browser.close();
