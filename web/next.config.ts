@@ -36,7 +36,8 @@ const plainFiles: NextConfig = {
   output: "export",
   basePath: BASE,
   trailingSlash: true,
-  pageExtensions: ["tsx", "ts"],
+  // A page like page.plain.tsx takes the place of one that needs a server.
+  pageExtensions: ["plain.tsx", "tsx", "ts"],
 };
 
 export default { ...config, ...(HAS_SERVER ? withServer : plainFiles) };

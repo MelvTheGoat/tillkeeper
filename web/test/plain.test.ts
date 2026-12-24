@@ -105,10 +105,11 @@ test("nothing that needs a server is here", () => {
     "forecast",
     "budgets",
     "agents",
-    "your-data",
   ]) {
     assert.ok(!existsSync(join(OUT, name)), name);
   }
+  // Nobody can send a file here, so the page must not ask for one.
+  assert.doesNotMatch(readFileSync(join(OUT, "your-data/index.html"), "utf8"), /<(input|form)/);
 });
 
 test("every kind of page works, fits and is easy to use", async () => {
@@ -120,7 +121,15 @@ test("every kind of page works, fits and is easy to use", async () => {
       ["light", 1280],
       ["dark", 360],
     ] as const) {
-      for (const path of ["/", "/live/", "/attack/", "/results/", "/docs/", "/docs/service/"]) {
+      for (const path of [
+        "/",
+        "/live/",
+        "/attack/",
+        "/results/",
+        "/your-data/",
+        "/docs/",
+        "/docs/service/",
+      ]) {
         await visit({ colorScheme, width }, (page) => check(page, site + path));
       }
     }

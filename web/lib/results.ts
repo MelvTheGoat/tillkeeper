@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Chart } from "./charts.ts";
+import type { Report } from "./own.ts";
 import type { SimulatedAttack, Story } from "./runs.ts";
 
 /** The results are one folder up. A script writes them, and we only read them. */
@@ -24,4 +25,9 @@ export function readStories(): Story[] {
 /** Attacks from the simulator, picked by chance. */
 export function readAttacks(): SimulatedAttack[] {
   return JSON.parse(readFileSync(join(RESULTS, "attack_runs.json"), "utf8"));
+}
+
+/** What `tillkeeper replay` says about the payments in examples/payments.csv. */
+export function readExampleReport(): Report {
+  return JSON.parse(readFileSync(join(RESULTS, "example_report.json"), "utf8"));
 }
