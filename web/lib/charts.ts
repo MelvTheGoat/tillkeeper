@@ -14,3 +14,10 @@ export type Chart = {
   rows: { name: string; values: (Value | null)[] }[];
   page: string;
 };
+
+/** Return one number of a chart. The number of the series counts from zero. */
+export function numberIn(chart: Chart, row: string, series = 0): number {
+  const found = chart.rows.find(({ name }) => name === row)?.values[series];
+  if (!found) throw new Error(`The chart ${chart.id} has no number for "${row}"`);
+  return found.value;
+}

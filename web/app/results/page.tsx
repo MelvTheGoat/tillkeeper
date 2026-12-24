@@ -37,52 +37,58 @@ export default function Results() {
   const charts = readCharts();
   const find = (id: string): Data[] => charts.filter((one) => one.id === id);
   return (
-    <div className="wide">
-      <section className="stack">
+    <>
+      <section className="stage">
         <h1>Results</h1>
-        <p className="lead">
-          Everything we measured. The marked sentence under a chart says where Tillkeeper does
-          badly.
-        </p>
-        <p>
+        <p className="lead">Everything we measured, and where Tillkeeper does badly.</p>
+        <p className="note">
           Scripts in <Link href="/docs/benchmarks#run-it-yourself">the repository</Link> write every
           number here, and anybody can run them. No company publishes real, labelled theft from
           paying agents. So each chart says where its numbers come from:
         </p>
-        <p>
-          <Kind of="benchmark" /> Attacks that others made up. <Kind of="simulated" /> Our own
-          simulator. <Kind of="test-chain" /> Real AI models, made-up shops and made-up money.
-        </p>
+        <ul className="kinds">
+          <li>
+            <Kind of="benchmark" /> Attacks that others made up.
+          </li>
+          <li>
+            <Kind of="simulated" /> Our own simulator.
+          </li>
+          <li>
+            <Kind of="test-chain" /> Real AI models, made-up shops and made-up money.
+          </li>
+        </ul>
       </section>
-      {PARTS.map((part) => {
-        const shown = part.charts.flatMap(find);
-        return shown.length ? (
-          <section className="stack" key={part.title}>
-            <h2>{part.title}</h2>
-            <p>{part.says}</p>
-            {shown.map((data) => (
-              <Chart key={data.id} data={data} />
-            ))}
-          </section>
-        ) : null;
-      })}
-      <section className="stack">
-        <h2>Skipping the check</h2>
-        <p>
-          Each change of the code runs a program that tries to pay without a valid pass: with none,
-          a made-up one, a changed one, for another payee, for more money, and with the same pass
-          100 times at once. None of them has ever got through.{" "}
-          <Link href="/docs/live-agents#skipping-the-check">How we try</Link>
-        </p>
-      </section>
-      <section className="stack">
-        <h2>Speed</h2>
-        <p>
-          The goal is 500 checks each second on 4 processor cores, with 99 of 100 answers in less
-          than 50 milliseconds. We are not there yet.{" "}
-          <Link href="/docs/service#how-fast-it-is">The numbers</Link>
-        </p>
-      </section>
-    </div>
+      <div className="wide">
+        {PARTS.map((part) => {
+          const shown = part.charts.flatMap(find);
+          return shown.length ? (
+            <section className="stack" key={part.title}>
+              <h2>{part.title}</h2>
+              <p>{part.says}</p>
+              {shown.map((data) => (
+                <Chart key={data.id} data={data} />
+              ))}
+            </section>
+          ) : null;
+        })}
+        <section className="stack">
+          <h2>Skipping the check</h2>
+          <p>
+            Each change of the code runs a program that tries to pay without a valid pass: with
+            none, a made-up one, a changed one, for another payee, for more money, and with the same
+            pass 100 times at once. None of them has ever got through.{" "}
+            <Link href="/docs/live-agents#skipping-the-check">How we try</Link>
+          </p>
+        </section>
+        <section className="stack">
+          <h2>Speed</h2>
+          <p>
+            The goal is 500 checks each second on 4 processor cores, with 99 of 100 answers in less
+            than 50 milliseconds. We are not there yet.{" "}
+            <Link href="/docs/service#how-fast-it-is">The numbers</Link>
+          </p>
+        </section>
+      </div>
+    </>
   );
 }

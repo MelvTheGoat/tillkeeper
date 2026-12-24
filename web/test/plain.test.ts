@@ -19,6 +19,7 @@ const TYPES: Record<string, string> = {
   ".jpg": "image/jpeg",
   ".mp4": "video/mp4",
   ".svg": "image/svg+xml",
+  ".webp": "image/webp",
   ".woff2": "font/woff2",
 };
 
@@ -98,14 +99,7 @@ test("a wrong address gets a page of ours", async () => {
 });
 
 test("nothing that needs a server is here", () => {
-  for (const name of [
-    "break",
-    "login",
-    "approvals",
-    "forecast",
-    "budgets",
-    "agents",
-  ]) {
+  for (const name of ["break", "login", "approvals", "forecast", "budgets", "agents"]) {
     assert.ok(!existsSync(join(OUT, name)), name);
   }
   // Nobody can send a file here, so the page must not ask for one.
@@ -138,19 +132,21 @@ test("every kind of page works, fits and is easy to use", async () => {
       const menu = page.getByRole("navigation", { name: "Main" });
       assert.deepEqual(await menu.getByRole("link").allInnerTexts(), [
         "Live",
-        "Attack it",
         "Results",
+        "Your data",
         "Docs",
+        "GitHub",
+        "Attack it",
       ]);
       await menu.getByRole("link", { name: "Attack it" }).click();
       await page.waitForURL("**/tillkeeper/attack/");
       await page.getByRole("link", { name: "Creeping price" }).click();
       await page.waitForURL("**/tillkeeper/attack/creeping_price/");
-      assert.equal(await page.locator('nav [aria-current="page"]').count(), 2);
+      assert.equal(await page.locator('nav [aria-current="page"]:visible').count(), 2);
       await menu.getByRole("link", { name: "Docs" }).click();
       await page.getByRole("link", { name: "Glossary" }).first().click();
       await page.waitForURL("**/tillkeeper/docs/glossary/");
-      assert.equal(await page.locator('nav [aria-current="page"]').count(), 2);
+      assert.equal(await page.locator('nav [aria-current="page"]:visible').count(), 2);
     });
   } finally {
     await browser.close();

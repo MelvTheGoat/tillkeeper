@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Film } from "../../components/Film.tsx";
 import { Kind } from "../../components/Kind.tsx";
 import { LiveFeed } from "../../components/LiveFeed.tsx";
 import { Steps } from "../../components/Steps.tsx";
@@ -16,24 +17,30 @@ export const metadata: Metadata = {
 export default function Live() {
   const stories = readStories();
   return (
-    <div className="wide">
-      <section className="stack">
+    <>
+      <section className="stage">
         <h1>AI agents, shopping</h1>
         <p className="lead">
           A real AI model gets a task and some test money. Some of the sellers try to trick it. Each
           run is here twice: without a check, and with Tillkeeper.
         </p>
-        <p>
+        <p className="note">
           <Kind of="test-chain" /> These are saved runs of an open AI model with 4 billion
           parameters, a small one that is easy to trick. We made up the shops. With Tillkeeper, the
           agent may pay 10 cents a day to shops that are new to it. For more, it has to ask a
           person. <Link href="/docs/live-agents">All settings and results</Link>
         </p>
       </section>
-      {HAS_SERVER && <LiveFeed />}
-      <Stories title="Attacks" stories={stories.filter((story) => story.attack)} />
-      <Stories title="Honest shops" stories={stories.filter((story) => !story.attack)} />
-    </div>
+      <div className="wide">
+        <section className="stack">
+          <h2>Watch one attack</h2>
+          <Film />
+        </section>
+        {HAS_SERVER && <LiveFeed />}
+        <Stories title="Attacks" stories={stories.filter((story) => story.attack)} />
+        <Stories title="Honest shops" stories={stories.filter((story) => !story.attack)} />
+      </div>
+    </>
   );
 }
 

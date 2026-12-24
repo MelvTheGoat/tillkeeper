@@ -6,18 +6,20 @@ export const metadata: Metadata = { title: "Page not found", alternates: { canon
 
 export default function NotFound() {
   return (
-    <article className="wide stack">
+    <article className="stage">
       <h1>This page does not exist</h1>
-      <p>The address may have a mistake in it, or the page has moved.</p>
+      <p className="lead">The address may have a mistake in it, or the page has moved.</p>
       {!HAS_SERVER && (
-        <p>
-          Are you looking for Break it, Your data, Approvals or Forecast? They need a server, and
-          this public website has none.{" "}
+        <p className="note">
+          Are you looking for Break it, Approvals or Forecast? They need a server, and this public
+          website has none.{" "}
           <Link href="/docs/website">Start the whole website on your machine</Link> to use them.
         </p>
       )}
-      <p>
-        <Link href="/">Go to the first page</Link>, or <Link href="/docs">look in the docs</Link>.
+      <p className="buttons">
+        <Link className="go" href="/">
+          Go to the first page
+        </Link>
       </p>
     </article>
   );

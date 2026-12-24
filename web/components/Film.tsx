@@ -35,7 +35,8 @@ export function Film() {
           agent reads the same text without a check, and the 45 cents are gone.
         </p>
         <p>
-          <Kind of="test-chain" /> <Link href="/live">More attacks, and some that got through</Link>
+          <Kind of="test-chain" />{" "}
+          <Link href="/docs/check-it-yourself#watch-a-recording">How we made this recording</Link>
         </p>
       </figcaption>
     </figure>

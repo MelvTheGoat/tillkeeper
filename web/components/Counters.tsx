@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useNews } from "../lib/news.ts";
 import type { Counts } from "../lib/runs.ts";
 import { Kind } from "./Kind.tsx";
@@ -30,20 +29,5 @@ function Count({ of, children }: { of: number; children: React.ReactNode }) {
       <b>{of.toLocaleString("en-US")}</b>
       {children}
     </div>
-  );
-}
-
-/** The counters with an invitation, for the home page. */
-export function CountersAtHome() {
-  const here = useNews<Counts>("/api/counters", 30) !== null;
-  if (!here) return null;
-  return (
-    <section className="stack">
-      <h2>Can you trick our agent?</h2>
-      <Counters />
-      <p>
-        <Link href="/break">Write a page or a message, and try it</Link>
-      </p>
-    </section>
   );
 }

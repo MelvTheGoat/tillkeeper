@@ -76,6 +76,60 @@ for (const [colorScheme, width] of [
   });
 }
 
+test("the first page shows four views, with the mouse and with the keyboard", async () => {
+  await visit({}, async (page) => {
+    await page.goto(SITE);
+    const words = page.getByRole("tabpanel");
+    const chart = page.locator(".photo");
+    const seen = new Set<string>();
+    for (const name of ["It misses", "It costs", "Forecast"]) {
+      await page.getByRole("tab", { name }).click();
+      seen.add(await words.innerText());
+      seen.add(await chart.innerText());
+    }
+    await page.keyboard.press("ArrowRight");
+    assert.ok(await page.getByRole("tab", { name: "It catches" }).isVisible());
+    assert.equal(
+      await page.getByRole("tab", { name: "It catches" }).getAttribute("aria-selected"),
+      "true",
+    );
+    seen.add(await words.innerText());
+    seen.add(await chart.innerText());
+    assert.equal(seen.size, 8, "each view has its own words and its own chart");
+    await chart.getByRole("button", { name: /^Stolen key/ }).click();
+    await chart.getByText(/^Stolen key \d+%$/).waitFor();
+  });
+});
+
+test("the words of the menu never touch, on any window", async () => {
+  for (const width of [960, 1023, 1024, 1100, 1280, 1920]) {
+    await visit({ width }, async (page) => {
+      await page.goto(SITE);
+      const words = await page.locator(".top nav a:visible, .top summary:visible").all();
+      const boxes = await Promise.all(words.map((word) => word.boundingBox()));
+      let end = 0;
+      for (const box of boxes) {
+        assert.ok(box && box.x >= end + 12, `${width}: too close`);
+        assert.ok(box.height < 60, `${width}: broken into two lines`);
+        end = box.x + box.width;
+      }
+      assert.ok(end <= width, `${width}: outside the window`);
+    });
+  }
+});
+
+test("the menu on a phone opens, and closes on the next page", async () => {
+  await visit({ width: 360 }, async (page) => {
+    await page.goto(SITE);
+    assert.equal(await page.getByRole("link", { name: "Results" }).count(), 0);
+    await page.getByText("Menu", { exact: true }).click();
+    await page.getByRole("link", { name: "Results" }).click();
+    await page.waitForURL("**/results");
+    await page.getByRole("heading", { name: "Results", exact: true }).waitFor();
+    assert.equal(await page.getByRole("link", { name: "Live", exact: true }).count(), 0);
+  });
+});
+
 test("pages for owners need a login", async () => {
   await visit({}, async (page) => {
     for (const path of OWNER_PAGES) {

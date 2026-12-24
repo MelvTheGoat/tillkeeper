@@ -1,4 +1,5 @@
-import "@fontsource-variable/ibm-plex-sans/wght.css";
+import "@fontsource-variable/host-grotesk/wght.css";
+import "@fontsource/hedvig-letters-serif/latin-400.css";
 import "@fontsource/ibm-plex-mono/latin-400.css";
 import "./globals.css";
 import type { Metadata, Viewport } from "next";
@@ -32,7 +33,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#1e1e1c",
+  themeColor: "#ece3d0",
 };
 
 export default function Layout({ children }: { children: ReactNode }) {
@@ -49,13 +50,11 @@ export default function Layout({ children }: { children: ReactNode }) {
           Skip to the content
         </a>
         <header className="top">
-          <div className="wide">
-            <Link className="name" href="/">
-              <Mark />
-              Tillkeeper
-            </Link>
-            <Nav />
-          </div>
+          <Link className="name" href="/">
+            <Mark />
+            Tillkeeper
+          </Link>
+          <Nav />
         </header>
         <main id="content">{children}</main>
         <footer className="bottom">
@@ -72,19 +71,11 @@ export default function Layout({ children }: { children: ReactNode }) {
   );
 }
 
-/** A receipt with a tick. */
+/** A receipt from a till. */
 function Mark() {
   return (
-    <svg width="22" height="26" viewBox="0 0 22 26" aria-hidden="true">
-      <path fill="var(--brand)" d="M1 1h20v23l-3.3-2-3.4 2-3.3-2-3.3 2-3.4-2L1 24z" />
-      <path
-        fill="none"
-        stroke="var(--on-brand)"
-        strokeWidth="2.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        d="m6.5 11.5 3.2 3.2 6-6.4"
-      />
+    <svg width="20" height="23" viewBox="0 0 22 25" aria-hidden="true">
+      <path fill="currentColor" d="M1 1h20v23l-3.3-2-3.4 2-3.3-2-3.3 2-3.4-2L1 24z" />
     </svg>
   );
 }

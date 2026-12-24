@@ -50,7 +50,7 @@ function OneStep({ step, record }: { step: Step; record: string | null }) {
           <b>Buys</b> <code>{short(step.address)}</code>
           {step.asks && <> for {step.asks}</>} {step.answer && <Answer says={step.answer} />}
           {step.reasons?.map((reason) => (
-            <span className="reason" key={reason}>
+            <span className="why" key={reason}>
               {reason}
             </span>
           ))}
