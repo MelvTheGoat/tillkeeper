@@ -67,7 +67,7 @@ function Bars({ view }: { view: View }) {
   const place = ((marked + 0.5) / bars.length) * 100;
   return (
     <figure className="photo">
-      <div className="glass">
+      <div className="paper">
         <figcaption>{about}</figcaption>
         <div className="columns-of">
           {bars.map(({ name, value, says }, n) => (

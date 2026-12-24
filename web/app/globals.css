@@ -17,6 +17,7 @@
   --soft: #645d4f;
   --line: #cfc4ac;
   --dim: #b8b09f; /* Quiet words on black. */
+  --picture: clamp(26.75rem, 39vw, 34rem); /* The width of the picture on the first page */
   --round: 1.125rem;
   --series-1: var(--orange);
   --series-2: var(--black);
@@ -114,6 +115,10 @@ a {
 
 a:hover {
   text-decoration-color: currentColor;
+}
+
+html {
+  -webkit-tap-highlight-color: rgb(255 98 0 / 0.25);
 }
 
 :focus-visible {
@@ -389,7 +394,7 @@ p.stack,
 }
 
 .stage .note {
-  max-width: 46rem;
+  max-width: 38rem;
   margin-top: 1rem;
   color: var(--dim);
   font-size: 1rem;
@@ -473,23 +478,10 @@ main > .wide > section + [aria-live]:not(:empty) {
 /* The first page */
 
 .home {
-  padding: 2.875rem 0 1.875rem;
-}
-
-.over {
-  display: flex;
-  justify-content: center;
-  color: var(--dim);
-  font-size: 1.0625rem;
-}
-
-.over span + span::before {
-  content: "|";
-  margin-inline: 0.65rem;
+  padding: 3.75rem 0 1.875rem;
 }
 
 .home h1 {
-  margin-top: 1.05rem;
   font-size: clamp(2.9375rem, 1.6rem + 4.35vw, 5.5rem);
   line-height: 1.02;
 }
@@ -537,6 +529,12 @@ main > .wide > section + [aria-live]:not(:empty) {
 
 .lines circle {
   fill: var(--cream);
+}
+
+.home > .note {
+  max-width: none;
+  margin-top: 1.75rem;
+  padding-inline: 1.5rem;
 }
 
 .cards {
@@ -788,8 +786,12 @@ main > .wide > section + [aria-live]:not(:empty) {
   text-decoration: underline 1px;
 }
 
+.both h2 {
+  flex: none;
+}
+
 .both p {
-  width: 26.75rem;
+  width: var(--picture);
   max-width: 100%;
   margin-top: 0.6rem;
   font-size: 1.1875rem;
@@ -801,7 +803,7 @@ main > .wide > .works + .both {
 
 .proof {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 26.75rem;
+  grid-template-columns: minmax(0, 1fr) var(--picture);
   grid-template-rows: auto auto 1fr;
   align-items: start;
   column-gap: 3rem;
@@ -887,6 +889,13 @@ main > .wide > .works + .both {
   text-decoration: none;
 }
 
+/* The whole part can be pressed, not only its name. */
+.parts a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
 .parts li:hover a {
   text-decoration: underline 2px var(--orange);
 }
@@ -895,40 +904,36 @@ main > .wide > .works + .both {
   color: var(--soft);
 }
 
-/* Our own picture of a paper plane over sand, with a small chart on glass. */
+/* Our own picture of a paper plane over sand, with a small chart in front. */
 .photo {
+  container-type: inline-size;
   grid-area: 1 / 2 / span 3 / 3;
   display: flex;
   align-items: end;
   height: 29.625rem;
   padding: 0.875rem;
   border-radius: var(--round);
-  background: #cfcaab url("../pictures/plane.webp") 40% -8rem / 31.875rem auto no-repeat;
+  background:
+    #cfcaab url("../pictures/plane.webp") 50% calc(var(--picture) * -0.285) / 108% auto no-repeat;
 }
 
-.glass {
+.paper {
   width: 100%;
-  padding: 0.6875rem;
+  padding: 0.75rem 1rem 0.7rem;
   border-radius: 1rem;
-  background: rgb(236 227 208 / 0.67);
-  backdrop-filter: blur(8px);
+  background: #fff;
 }
 
-.glass figcaption {
-  padding: 0.65rem 0.875rem 0;
-  border-radius: 9px 9px 0 0;
-  background: #fff;
+.paper figcaption {
   color: var(--soft);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 
 .columns-of {
   position: relative;
   display: flex;
   gap: 0.4375rem;
-  padding: 0.6rem 0.875rem 0.625rem;
-  border-radius: 0 0 9px 9px;
-  background: #fff;
+  margin-top: 0.7rem;
 }
 
 .columns-of button {
@@ -937,7 +942,7 @@ main > .wide > .works + .both {
   padding: 0;
   border: 0;
   background: none;
-  font-size: 0.65625rem;
+  font-size: 0.75rem;
   line-height: 1.15;
   cursor: pointer;
 }
@@ -1023,7 +1028,6 @@ main > .wide > .works + .both {
 }
 
 @media (max-width: 40rem) {
-  .over,
   .home .more,
   .go svg,
   .works p {
@@ -1035,10 +1039,8 @@ main > .wide > .works + .both {
   }
 
   .home h1 {
-    margin-top: 0;
-    padding-inline: 1.25rem;
-    font-size: min(2.9375rem, 12.05vw);
-    line-height: 1.03;
+    font-size: min(2.75rem, 10.9vw);
+    line-height: 1.05;
   }
 
   .home .lead {
@@ -1052,6 +1054,11 @@ main > .wide > .works + .both {
 
   .home {
     padding-bottom: 1.5rem;
+  }
+
+  .home > .note {
+    margin-top: 1.25rem;
+    font-size: 0.9375rem;
   }
 
   .works ul {
@@ -1072,7 +1079,7 @@ main > .wide > .works + .both {
   }
 
   .both h2 {
-    font-size: min(2.1875rem, 8.8vw);
+    font-size: min(2.1875rem, 8.5vw);
     line-height: 1.06;
     text-wrap: wrap;
   }
@@ -1107,7 +1114,9 @@ main > .wide > .works + .both {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1.4rem 1rem;
   }
+}
 
+@container (max-width: 31rem) {
   /* Seven names do not fit next to each other here, so they stand in their bars. */
   .columns-of:has(button:nth-of-type(7)) button {
     position: relative;
@@ -1413,9 +1422,8 @@ figure.chart > .weak {
 }
 
 .weak {
-  padding: 0.75rem 1rem;
-  border-radius: 11px;
-  background: var(--cream);
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
 }
 
 figure > .weak::before {
@@ -2016,4 +2024,59 @@ meter::-webkit-meter-optimum-value {
 meter::-moz-meter-bar {
   border-radius: 99px;
   background: var(--orange);
+}
+
+input[type="file"]::file-selector-button {
+  margin-right: 0.75rem;
+  padding: 0.3rem 0.9rem;
+  border: 0;
+  border-radius: 99px;
+  background: var(--black);
+  color: var(--cream);
+  font: inherit;
+  cursor: pointer;
+}
+
+/* A finger needs more room than a mouse: about 44 pixels in each direction. */
+@media (max-width: 63.9rem), (pointer: coarse) {
+  .name,
+  .bottom a,
+  .works a,
+  .docs nav a,
+  .picker nav a,
+  .link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
+
+  .docs nav ul,
+  .bottom .wide {
+    row-gap: 0;
+  }
+
+  .docs nav a,
+  .picker nav a {
+    width: 100%;
+  }
+
+  /* A line of text would get too high. */
+  p > .link {
+    min-height: 0;
+  }
+
+  details summary {
+    padding-block: 0.65rem;
+  }
+
+  details.menu summary {
+    padding-block: 0.7rem;
+  }
+
+  /* A phone zooms in when somebody types in smaller letters. */
+  input,
+  select,
+  textarea {
+    font-size: max(1rem, 1em);
+  }
 }

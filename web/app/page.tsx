@@ -33,10 +33,6 @@ export default function Home() {
   return (
     <>
       <section className="stage home">
-        <p className="over">
-          <span>Open source</span>
-          <span>Test money only</span>
-        </p>
         <h1>
           A check before <br />
           your AI agent pays
@@ -53,6 +49,9 @@ export default function Home() {
         </Link>
         <Lines />
         <Cards all={readExamples()} />
+        <p className="note">
+          Open source. Test money only. Real answers from our demo, with made-up shops.
+        </p>
       </section>
       <div className="wide">
         <section className="works" aria-label="Works with">

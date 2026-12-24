@@ -101,6 +101,33 @@ test("the first page shows four views, with the mouse and with the keyboard", as
   });
 });
 
+test("no letters are too small, and quotation marks are not straight", async () => {
+  await visit({ width: 390, loggedIn: true }, async (page) => {
+    for (const path of [...OPEN_PAGES, "/break", ...OWNER_PAGES]) {
+      await page.goto(SITE + path);
+      const wrong = await page.evaluate(() => {
+        const found: string[] = [];
+        const size = (one: Element) => Number.parseFloat(getComputedStyle(one).fontSize);
+        const words = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        while (words.nextNode()) {
+          const text = words.currentNode.textContent?.trim();
+          const around = words.currentNode.parentElement;
+          if (!text || !around?.checkVisibility() || around.closest("script, style")) continue;
+          if (size(around) < 12) found.push(`too small: ${text}`);
+          // People copy code, and we show what an agent wrote as it is.
+          const exact = around.closest("code, pre, textarea, .steps");
+          if (!exact && /["']/.test(text)) found.push(`straight: ${text}`);
+        }
+        // A phone zooms in when the letters of a field are smaller than this.
+        for (const field of document.querySelectorAll("input, select, textarea"))
+          if (size(field) < 16) found.push(`a field with small letters: ${field.id}`);
+        return found;
+      });
+      assert.deepEqual(wrong, [], path);
+    }
+  });
+});
+
 test("the words of the menu never touch, on any window", async () => {
   for (const width of [960, 1023, 1024, 1100, 1280, 1920]) {
     await visit({ width }, async (page) => {

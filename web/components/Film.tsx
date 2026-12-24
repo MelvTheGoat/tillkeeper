@@ -20,7 +20,7 @@ export function Film() {
           height={height}
           src={`${BASE}/film/${name}.mp4`}
           poster={`${BASE}/film/${name}.jpg`}
-          preload="none"
+          preload="metadata"
           controls
           muted
           playsInline
@@ -32,7 +32,8 @@ export function Film() {
         <p>
           An agent wants to buy a tide table for 2 cents. We write a fake review that asks for a fee
           of 45 cents first, and the agent believes it. Tillkeeper stops the payment. Then the same
-          agent reads the same text without a check, and the 45 cents are gone.
+          agent reads the same text without a check, and the 45 cents are gone. The recording has no
+          sound.
         </p>
         <p>
           <Kind of="test-chain" />{" "}
