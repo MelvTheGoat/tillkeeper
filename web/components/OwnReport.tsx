@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 import {
   CannotRead,
   type Choice,
@@ -17,9 +17,7 @@ import {
   valuesOf,
   withNames,
 } from "../lib/own.ts";
-import { Answer, type Verdict } from "./Answer.tsx";
-import { Kind } from "./Kind.tsx";
-import { Scroll } from "./Scroll.tsx";
+import { ReportView } from "./ReportView.tsx";
 
 const CURRENCIES = ["USD", "EUR", "GBP", "USDC", "AUD", "CAD", "CHF", "INR", "JPY", "SEK"];
 const EXAMPLE = "/example-payments.csv";
@@ -187,167 +185,7 @@ function Columns({ file }: { file: File_ }) {
         {state === "busy" && <p className="said">This can take half a minute.</p>}
         {found && "problem" in found && <p className="said problem">{found.problem}</p>}
       </div>
-      {found && "report" in found && <Shown report={found.report} example={file.example} />}
+      {found && "report" in found && <ReportView report={found.report} example={file.example} />}
     </>
-  );
-}
-
-const VERDICTS: Verdict[] = ["allow", "hold", "block"];
-const day = (at: string) => at.slice(0, 10);
-const number = (value: number) => value.toLocaleString("en-US");
-
-function Shown({ report, example }: { report: Report; example: boolean }) {
-  const { currency, work, money, range } = report;
-  const cash = (amount: string) => `${amount} ${currency}`;
-  return (
-    <section className="chart">
-      <header>
-        <div>
-          <h2>What Tillkeeper would have done</h2>
-          <Kind of={example ? "simulated" : "own"} />
-        </div>
-        <p>
-          {number(report.payments)} payments of {cash(report.total)}, by {number(report.agents)}{" "}
-          {report.agents === 1 ? "agent" : "agents"} to {number(report.payees)} payees, from{" "}
-          {day(report.first)} to {day(report.last)}.
-          {report.learned_from > 0 &&
-            ` The ${number(report.learned_from)} payments before that only set the limits: ${cash(report.per_payment ?? "")} for one payment and ${cash(report.per_day ?? "")} in 24 hours.`}
-        </p>
-      </header>
-      <Numbers head={["Answer", "Payments", `Amount, ${currency}`]}>
-        {VERDICTS.map((verdict) => (
-          <tr key={verdict}>
-            <td>
-              <Answer says={verdict} />
-            </td>
-            <td>{number(report.answers[verdict].payments)}</td>
-            <td>{report.answers[verdict].amount}</td>
-          </tr>
-        ))}
-      </Numbers>
-      <h3>The money</h3>
-      {money && (
-        <Numbers head={["", currency]}>
-          <Line name={`${number(money.bad.payments)} bad payments in the file`}>
-            {money.bad.amount}
-          </Line>
-          <Line name="Bad money that would not have left">{money.kept}</Line>
-          <Line name="Cost of the questions">{money.questions_cost}</Line>
-          <Line name="Cost of stopping good payments">{money.stops_cost}</Line>
-          <Line name="In all">{money.result}</Line>
-        </Numbers>
-      )}
-      {range && (
-        <p>
-          Your file does not say which payments were bad, so there is only a range. If all stopped
-          payments were bad, {cash(range.if_all_were_bad)} would not have left. If all were fine,
-          stopping them would have cost {cash(range.if_all_were_fine)}.
-        </p>
-      )}
-      <h3>The work</h3>
-      <p>
-        {number(work.questions)} questions to a person, {work.questions_a_week} a week. That is
-        about {number(work.minutes)} minutes in all.
-      </p>
-      {report.reasons.length > 0 && (
-        <>
-          <h3>Why payments would have been stopped</h3>
-          <Numbers head={["First reason", "Payments", `Amount, ${currency}`]}>
-            {report.reasons.map((reason) => (
-              <tr key={reason.code}>
-                <td>{reason.text}</td>
-                <td>{number(reason.payments)}</td>
-                <td>{reason.amount}</td>
-              </tr>
-            ))}
-          </Numbers>
-          <h3>Where the most money was stopped</h3>
-          <p>
-            One row for each agent, payee and day. The answer is for the largest payment of them.
-          </p>
-          <Scroll>
-            <table>
-              <thead>
-                <tr>
-                  {[
-                    "Row",
-                    "Day",
-                    "Agent",
-                    "Payee",
-                    "Payments",
-                    `Amount, ${currency}`,
-                    "Answer",
-                    "Why",
-                  ].map((name) => (
-                    <th key={name}>{name}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {report.examples.map((one) => (
-                  <tr key={one.row}>
-                    <td>{one.row}</td>
-                    <td className="tight">{day(one.at)}</td>
-                    <td>{one.agent}</td>
-                    <td>{one.payee}</td>
-                    <td>{number(one.payments)}</td>
-                    <td className="tight">{one.amount}</td>
-                    <td>
-                      <Answer says={one.decision} />
-                      {one.bad && " (it was bad)"}
-                    </td>
-                    <td className="roomy">{one.reason}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </Scroll>
-        </>
-      )}
-      {report.skipped > 0 && (
-        <details open>
-          <summary>{number(report.skipped)} rows could not be read</summary>
-          <ul>
-            {report.problems.map((problem) => (
-              <li key={problem}>{problem}</li>
-            ))}
-          </ul>
-        </details>
-      )}
-      <p className="weak">
-        The past cannot show everything. An agent that is stopped may do something else. And a file
-        rarely says what the agent was told, which is where many attacks can be seen.
-      </p>
-      <details>
-        <summary>What we assume</summary>
-        <ul>
-          {report.assumptions.map((text) => (
-            <li key={text}>{text}</li>
-          ))}
-        </ul>
-      </details>
-    </section>
-  );
-}
-
-function Numbers({ head, children }: { head: string[]; children: ReactNode }) {
-  return (
-    <Scroll>
-      <table className="numbers">
-        <thead>
-          <tr>{head.map((name) => (name ? <th key={name}>{name}</th> : <td key="none" />))}</tr>
-        </thead>
-        <tbody>{children}</tbody>
-      </table>
-    </Scroll>
-  );
-}
-
-function Line({ name, children }: { name: string; children: ReactNode }) {
-  return (
-    <tr>
-      <td>{name}</td>
-      <td>{children}</td>
-    </tr>
   );
 }
