@@ -127,6 +127,14 @@ def test_the_saved_report_of_the_website_looks_like_a_real_one() -> None:
     assert OwnReport.model_validate_json(json.dumps(saved)).model_dump(mode="json") == saved
 
 
+def test_the_report_on_the_public_website_is_what_people_get() -> None:
+    """Write it with `tillkeeper replay examples/payments.csv --mapping examples/mapping.toml`."""
+    layout = read_layout((ROOT / "examples/mapping.toml").read_text())
+    data = read_own_data(rows_of((ROOT / "examples/payments.csv").read_bytes(), "csv"), layout)
+    saved = json.loads((ROOT / "results/example_report.json").read_text())
+    assert report_on(data, load_model()).model_dump(mode="json") == saved
+
+
 def test_a_no_by_a_person_is_not_worth_more_than_the_person() -> None:
     """A payment that is blocked because of a "no" counts like one that a person looked at."""
     rows = shop_days(bad=False)

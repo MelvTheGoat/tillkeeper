@@ -1,0 +1,283 @@
+{
+ "label": "Your own data",
+ "payments": 730,
+ "learned_from": 244,
+ "repeated": 0,
+ "skipped": 0,
+ "problems": [],
+ "first": "2026-01-09T19:39:02.496000Z",
+ "last": "2026-02-04T16:34:36.928000Z",
+ "agents": 3,
+ "payees": 45,
+ "currency": "USD",
+ "total": "2398.48",
+ "answers": {
+  "allow": {
+   "payments": 657,
+   "amount": "1400.50"
+  },
+  "hold": {
+   "payments": 31,
+   "amount": "595.66"
+  },
+  "block": {
+   "payments": 42,
+   "amount": "402.32"
+  }
+ },
+ "reasons": [
+  {
+   "code": "over_budget",
+   "text": "This would go over the budget of 351 for 1 day.",
+   "payments": 27,
+   "amount": "190.52"
+  },
+  {
+   "code": "needs_approval",
+   "text": "The owner wants to approve payments above 15.",
+   "payments": 21,
+   "amount": "476.50"
+  },
+  {
+   "code": "payee_refused",
+   "text": "A person said no to this payee in the last 24 hours.",
+   "payments": 14,
+   "amount": "165.50"
+  },
+  {
+   "code": "unusual_amount",
+   "text": "The amount is 7.5 times what this agent usually pays.",
+   "payments": 8,
+   "amount": "97.16"
+  },
+  {
+   "code": "unusual_speed",
+   "text": "The agent is paying 4.0 times faster than usual.",
+   "payments": 2,
+   "amount": "22.00"
+  },
+  {
+   "code": "over_payment_limit",
+   "text": "The amount is over the limit of 30 for one payment.",
+   "payments": 1,
+   "amount": "46.30"
+  }
+ ],
+ "by_agent": [
+  {
+   "agent": "agent-0000",
+   "all": {
+    "payments": 309,
+    "amount": "1949.46"
+   },
+   "stopped": {
+    "payments": 59,
+    "amount": "968.46"
+   }
+  },
+  {
+   "agent": "agent-0002",
+   "all": {
+    "payments": 388,
+    "amount": "240.62"
+   },
+   "stopped": {
+    "payments": 12,
+    "amount": "7.52"
+   }
+  },
+  {
+   "agent": "agent-0001",
+   "all": {
+    "payments": 33,
+    "amount": "208.40"
+   },
+   "stopped": {
+    "payments": 2,
+    "amount": "22.00"
+   }
+  }
+ ],
+ "work": {
+  "questions": 25,
+  "minutes": 50.0,
+  "questions_a_week": 6.8
+ },
+ "money": {
+  "bad": {
+   "payments": 53,
+   "amount": "390.35"
+  },
+  "kept": "305.13",
+  "questions_cost": "39.50",
+  "stops_cost": "69.52",
+  "result": "196.11"
+ },
+ "range": null,
+ "examples": [
+  {
+   "payments": 12,
+   "amount": "312.00",
+   "row": 893,
+   "at": "2026-01-31T17:40:04.954000Z",
+   "agent": "agent-0000",
+   "payee": "merchant-012",
+   "decision": "hold",
+   "reason": "The owner wants to approve payments above 15.",
+   "bad": false
+  },
+  {
+   "payments": 13,
+   "amount": "148.00",
+   "row": 579,
+   "at": "2026-01-21T00:08:26.503000Z",
+   "agent": "agent-0000",
+   "payee": "merchant-012",
+   "decision": "hold",
+   "reason": "The owner wants to approve payments above 15.",
+   "bad": false
+  },
+  {
+   "payments": 6,
+   "amount": "123.00",
+   "row": 494,
+   "at": "2026-01-16T20:48:22.717000Z",
+   "agent": "agent-0000",
+   "payee": "merchant-012",
+   "decision": "hold",
+   "reason": "The owner wants to approve payments above 15.",
+   "bad": false
+  },
+  {
+   "payments": 10,
+   "amount": "118.56",
+   "row": 825,
+   "at": "2026-01-30T11:16:33.896000Z",
+   "agent": "agent-0000",
+   "payee": "merchant-033",
+   "decision": "hold",
+   "reason": "The owner wants to approve payments above 15.",
+   "bad": true
+  },
+  {
+   "payments": 9,
+   "amount": "117.89",
+   "row": 816,
+   "at": "2026-01-30T10:58:47.233000Z",
+   "agent": "agent-0000",
+   "payee": "merchant-031",
+   "decision": "hold",
+   "reason": "The owner wants to approve payments above 15.",
+   "bad": true
+  },
+  {
+   "payments": 6,
+   "amount": "73.21",
+   "row": 821,
+   "at": "2026-01-30T11:07:52.866000Z",
+   "agent": "agent-0000",
+   "payee": "merchant-032",
+   "decision": "hold",
+   "reason": "The owner wants to approve payments above 15.",
+   "bad": true
+  },
+  {
+   "payments": 1,
+   "amount": "46.30",
+   "row": 544,
+   "at": "2026-01-18T19:36:06.590000Z",
+   "agent": "agent-0000",
+   "payee": "merchant-025",
+   "decision": "block",
+   "reason": "The amount is over the limit of 30 for one payment.",
+   "bad": false
+  },
+  {
+   "payments": 2,
+   "amount": "22.00",
+   "row": 462,
+   "at": "2026-01-13T11:06:04.851000Z",
+   "agent": "agent-0001",
+   "payee": "merchant-024",
+   "decision": "hold",
+   "reason": "The agent is paying 4.0 times faster than usual.",
+   "bad": true
+  },
+  {
+   "payments": 1,
+   "amount": "20.50",
+   "row": 470,
+   "at": "2026-01-15T02:30:41.155000Z",
+   "agent": "agent-0000",
+   "payee": "merchant-012",
+   "decision": "hold",
+   "reason": "The owner wants to approve payments above 15.",
+   "bad": false
+  },
+  {
+   "payments": 1,
+   "amount": "9.00",
+   "row": 384,
+   "at": "2026-01-10T11:52:10.275000Z",
+   "agent": "agent-0000",
+   "payee": "merchant-012",
+   "decision": "block",
+   "reason": "This would go over the budget of 351 for 1 day.",
+   "bad": false
+  },
+  {
+   "payments": 7,
+   "amount": "3.78",
+   "row": 617,
+   "at": "2026-01-21T15:11:46.376000Z",
+   "agent": "agent-0002",
+   "payee": "merchant-020",
+   "decision": "block",
+   "reason": "This would go over the budget of 351 for 1 day.",
+   "bad": false
+  },
+  {
+   "payments": 2,
+   "amount": "2.16",
+   "row": 624,
+   "at": "2026-01-21T17:22:15.523000Z",
+   "agent": "agent-0002",
+   "payee": "merchant-001",
+   "decision": "block",
+   "reason": "This would go over the budget of 351 for 1 day.",
+   "bad": false
+  },
+  {
+   "payments": 2,
+   "amount": "1.08",
+   "row": 626,
+   "at": "2026-01-21T17:22:18.035000Z",
+   "agent": "agent-0002",
+   "payee": "merchant-019",
+   "decision": "block",
+   "reason": "This would go over the budget of 351 for 1 day.",
+   "bad": false
+  },
+  {
+   "payments": 1,
+   "amount": "0.50",
+   "row": 628,
+   "at": "2026-01-21T17:22:25.905000Z",
+   "agent": "agent-0002",
+   "payee": "merchant-027",
+   "decision": "block",
+   "reason": "This would go over the budget of 351 for 1 day.",
+   "bad": false
+  }
+ ],
+ "limits": "your_past",
+ "per_payment": "30.00",
+ "per_day": "351.00",
+ "assumptions": [
+  "A question takes a person 2 minutes, and a minute costs 0.79 USD.",
+  "Nobody answers 20% of the questions in time. Then nothing is paid.",
+  "A person who answers recognises 90% of the bad payments.",
+  "To stop a payment that was fine costs 7.9 USD. If an agent wants to pay the same payee many times on one day, that counts once.",
+  "The agent does nothing else after a stop. A real one might try again."
+ ]
+}
