@@ -27,7 +27,7 @@ Does it really work? [Check it yourself](docs/check-it-yourself.md).
 | [x402 payments, gateway, Python and TypeScript libraries](docs/x402.md) | Work on a local test chain. Not yet run with money on the public test network. |
 | [MCP server and command line tool](docs/for-agents.md) | Work |
 | [Cards, bank files and AP2 mandates](docs/other-payments.md) | Work in our own tests. No card company or bank has tried them with us |
-| [A report on your own past payments](docs/bring-your-own-data.md) | Works, on your machine and on the website |
+| [A report on your own past payments](docs/bring-your-own-data.md) | Works, on your machine and on [a website with a server](docs/website.md) |
 | [Real payment data](docs/data.md) | Collected and cleaned, as totals |
 | [Simulator with 12 attacks](docs/simulator.md) | Works. Its results are always labelled as simulated |
 | [Benchmarks](docs/benchmarks.md) | Work for limits, exact rules and the risk model |

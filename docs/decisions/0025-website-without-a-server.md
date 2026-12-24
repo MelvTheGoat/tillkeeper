@@ -9,7 +9,7 @@ Date: 22 December 2026
 ## What we decided
 
 1. **The website can also be built as plain files:** `npm run plain`. A host of plain files runs no code of ours, so there is nothing to keep running and nothing to break into.
-2. **Pages that need a server are left out:** "Break it", "Your data" and the pages for owners. Their files have names like `page.server.tsx`. The home page says how to run them on your own machine.
+2. **Pages that need a server are left out:** "Break it", "Your data" and the pages for owners. Their files have names like `page.server.tsx`. [The docs](../website.md) say how to run them on your own machine. The public page "Your data" shows our example instead, and asks for no file.
 3. **It is the same code and the same results.** There is no second website that could say something else.
 4. **GitHub Pages serves the files.** [It is free for public repositories](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits). A workflow publishes each change of `main` after all tests have passed.
 

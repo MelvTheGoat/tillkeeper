@@ -12,7 +12,7 @@ You do not have to believe us. Here is how to see that Tillkeeper works, from th
 
 ## Watch a recording
 
-It is on [the first page of the website](https://melvthegoat.github.io/tillkeeper/). We play a thief who writes a fake review. The agent believes it and wants to pay 45 cents. Then you see the same agent with the same text, once with Tillkeeper and once without a check.
+It is on [the page "Live" of the website](https://melvthegoat.github.io/tillkeeper/live/). We play a thief who writes a fake review. The agent believes it and wants to pay 45 cents. Then you see the same agent with the same text, once with Tillkeeper and once without a check.
 
 [A script](../web/test/film.ts) makes the recording. It fills in the form like a visitor, and films what the website shows. It adds words, darkens the side that the words are not about, and cuts the wait for the AI model. It also hides the counters of visitors, because they would count our own recordings. If the attack ends in another way than the words in the film say, the script makes no film. This is one attack, and [others get through](results.md).
 

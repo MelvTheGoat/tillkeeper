@@ -18,8 +18,8 @@ Then open http://127.0.0.1:3300. This starts the service, a test chain with made
 
 | Page | What it shows | Kind of numbers |
 |---|---|---|
-| Home | [A recording of an attack](check-it-yourself.md#watch-a-recording), the problem, what we catch, and three ways to connect | From the results below, each with its label |
-| Live | Saved runs of real AI models. In our demo, also what our agents did just now | AI agents with test money |
+| Home | Three real answers of our demo, and what Tillkeeper catches, misses, costs and forecasts | From the results below, each with its label |
+| Live | [A recording of an attack](check-it-yourself.md#watch-a-recording) and saved runs of real AI models. In our demo, also what our agents did just now | AI agents with test money |
 | Attack it | Each type of attack, payment by payment, in three sizes | Simulated |
 | Break it | Your own text against our agent. If it wants to pay you, also the same without a check | Visitors of the website |
 | Your data | [What Tillkeeper would have done](bring-your-own-data.md) with a file of your own past payments | Your own |
@@ -29,13 +29,19 @@ Then open http://127.0.0.1:3300. This starts the service, a test chain with made
 | Results | All results, weak spots included | Each chart has its label |
 | Docs | These pages. Add `.md` to an address for plain Markdown | |
 
-Break it, your data, approvals, forecast, budgets, and agents and keys need a server. [The public website](https://melvthegoat.github.io/tillkeeper/) does not have them, because it is made of [plain files](#as-plain-files).
+Break it, approvals, forecast, budgets, and agents and keys need a server. [The public website](https://melvthegoat.github.io/tillkeeper/) does not have them, because it is made of [plain files](#as-plain-files). There, the page "Your data" shows the report about our example, and how to write one on your own machine.
 
-The numbers come from the files in [`results/`](../results). Scripts write those files. Nobody types a number into a page.
+The numbers come from the files in [`results/`](../results). Scripts write those files. Nobody types a number into a page. The three payments on the first page come from the running demo: [`make_example_answers.py`](../scripts/make_example_answers.py) saves them.
+
+## The look
+
+Cream, black and orange. [Why, and what each colour means](decisions/0026-the-look-of-the-website.md). All colours and sizes are in one file, [`globals.css`](../web/app/globals.css).
+
+`make pictures` draws the icons and the picture that a shared link shows. `make film` makes the recording. The paper plane on the first page is our own picture, made with [Blender](https://www.blender.org/), a free program for 3D pictures.
 
 ## As plain files
 
-`npm run plain` in `web/` builds the website without the pages that need a server. The result is a folder of plain files, `web/out`, that any host can serve. The addresses start with `/tillkeeper`, because that is where GitHub Pages puts them.
+`npm run plain` in `web/` builds the website without the pages that need a server. A file called `page.plain.tsx` is only in this version, and one called `page.server.tsx` only in the other. The result is a folder of plain files, `web/out`, that any host can serve. The addresses start with `/tillkeeper`, because that is where GitHub Pages puts them.
 
 A workflow, [`website.yml`](../.github/workflows/website.yml), publishes them on GitHub Pages after each tested change. In your own copy of the repository, switch it on under **Settings, Pages, Source: GitHub Actions**. [Why we do it like this](decisions/0025-website-without-a-server.md).
 

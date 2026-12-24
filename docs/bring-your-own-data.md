@@ -7,7 +7,7 @@ You can do this in two places. Both write the same report.
 | Where | What leaves your machine |
 |---|---|
 | [Command line](#on-your-own-machine) | Nothing |
-| [The website](website.md), page "Your data" | Only the columns you choose. Your browser first gives payees and agents other names |
+| [The website](website.md) on a server, page "Your data" | Only the columns you choose. Your browser first gives payees and agents other names |
 
 ## On your own machine
 
