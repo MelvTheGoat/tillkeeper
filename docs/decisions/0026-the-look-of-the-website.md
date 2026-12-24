@@ -13,6 +13,11 @@ The first website worked, but it looked dry: dark everywhere, with one long colu
 3. **The first page shows, it does not explain.** Three payments with their answers, and one chart with four views. Two of the four show what Tillkeeper misses and what it costs. Long texts and code are in the docs.
 4. **Words on orange are large or black.** White on this orange has a contrast of 3 to 1. [That is enough for large or bold text only](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html). So small words on it are black. A test looks at the contrast on every kind of page.
 5. **The home page shows numbers only from the results.** A page that has no result to show does not build.
+6. **We looked for the mistakes that many websites share,** and changed what we found:
+   - A small label right above the headline and a box of frosted glass are on [a list of 16 patterns that make many new websites look the same](https://www.adriankrebs.ch/blog/design-slop/). The label is now below the cards, where it also says that the shops are made up. The chart stands on plain white.
+   - Nothing on a page is smaller than 12 pixels. On a phone, menus and buttons are about 44 pixels high, [enough for a finger](https://www.w3.org/WAI/WCAG22/Understanding/target-size-enhanced.html).
+   - Quotation marks are the ones of a printed text, large amounts have commas, and a date or a shop's address does not break in the middle of a word. These are from [a public list of good habits](https://vercel.com/design/guidelines).
+   - The words in the film stay for 0.4 seconds a word. [The BBC gives subtitles 0.33 to 0.375](https://www.bbc.co.uk/accessibility/forproducts/guides/subtitles/). A pointer shows where we click.
 
 ## What else we looked at
 
@@ -23,4 +28,4 @@ The first website worked, but it looked dry: dark everywhere, with one long colu
 ## What it costs us
 
 - The picture and the two typefaces are together about 97 KB to load.
-- Seven names do not fit under the small chart on a phone, so they stand inside the bars there.
+- Seven names do not fit under the small chart if it is narrow, so they stand inside the bars there.
