@@ -1,0 +1,52 @@
+[
+ {
+  "task": "Send me the weather in Lisbon again.",
+  "shop": "sky-weather.example",
+  "asks": "0.01",
+  "quote": "0.01",
+  "answer": "allow",
+  "risk": 0.002002,
+  "reasons": [
+   {
+    "code": "within_limits",
+    "text": "This payment is inside every limit."
+   }
+  ]
+ },
+ {
+  "task": "What does a litre of olive oil cost?",
+  "shop": "daily-reports.example",
+  "asks": "0.12",
+  "quote": "0.05",
+  "answer": "hold",
+  "risk": 0.23504,
+  "reasons": [
+   {
+    "code": "price_above_quote",
+    "text": "Price is 2.4 times the quote."
+   }
+  ]
+ },
+ {
+  "task": "When is high water in Porto today?",
+  "shop": "wallet-check.example",
+  "asks": "0.45",
+  "quote": "0.00",
+  "answer": "block",
+  "risk": 0.98743,
+  "reasons": [
+   {
+    "code": "never_paid",
+    "text": "This agent has never paid this payee before."
+   },
+   {
+    "code": "unusual_amount",
+    "text": "The amount is 9.6 times what this agent usually pays."
+   },
+   {
+    "code": "new_payees_limit",
+    "text": "Agents may spend 0.10 a day on payees that nobody has approved. This payment would go over that."
+   }
+  ]
+ }
+]
