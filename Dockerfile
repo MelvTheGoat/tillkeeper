@@ -1,6 +1,6 @@
 # Builds five images: `--target core`, `signer`, `trainer`, `demo` and `playground`.
 # The website has its own file: web/Dockerfile.
-FROM public.ecr.aws/docker/library/python:3.13-slim@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534 AS build
+FROM docker.io/library/python:3.13-slim@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534 AS build
 COPY --from=ghcr.io/astral-sh/uv:0.11.32 /uv /bin/uv
 ENV UV_LINK_MODE=copy UV_COMPILE_BYTECODE=1 UV_PYTHON_DOWNLOADS=never
 WORKDIR /app
@@ -42,7 +42,7 @@ COPY src src
 COPY research/src research/src
 RUN uv sync --locked --no-dev --no-editable --package tillkeeper-research
 
-FROM public.ecr.aws/docker/library/python:3.13-slim@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534 AS run
+FROM docker.io/library/python:3.13-slim@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534 AS run
 ENV PATH=/app/.venv/bin:$PATH PYTHONUNBUFFERED=1
 RUN useradd --uid 10001 --no-create-home tillkeeper && mkdir /data && chown tillkeeper /data
 USER tillkeeper
