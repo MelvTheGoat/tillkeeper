@@ -421,17 +421,6 @@ p.stack,
   list-style: none;
 }
 
-@media (max-width: 40rem) {
-  .stage {
-    margin-inline: 0.375rem;
-    border-radius: 1.875rem;
-  }
-
-  .stage .lead {
-    font-size: 1.03rem;
-  }
-}
-
 main > .stage:not(.home) + .wide,
 main > .wide:first-child {
   padding-top: clamp(2.75rem, 5.5vw, 5rem);
@@ -829,12 +818,12 @@ main > .wide > .works + .both {
 }
 
 .tabs button:hover {
-  background: #33322f;
+  background-color: #33322f;
 }
 
 .tabs [aria-selected="true"],
 .tabs [aria-selected="true"]:hover {
-  background: var(--orange);
+  background-color: var(--orange);
   color: var(--black);
 }
 
@@ -974,6 +963,8 @@ main > .wide > .works + .both {
 .tag {
   position: absolute;
   top: 4.2rem;
+  left: var(--place);
+  translate: calc(var(--place) * -1);
   padding: 0.2rem 0.7rem;
   border-radius: 99px;
   background: var(--orange);
@@ -1027,95 +1018,6 @@ main > .wide > .works + .both {
   }
 }
 
-@media (max-width: 40rem) {
-  .home .more,
-  .go svg,
-  .works p {
-    display: none;
-  }
-
-  .home {
-    padding-top: 2.6rem;
-  }
-
-  .home h1 {
-    font-size: min(2.75rem, 10.9vw);
-    line-height: 1.05;
-  }
-
-  .home .lead {
-    max-width: 19rem;
-    margin-block: 0.7rem 1rem;
-  }
-
-  .go {
-    padding: 0.75rem 1.625rem;
-  }
-
-  .home {
-    padding-bottom: 1.5rem;
-  }
-
-  .home > .note {
-    margin-top: 1.25rem;
-    font-size: 0.9375rem;
-  }
-
-  .works ul {
-    font-size: 1.1875rem;
-  }
-
-  .works {
-    padding-block: 1.6rem;
-  }
-
-  .works li:last-child {
-    display: none;
-  }
-
-  .both {
-    flex-direction: column;
-    padding-block: 1.6rem 1.8rem;
-  }
-
-  .both h2 {
-    font-size: min(2.1875rem, 8.5vw);
-    line-height: 1.06;
-    text-wrap: wrap;
-  }
-
-  .both p {
-    margin-top: 0;
-    font-size: 1.0625rem;
-  }
-
-  .photo {
-    height: 28rem;
-    background-size: 30.5rem auto;
-    background-position: 42% -8.4rem;
-  }
-
-  .tabs {
-    justify-self: stretch;
-    justify-content: space-between;
-    font-size: min(0.9375rem, 3.8vw);
-  }
-
-  .tabs button {
-    padding: 0.6rem min(0.7rem, 2.6vw);
-    white-space: nowrap;
-  }
-
-  .view h2 {
-    font-size: min(2.6rem, 10.7vw);
-  }
-
-  .parts {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.4rem 1rem;
-  }
-}
-
 @container (max-width: 31rem) {
   /* Seven names do not fit next to each other here, so they stand in their bars. */
   .columns-of:has(button:nth-of-type(7)) button {
@@ -1124,11 +1026,12 @@ main > .wide > .works + .both {
 
   .columns-of:has(button:nth-of-type(7)) .under {
     position: absolute;
-    inset: auto auto 0.5rem 50%;
+    inset: auto auto 0.3rem 50%;
     min-height: 0;
     margin: 0;
-    font-size: 0.75rem;
+    font-size: max(0.75rem, 12px);
     white-space: nowrap;
+    letter-spacing: -0.02em;
     writing-mode: vertical-rl;
     rotate: 180deg;
     translate: -50%;
@@ -1463,7 +1366,7 @@ details[open] > summary {
   display: none;
 }
 
-@media (max-width: 37.5rem) {
+@media (max-width: 40rem) {
   .film .wide {
     display: none;
   }
@@ -1519,20 +1422,6 @@ details[open] > summary {
 }
 
 @media (max-width: 40rem) {
-  .plot {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.25rem;
-  }
-
-  .plot .lane {
-    margin-bottom: 0.8rem;
-  }
-
-  .scale {
-    grid-column: 1;
-    margin-inline: 0;
-  }
-
   .facts li {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1669,11 +1558,11 @@ details[open] > summary {
 }
 
 .picker nav a:hover {
-  background: #33322f;
+  background-color: #33322f;
 }
 
 .picker nav a[aria-current] {
-  background: var(--orange);
+  background-color: var(--orange);
   color: var(--black);
 }
 
@@ -2077,6 +1966,498 @@ input[type="file"]::file-selector-button {
   input,
   select,
   textarea {
-    font-size: max(1rem, 1em);
+    font-size: max(16px, 1em);
+  }
+}
+
+/*
+ * The phone. The same page as on a laptop, drawn smaller: one rem is 14.2 pixels here, so all sizes
+ * and spaces shrink together. Text to read is 16 pixels, no letter is under 12, and what a finger
+ * presses stays 44 pixels high.
+ */
+@media (max-width: 40rem) {
+  html {
+    font-size: 88.89%;
+  }
+
+  h1 {
+    font-size: 2.4rem;
+  }
+
+  h2 {
+    font-size: 1.8rem;
+  }
+
+  h3 {
+    font-size: 1.15rem;
+  }
+
+  .top {
+    height: 3.5rem;
+  }
+
+  .name,
+  .bottom a,
+  .works a,
+  .docs nav a,
+  .picker nav a,
+  .link,
+  .button,
+  .go,
+  .tabs button,
+  details.menu summary {
+    min-height: 44px;
+  }
+
+  details.menu summary {
+    display: flex;
+    align-items: center;
+    padding-block: 0;
+  }
+
+  .stage {
+    margin-inline: 0.375rem;
+    padding: 1.9rem 1.1rem 1.8rem;
+    border-radius: 1.75rem;
+  }
+
+  .stage .lead {
+    margin-top: 0.7rem;
+    font-size: 1.0625rem;
+    line-height: 1.4;
+  }
+
+  .stage .note {
+    margin-top: 0.8rem;
+    font-size: 0.9375rem;
+    line-height: 1.4;
+  }
+
+  .kinds {
+    gap: 0.45rem 1rem;
+    margin-top: 1rem;
+    font-size: 0.9375rem;
+  }
+
+  .kind {
+    font-size: 0.86rem;
+  }
+
+  main > .stage:not(.home) + .wide,
+  main > .wide:first-child {
+    padding-top: 1.75rem;
+  }
+
+  main > .wide > section + section,
+  main > .wide > section + [aria-live] + section:not(.chart),
+  main > .wide > [aria-live]:not(:empty) + section {
+    margin-top: 2.75rem;
+  }
+
+  .stack {
+    gap: 0.8rem;
+  }
+
+  .bottom {
+    margin-top: 2.5rem;
+    padding-bottom: 1.5rem;
+    font-size: 0.9375rem;
+  }
+
+  .bottom .wide {
+    justify-content: space-between;
+    column-gap: 1rem;
+    padding-top: 1rem;
+  }
+
+  .bottom span {
+    flex-basis: 100%;
+  }
+
+  /* The first page: all three answers before anybody scrolls */
+
+  .home .more,
+  .go svg,
+  .works p {
+    display: none;
+  }
+
+  .home {
+    padding: 1.35rem 0 1.1rem;
+  }
+
+  .home h1 {
+    font-size: min(2.6rem, 9.6vw);
+    line-height: 1.03;
+  }
+
+  .home .lead {
+    max-width: 22rem;
+    margin-block: 0.5rem 0.75rem;
+    text-wrap: balance;
+  }
+
+  .go {
+    padding: 0 1.75rem;
+    font-size: 1.34rem; /* White on orange needs 19 pixels. */
+  }
+
+  .lines {
+    height: 1rem;
+  }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 0.55rem;
+    margin-inline: 0.7rem;
+  }
+
+  .card {
+    grid-column: 1 / -1;
+    order: -1;
+    width: auto;
+    min-height: 0;
+    padding: 0.75rem 1.1rem 0.9rem;
+    box-shadow: 0 0.4rem 1.4rem rgb(0 0 0 / 0.45);
+  }
+
+  .card.side,
+  .card.side:last-child {
+    display: flex;
+    flex-direction: column;
+    grid-column: auto;
+    order: 0;
+    width: auto;
+    min-height: 0;
+    margin: -0.8rem 0 0;
+    padding: 1.35rem 0.55rem 0.55rem;
+  }
+
+  .card.side > :is(svg, .gauge, .amount, .ends) {
+    display: none;
+  }
+
+  .card h2 {
+    font-size: 0.9375rem;
+  }
+
+  .card > .big {
+    margin-top: 0;
+    font-size: 2.1rem;
+  }
+
+  .times {
+    margin-top: 0.55rem;
+  }
+
+  .times i {
+    height: 1.7rem;
+  }
+
+  .ends {
+    margin-block: 0.25rem 0.4rem;
+    font-size: 0.85rem;
+  }
+
+  .reason {
+    padding-block: 0.5rem;
+  }
+
+  .reason em {
+    font-size: 0.85rem;
+    line-height: 1.2;
+  }
+
+  .card.side .reason {
+    flex: 1;
+    margin: 0;
+    padding-block: 0.1rem 0.5rem;
+    border: 0;
+    color: var(--soft);
+  }
+
+  .end {
+    margin-top: 0.2rem;
+    padding-block: 0.4rem;
+  }
+
+  .end b {
+    font-size: 1.6rem;
+  }
+
+  /* As on the button: white on orange has to be large. */
+  .end.block b {
+    font-size: 1.7rem;
+  }
+
+  .end.block span {
+    font-size: 1.34rem;
+  }
+
+  .card.side .end {
+    gap: 0.25rem;
+    padding: 0.3rem 0.55rem;
+    font-size: 0.85rem;
+    white-space: nowrap;
+  }
+
+  .card.side .end b {
+    font-size: 1.25rem;
+    letter-spacing: -0.02em;
+  }
+
+  .home > .note {
+    margin-top: 0.9rem;
+    font-size: 0.875rem;
+  }
+
+  .works {
+    padding-block: 0.5rem;
+  }
+
+  .works ul {
+    font-size: 1.125rem;
+  }
+
+  .both {
+    flex-direction: column;
+    gap: 0.5rem;
+    padding-block: 1.1rem 1.2rem;
+  }
+
+  .both h2 {
+    font-size: 2rem;
+    line-height: 1.06;
+    text-wrap: wrap;
+  }
+
+  .both p {
+    margin-top: 0;
+    font-size: 1rem;
+  }
+
+  .photo {
+    order: 0;
+    height: 22.2rem;
+    padding: 0.65rem;
+    background-size: 26rem auto;
+    background-position: 50% -8.9rem;
+  }
+
+  .paper {
+    padding: 0.6rem 0.8rem 0.7rem;
+  }
+
+  .paper figcaption {
+    font-size: 0.875rem;
+  }
+
+  .columns-of {
+    margin-top: 2.35rem;
+  }
+
+  .columns-of button {
+    font-size: 0.85rem;
+  }
+
+  .columns-of .space {
+    height: 10.1rem;
+  }
+
+  /* The names stand in the bars, so the label goes under the title. */
+  .columns-of .tag,
+  .columns-of:has(button:nth-of-type(7)) .tag {
+    top: -2.05rem;
+    left: 0;
+    translate: none;
+    font-size: 0.85rem;
+  }
+
+  .tabs {
+    justify-self: stretch;
+    justify-content: space-between;
+    margin-top: 0;
+    padding: 0.25rem;
+    font-size: min(0.9375rem, 3.75vw);
+  }
+
+  .tabs button {
+    padding: 0 min(0.8rem, 2.4vw);
+    white-space: nowrap;
+  }
+
+  .view {
+    margin-block: 1rem 1.1rem;
+  }
+
+  .view h2 {
+    font-size: 2.1rem;
+  }
+
+  .view p {
+    margin-top: 0.5rem;
+    font-size: 1rem;
+  }
+
+  .parts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.9rem 0.6rem;
+    margin-top: 1.3rem;
+  }
+
+  .parts li {
+    padding-left: 1.7rem;
+    font-size: 0.9rem;
+  }
+
+  .parts a {
+    font-size: 1.0625rem;
+  }
+
+  /* Charts keep the names on the left, as on a laptop */
+
+  .chart {
+    gap: 0.8rem;
+    padding: 1.1rem;
+  }
+
+  figure.chart {
+    gap: 0.8rem;
+  }
+
+  .chart header {
+    gap: 0.35rem;
+  }
+
+  .chart header .soft,
+  .weak,
+  .legend,
+  details summary {
+    font-size: 0.9375rem;
+    line-height: 1.4;
+  }
+
+  .legend {
+    gap: 0.1rem 1rem;
+  }
+
+  .plot {
+    grid-template-columns: 7.4rem minmax(0, 1fr);
+    gap: 0.5rem 0.7rem;
+  }
+
+  .plot .row {
+    font-size: 0.875rem;
+    line-height: 1.2;
+  }
+
+  .bar {
+    height: 1.15rem;
+    font-size: 0.875rem;
+  }
+
+  .dots .lane {
+    height: 1.4rem;
+  }
+
+  .scale {
+    font-size: 0.85rem;
+  }
+
+  .film {
+    grid-template-columns: 10rem minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .film figcaption {
+    font-size: 0.9375rem;
+  }
+
+  /* Without and with Tillkeeper stay next to each other, until somebody opens the steps. */
+  .sides {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .sides:has(details[open]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sides .stack {
+    gap: 0.3rem;
+    font-size: 0.9375rem;
+  }
+
+  .picker {
+    gap: 1.5rem;
+  }
+
+  .picker nav ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(6.6rem, 1fr));
+    gap: 0 0.2rem;
+    padding: 0.55rem;
+    border-radius: 1.75rem;
+  }
+
+  /* The orange is 36 pixels high with black around it, and a finger still has 44. */
+  .picker nav li a,
+  .tabs button[role="tab"] {
+    border: 4px solid transparent;
+    background-clip: padding-box;
+  }
+
+  .picker nav a {
+    justify-content: center;
+    padding: 0 0.1rem;
+    font-size: 0.9rem;
+    line-height: 1.2;
+  }
+
+  .choice {
+    gap: 0.4rem 1.1rem;
+    font-size: 0.9375rem;
+  }
+
+  .roll header,
+  .roll footer {
+    padding: 0.9rem 1.1rem;
+  }
+
+  .roll ol {
+    padding-inline: 1.1rem;
+  }
+
+  .roll li {
+    padding-block: 0.5rem;
+    font-size: 0.9375rem;
+  }
+
+  .button {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 1.3rem;
+  }
+
+  .text h2 {
+    font-size: 1.65rem;
+  }
+}
+
+/* Small phones: no room for a second word next to the answer, or for words next to the film */
+@media (max-width: 24rem) {
+  .card.side .end span {
+    display: none;
+  }
+}
+
+@media (max-width: 21.5rem) {
+  .film {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .film video {
+    width: 10rem;
   }
 }

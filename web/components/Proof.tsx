@@ -1,6 +1,6 @@
 "use client";
 
-import { type KeyboardEvent, type ReactNode, useRef, useState } from "react";
+import { type CSSProperties, type KeyboardEvent, type ReactNode, useRef, useState } from "react";
 import type { View } from "../lib/home.ts";
 
 type Props = { views: View[]; children: ReactNode };
@@ -95,7 +95,7 @@ function Bars({ view }: { view: View }) {
           <span
             className="tag"
             aria-hidden="true"
-            style={{ left: `${place}%`, translate: `-${place}% 0` }}
+            style={{ "--place": `${place}%` } as CSSProperties}
           >
             {bars[marked]?.says}
           </span>

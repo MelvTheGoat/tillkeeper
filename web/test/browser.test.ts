@@ -145,6 +145,61 @@ test("the words of the menu never touch, on any window", async () => {
   }
 });
 
+test("a phone shows all three answers before anybody scrolls", async () => {
+  // What is left of the screen between the bars of the browser, on an iPhone 12 Pro and others.
+  for (const [width, height] of [
+    [390, 664],
+    [360, 660],
+    [430, 740],
+  ] as const) {
+    await visit({ width }, async (page) => {
+      await page.setViewportSize({ width, height });
+      await page.goto(SITE);
+      for (const answer of ["Allow", "Block", "Hold"]) {
+        const box = await page.locator(".end", { hasText: answer }).boundingBox();
+        assert.ok(box && box.y + box.height < height, `${answer} on ${width} pixels`);
+      }
+    });
+  }
+});
+
+test("no page is too wide for a small phone, and fingers have room", async () => {
+  await visit({ width: 320, loggedIn: true }, async (page) => {
+    for (const path of [...OPEN_PAGES, "/break", ...OWNER_PAGES]) {
+      await page.goto(SITE + path);
+      const wrong = await page.evaluate(() => {
+        const found: string[] = [];
+        if (document.documentElement.scrollWidth > innerWidth) found.push("too wide");
+        const pressed = ".go, .button, .tabs button, .picker nav a, .menu summary, .works a";
+        for (const one of document.querySelectorAll(pressed))
+          if (one.checkVisibility() && one.getBoundingClientRect().height < 43.9)
+            found.push(`too low: ${one.textContent}`);
+        return found;
+      });
+      assert.deepEqual(wrong, [], path);
+    }
+  });
+});
+
+test("on a phone, each name fits into its bar", async () => {
+  await visit({ width: 320 }, async (page) => {
+    await page.goto(SITE);
+    for (const tab of ["It catches", "It misses"]) {
+      await page.getByRole("tab", { name: tab }).click();
+      const higher = await page.evaluate(() =>
+        [...document.querySelectorAll(".columns-of button")]
+          .map((one) => ({
+            name: one.querySelector(".under"),
+            bar: one.querySelector("i")?.getBoundingClientRect().top ?? 0,
+          }))
+          .filter(({ name, bar }) => name && name.getBoundingClientRect().top < bar)
+          .map(({ name }) => name?.textContent),
+      );
+      assert.deepEqual(higher, [], tab);
+    }
+  });
+});
+
 test("the menu on a phone opens, and closes on the next page", async () => {
   await visit({ width: 360 }, async (page) => {
     await page.goto(SITE);
