@@ -1,8 +1,11 @@
+"use client";
+
 import Link from "next/link";
+import type { SyntheticEvent } from "react";
 import { BASE } from "../lib/plain.ts";
 import { Kind } from "./Kind.tsx";
 
-/** One for wide screens, and one for phones. The style shows one of them. */
+/** One for wide screens, and one for phones. The style shows one of them, and it is small on a phone. */
 const SHAPES = [
   { name: "wide", width: 1920, height: 1080 },
   { name: "tall", width: 1080, height: 1920 },
@@ -23,7 +26,9 @@ export function Film() {
           preload="metadata"
           controls
           muted
-          playsInline
+          // An iPhone shows a film on the whole screen, unless we ask it to stay in the page.
+          playsInline={name === "wide"}
+          onPlay={name === "tall" ? fillScreen : undefined}
           aria-label="Recording of one attack"
           aria-describedby="film-text"
         />
@@ -42,4 +47,9 @@ export function Film() {
       </figcaption>
     </figure>
   );
+}
+
+/** Other phones need to be asked. If one says no, the film plays in the page. */
+function fillScreen({ currentTarget: film }: SyntheticEvent<HTMLVideoElement>) {
+  if (!document.fullscreenElement) film.requestFullscreen?.().catch(() => {});
 }

@@ -200,6 +200,21 @@ test("on a phone, each name fits into its bar", async () => {
   });
 });
 
+test("the small film on a phone opens on the whole screen", async () => {
+  await visit({ width: 390 }, async (page) => {
+    await page.goto(`${SITE}/live`);
+    const film = page.locator("video.tall");
+    assert.equal(await film.getAttribute("playsinline"), null);
+    await film.evaluate((video: HTMLVideoElement) => {
+      video.requestFullscreen = async () => {
+        document.title = "whole screen";
+      };
+      video.dispatchEvent(new Event("play"));
+    });
+    await page.waitForFunction(() => document.title === "whole screen");
+  });
+});
+
 test("the menu on a phone opens, and closes on the next page", async () => {
   await visit({ width: 360 }, async (page) => {
     await page.goto(SITE);
