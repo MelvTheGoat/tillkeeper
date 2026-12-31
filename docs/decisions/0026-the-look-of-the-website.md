@@ -18,6 +18,7 @@ The first website worked, but it looked dry: dark everywhere, with one long colu
    - Nothing on a page is smaller than 12 pixels. On a phone, menus and buttons are about 44 pixels high, [enough for a finger](https://www.w3.org/WAI/WCAG22/Understanding/target-size-enhanced.html).
    - Quotation marks are the ones of a printed text, large amounts have commas, and a date or a shop's address does not break in the middle of a word. These are from [a public list of good habits](https://vercel.com/design/guidelines).
    - The words in the film stay for 0.4 seconds a word. [The BBC gives subtitles 0.33 to 0.375](https://www.bbc.co.uk/accessibility/forproducts/guides/subtitles/). A pointer shows where we click.
+7. **A phone gets the same page, drawn smaller.** At first, a phone showed the letters and spaces of a laptop, and only one of the three cards. Now all sizes shrink together, and all three answers fit on the first screen of an iPhone 12 Pro, where the browser leaves 390 by 664 pixels. Text to read is 16 pixels. Charts keep their names on the left, and the two sides of a comparison stay next to each other. The film is small and opens on the whole screen.
 
 ## What else we looked at
 
